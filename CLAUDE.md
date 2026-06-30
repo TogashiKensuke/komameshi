@@ -93,9 +93,16 @@ UI テストは smoke 程度。テスト枠（vitest 想定）は **P1 着手前
 3. **P0**: `docs/spec.md` 付録 A-1 / A-2 のスキーマで目標SVテーブルと `examples.json` を作る
 4. **P1**: 過不足判定関数（付録 A-3 の境界規則）＋単体テスト → 入力UI → 過不足バー
 
+> 進捗（2026-06-30）: ルートに TS + vitest のフレームワーク非依存コア lib を用意し、
+> P0 データ（`src/data/targets.json` / `examples.json`）と、過不足判定・買い物リスト合算・
+> 料理例補完の純粋ロジック（`src/core/`）＋単体テスト（20 green）まで完了。
+> 残: ① ADR-0002 の PWA スパイク → ② アプリ shell 初期化 → P1 の UI/バー、P2 の Markdown 出力。
+
 ## Commands
-（未確定。Phase 4 でツールチェーン初期化後に記入）
-<!-- 例: pnpm install / pnpm dev / pnpm test -->
+ドメインコア（`src/core`）の開発用。アプリ shell（Astro/React）は ADR-0002 確定後に追加。
+- セットアップ: `pnpm install`
+- テスト: `pnpm test`（vitest）/ 監視: `pnpm test:watch`
+- 型チェック: `pnpm typecheck`（`tsc --noEmit`）
 
 ## Notes
 - **Netlify 運用注意**: 1プロジェクト超過で同一アカウント全サイトが一時停止する。

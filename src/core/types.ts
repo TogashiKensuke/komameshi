@@ -1,0 +1,70 @@
+// ドメインの中核型。docs/spec.md §3 / docs/glossary.md と対応する。
+// フレームワーク非依存（Astro/React の同居方式 ADR-0002 とは独立）。
+
+/** 食事バランスガイドの5区分（コード名）。表示・集計はこの順序を正準とする。 */
+export const CATEGORIES = ['shushoku', 'fukusai', 'shusai', 'milk', 'fruit'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** 目標SVの3択（少なめ / 基本形 / 多め）。 */
+export const TIERS = ['low', 'basic', 'high'] as const;
+export type TargetTier = (typeof TIERS)[number];
+
+/** 食事の区切り（任意）。 */
+export type Meal = 'breakfast' | 'lunch' | 'dinner';
+
+/** 過不足判定の結果（docs/spec.md 付録 A-3）。 */
+export type BalanceStatus = 'under' | 'ok' | 'over';
+
+export interface Ingredient {
+  name: string;
+  amount: number;
+  unit: string;
+}
+
+/** 1件の献立記録（spec §3 のデータモデル最小単位）。 */
+export interface Entry {
+  id: string;
+  /** 任意。未指定は「食事の区切りなし」。 */
+  meal?: Meal;
+  category: Category;
+  sv: number;
+  dishName: string;
+  /** 任意。入れた人だけ買い物リストに反映される。 */
+  ingredients?: Ingredient[];
+}
+
+export interface Day {
+  id: string;
+  /** 自由ラベル or 日付。 */
+  label: string;
+  entries: Entry[];
+}
+
+/** ローカル保存の単位（spec §3）。 */
+export interface Plan {
+  version: number;
+  targetTier: TargetTier;
+  days: Day[];
+}
+
+export interface SvRange {
+  min: number;
+  max: number;
+}
+
+/** 目標SVテーブル（spec §4 / 付録 A-1）。 */
+export type TargetTable = Record<TargetTier, Record<Category, SvRange>>;
+
+/** 料理例シードの1件（spec §5 / 付録 A-2）。 */
+export interface DishExample {
+  category: Category;
+  sv: number;
+  examples: string[];
+}
+
+/** 買い物リストの1項目（同名・同単位で合算済み。フィールド順は Ingredient に揃える）。 */
+export interface ShoppingItem {
+  name: string;
+  amount: number;
+  unit: string;
+}

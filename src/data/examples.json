@@ -1,0 +1,13 @@
+[
+  { "category": "shushoku", "sv": 1, "examples": ["おにぎり1個", "ごはん小盛り1杯", "食パン1枚", "ロールパン2個"] },
+  { "category": "shushoku", "sv": 1.5, "examples": ["ごはん中盛り1杯"] },
+  { "category": "shushoku", "sv": 2, "examples": ["うどん1杯", "もりそば", "スパゲッティ"] },
+  { "category": "fukusai", "sv": 1, "examples": ["野菜サラダ", "きゅうりとわかめの酢の物", "具だくさん味噌汁", "ほうれん草のお浸し", "ひじきの煮物", "煮豆", "きのこソテー"] },
+  { "category": "fukusai", "sv": 2, "examples": ["野菜の煮物", "野菜炒め", "芋の煮っころがし"] },
+  { "category": "shusai", "sv": 1, "examples": ["冷奴", "納豆", "目玉焼き一皿"] },
+  { "category": "shusai", "sv": 2, "examples": ["焼き魚", "魚のフライ", "まぐろとイカの刺身"] },
+  { "category": "shusai", "sv": 3, "examples": ["ハンバーグステーキ", "豚肉のしょうが焼き", "鶏肉のから揚げ"] },
+  { "category": "milk", "sv": 1, "examples": ["牛乳コップ半分", "チーズ1かけ", "スライスチーズ1枚", "ヨーグルト1パック"] },
+  { "category": "milk", "sv": 2, "examples": ["牛乳瓶1本"] },
+  { "category": "fruit", "sv": 1, "examples": ["みかん1個", "りんご半分", "かき1個", "桃1個", "ぶどう半房", "梨半分"] }
+]

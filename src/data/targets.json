@@ -1,0 +1,23 @@
+{
+  "low": {
+    "shushoku": { "min": 4, "max": 5 },
+    "fukusai": { "min": 5, "max": 6 },
+    "shusai": { "min": 3, "max": 4 },
+    "milk": { "min": 2, "max": 2 },
+    "fruit": { "min": 2, "max": 2 }
+  },
+  "basic": {
+    "shushoku": { "min": 5, "max": 7 },
+    "fukusai": { "min": 5, "max": 6 },
+    "shusai": { "min": 3, "max": 5 },
+    "milk": { "min": 2, "max": 2 },
+    "fruit": { "min": 2, "max": 2 }
+  },
+  "high": {
+    "shushoku": { "min": 6, "max": 8 },
+    "fukusai": { "min": 6, "max": 7 },
+    "shusai": { "min": 4, "max": 6 },
+    "milk": { "min": 2, "max": 3 },
+    "fruit": { "min": 2, "max": 3 }
+  }
+}
