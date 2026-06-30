@@ -1,0 +1,105 @@
+# komameshi
+
+## What this is
+食事バランスガイドの「SV（つ）」の5区分（主食・副菜・主菜・牛乳乳製品・果物）に沿って、
+日単位で献立を記録し、各区分の過不足を独自UIで色分け可視化し、指定日数ぶんの必要食材を
+合算した買い物リストを生成するツール。栄養素計算ではなく「5区分SVの過不足」に特化する。
+形態は React 製の **PWA**（Web 兼スマホを1コードで提供）＋ SEO/アフィリの土台となる
+**Astro 製の読み物サイト**。
+
+## Why it exists
+- ターゲット: 健康な一般成人（自炊する個人）
+- 提供価値: その日のバランス過不足が即わかる／指定日数の買い物リストが自動でまとまる
+- 収益: gatowostudio.com のサブドメイン（https://komameshi.gatowostudio.com）で
+  AdSense ＋ Amazonアソシエイト（調理器具）。読み物ページを収益の主軸にする
+- 判断に迷ったら `docs/spec.md`（仕様の正本ミラー）を最初に読む
+
+## Links
+- リポジトリ: https://github.com/TogashiKensuke/komameshi
+- 本番: https://komameshi.gatowostudio.com
+- コンテンツ作業の追跡 Issue: #1 （https://github.com/TogashiKensuke/komameshi/issues/1）
+
+## Project Type
+- **ソフトウェア開発（PWA ツール）を優先**
+- コンテンツ制作（Astro 読み物・SEO/アフィリ）は後続。GitHub Issue #1 で追跡
+
+## Stack
+- ツール: React → PWA化（manifest / Service Worker / iOS・Android インストール誘導）
+- 読み物: Astro 静的（SEO・アフィリの土台）
+- データ: 静的JSON（料理例 examples.json）＋ ローカル保存（localStorage / IndexedDB）
+- 同期(任意): 「同期コード」方式。Netlify Functions ＋ Netlify Blobs（PIIなし・last-write-wins）
+- ホスティング: Netlify（サブドメイン、**従来無料枠**アカウント）
+- 動作環境: Windows 11 開発機。配布は PWA のみ（App Store / Google Play 配布はしない）
+- Astro と React の同居方式は **islands 統合が有力**（PWA 配布の実証を条件に確定）
+  → `docs/decisions/0002-astro-react-integration.md`
+
+## Definition of Done
+仕様§12 の実装フェーズで段階定義（詳細は `docs/spec.md`）:
+- P0 シードデータ（examples.json ＋ 目標SVテーブル）
+- P1 目標SV設定 ＋ 日単位入力UI ＋ その日の過不足バー
+- P2 食材入力（任意）＋ 指定日数の買い物リスト合算 ＋ Markdown書き出し
+- P3 PWA化（manifest・SW・インストール誘導）
+- P4 ローカル保存 ＋ 同期コード（Netlify Functions / Blobs）
+- P5 読み物ページ・調理器具特集・AdSense / アフィリ設置
+- **v1 完成 = P0〜P5 が本番ドメインで動作し、法的表記が揃った状態**
+- 各フェーズの客観的な受け入れ基準は `docs/spec.md` 付録 A-6 を参照（project-init レビューで追加・要確認）
+
+### テスト方針
+SV合計・過不足判定（under/ok/over）・買い物リスト合算など「計算ロジック」は単体テスト必須。
+UI テストは smoke 程度。テスト枠（vitest 想定）は **P1 着手前に導入**する
+（P1 から計算ロジックの単体テストが必須になるため。原本 §12 もこの順序で読む）。
+
+### 成功指標
+- 自分が日常的に使える（主観指標）
+- 読み物ページ経由の AdSense / アフィリ収益が立ち上がる
+
+## Don't
+- 公式コマのイラスト・名称を **ツール内で使わない**（著作権）→ 独自UIで可視化
+- 「政府公認・公式」と誤認させる表記をしない
+- 効能・効果（痩せる/治る等）の断定表現をしない
+- 栄養素（カロリー・塩分・PFC）の詳細計算は v1 ではやらない
+- アカウント（メール/パスワード）は v1 で作らない（同期コードのみ。v2で昇格）
+- ストア配布しない（PWA のみ）
+- API キー・同期サーバの秘密情報をリポジトリに書かない（`.env` はリポジトリ外）
+
+## External Services
+- Netlify → ホスティング＋ Functions / Blobs（同期コード保存）。従来無料枠アカウント。
+  認証情報は Netlify ダッシュボード管理、ローカルは `.env`（リポジトリ外）
+- Google AdSense → 読み物ページの広告。親ドメイン（gatowostudio.com）の承認を継承し
+  個別審査不要、パブリッシャーコードは親と共通
+- Amazonアソシエイト → 調理器具アフィリ。記事ページ主導（ツールは料理名自由入力で紐付け弱い）
+- 農林水産省 食事バランスガイド → SV数値・区分・料理例の出典（事実は利用可）
+
+## Stakeholders
+- 開発・運営: 本人（個人開発）
+- 利用者: 自炊する健康な一般成人
+- 公開・収益化前提のため、法的表記と AdSense / アフィリ規約の遵守が品質ゲート
+
+## When working on...
+- 仕様の正本ミラー → `docs/spec.md`（原本は手元の `meal-balance-spec.md`）
+- ドメイン用語（SV / 区分 / 目標SV 等）に迷ったら → `docs/glossary.md`
+- 設計判断の履歴（技術選定理由など）→ `docs/decisions/`
+- ローカル開発手順 → `docs/development.md`
+- データモデル（plan JSON）→ `docs/spec.md` §3
+- 目標SVの数値・料理例 → `docs/spec.md` §4・§5（実装時に公式で最終確認）
+- 読み物 / コンテンツ作業 → GitHub Issue #1（後続フェーズ）
+
+## 最初の一手（次セッション向け）
+実装着手はこの順序。先頭が他をブロックする:
+1. **ADR-0002 の PWA 実証スパイク** → islands 統合が PWA（SW / オフライン / インストール誘導）要件を
+   満たすか検証して ADR-0002 を確定。NG ならモノレポ分割へ。ディレクトリ構成・開発サーバ・ビルドはこれ待ち
+2. ツールチェーン初期化（pnpm / Vite / Astro）し、`docs/development.md` と下の `## Commands` を埋める。
+   テスト枠（vitest）もここで導入
+3. **P0**: `docs/spec.md` 付録 A-1 / A-2 のスキーマで目標SVテーブルと `examples.json` を作る
+4. **P1**: 過不足判定関数（付録 A-3 の境界規則）＋単体テスト → 入力UI → 過不足バー
+
+## Commands
+（未確定。Phase 4 でツールチェーン初期化後に記入）
+<!-- 例: pnpm install / pnpm dev / pnpm test -->
+
+## Notes
+- **Netlify 運用注意**: 1プロジェクト超過で同一アカウント全サイトが一時停止する。
+  使用量アラートを設定し、バズ時は本サイトを別アカウントへ分離して巻き添えを断つ
+- 数値・区分は実装時に公式ソース（農水省）で最終確認すること
+- **ディスクレーマ必須**（フッター＋初回表示）: 非公式ツール／医師・管理栄養士の指導優先／
+  SV・エネルギーは目安／妊娠授乳・成長期は適量が異なる
