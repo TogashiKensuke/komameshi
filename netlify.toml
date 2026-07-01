@@ -14,6 +14,13 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# /app を末尾スラッシュへ 301 せず 200 で配信する（PWA の navigateFallback/precache が
+# redirect レスポンスを掴まないように。Astro の directory 形式 dist/app/index.html を rewrite）。
+[[redirects]]
+  from = "/app"
+  to = "/app/index.html"
+  status = 200
+
 # Service Worker はキャッシュさせない（新バージョンを取りこぼさないため）。ハッシュ付き _astro/* は既定で長期キャッシュ可。
 [[headers]]
   for = "/sw.js"
