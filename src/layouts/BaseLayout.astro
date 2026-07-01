@@ -4,6 +4,8 @@
 // virtual:pwa-info / virtual:pwa-register を使って head に手動配線する（公式パターン）。
 import '../styles/global.css';
 import { pwaInfo } from 'virtual:pwa-info';
+import Disclaimer from '../components/Disclaimer.astro';
+import DisclaimerNotice from '../components/DisclaimerNotice.astro';
 
 interface Props {
   title: string;
@@ -41,5 +43,10 @@ const siteName = 'komameshi';
   </head>
   <body>
     <slot />
+    {/* 法的表記は全ページで機構的に担保する（各ページでの手置きをやめ、ここに一度だけ置く）。 */}
+    <div class="container">
+      <Disclaimer />
+    </div>
+    <DisclaimerNotice />
   </body>
 </html>

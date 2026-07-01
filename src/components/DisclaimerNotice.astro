@@ -1,0 +1,72 @@
+---
+// 初回表示の**非ブロッキング**ディスクレーマ・バナー（spec §11 の「初回表示」）。全ページ（BaseLayout）に置く。
+// 読み物 SEO を害さないよう本文を覆わない下部バーにする（Cookie 同意ゲートは廃止。実 Cookie 同意は
+// AdSense 導入時 P5 に Google 認定 CMP へ委ねる）。React ではなく素の script で静的ページでも動かす。#8
+import { DISCLAIMER_ITEMS } from '../lib/legal';
+---
+
+<div id="disclaimer-notice" class="disclaimer-notice" hidden role="region" aria-label="ご利用上の注意">
+  <p class="notice-text">
+    {DISCLAIMER_ITEMS[0]} <a href="/privacy">注意事項の詳細</a>
+  </p>
+  <button id="notice-close" type="button" class="notice-close">閉じる</button>
+</div>
+
+<script>
+  import { writeLocal } from '../lib/storage';
+  import { NOTICE_STORAGE_KEY, shouldShowNotice } from '../lib/legal';
+
+  const el = document.getElementById('disclaimer-notice');
+  const close = document.getElementById('notice-close');
+
+  // 読み取りは localStorage 例外（プライベートモード等）を「出さない」に倒したいので、storage.ts の
+  // readLocal（失敗も null=未設定と同じ）ではなくここで try/catch する。書き込みは writeLocal を再利用。
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(NOTICE_STORAGE_KEY);
+  } catch {
+    stored = '1'; // 例外時は表示しない（フッターの Disclaimer が常時出るため文言は担保される）
+  }
+  if (el && shouldShowNotice(stored)) el.hidden = false;
+
+  close?.addEventListener('click', () => {
+    writeLocal(NOTICE_STORAGE_KEY, '1');
+    if (el) el.hidden = true;
+  });
+</script>
+
+<style>
+  .disclaimer-notice {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 0.6em 0.9em;
+    padding-bottom: calc(0.6em + env(safe-area-inset-bottom));
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    font-size: 0.82em;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+  }
+  .disclaimer-notice[hidden] {
+    display: none;
+  }
+  .notice-text {
+    margin: 0;
+    max-width: 58em;
+  }
+  .notice-close {
+    flex-shrink: 0;
+    padding: 0.3em 0.9em;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg);
+    cursor: pointer;
+  }
+</style>

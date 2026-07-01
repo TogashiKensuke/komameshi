@@ -1,0 +1,57 @@
+---
+// プライバシーポリシー（spec §10。AdSense/アフィリ運用に必要）。#8
+// ⚠ 運営者名・連絡先は本番公開前に実値へ差し替える（下記 TODO）。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AMAZON_ASSOCIATE_NOTICE } from '../lib/legal';
+
+const updated = '2026-07-01';
+---
+
+<BaseLayout title="プライバシーポリシー" description="komameshi のプライバシーポリシー。取得する情報・Cookie・広告・アフィリエイトについて。">
+  <main class="container legal-page">
+    <h1>プライバシーポリシー</h1>
+    <p>最終更新日: {updated}</p>
+
+    <h2>1. 概要</h2>
+    <p>
+      komameshi（以下「本サイト」）は、食事バランスガイドの5区分SVで献立を記録・可視化する非公式ツールと、
+      関連する読み物を提供します。本ポリシーは、本サイトが取り扱う情報について説明します。
+      {/* TODO(#7 公開前): 運営者名・連絡先を実値に差し替える。 */}
+      運営者・お問い合わせ先は本サイト運営者（連絡先は公開時に記載）とします。
+    </p>
+
+    <h2>2. 取得する情報と保存</h2>
+    <ul>
+      <li>本サイトはアカウント登録（メール・パスワード等）を行いません。</li>
+      <li>
+        ツールに入力した献立データは、原則としてお使いの端末内（ブラウザの localStorage）にのみ保存されます。
+      </li>
+      <li>
+        任意の「同期コード」機能を使う場合に限り、献立データは合言葉（同期コード）をキーとしてサーバ
+        （Netlify）に保存されます。氏名・メールアドレス等の個人を特定する情報は保存しません。
+        同期コードを知る人は誰でもそのデータを読み書きできるため、コードの管理はご自身で行ってください。
+      </li>
+    </ul>
+
+    <h2>3. Cookie と広告</h2>
+    <p>
+      本サイトの読み物ページでは、第三者配信の広告サービス（Google AdSense）を利用することがあります。
+      これらの事業者は、ユーザーの興味に応じた広告を表示するために Cookie を使用することがあります。
+      ユーザーは <a href="https://adssettings.google.com/" rel="nofollow noopener" target="_blank">Google の広告設定</a>
+      で、パーソナライズド広告を無効にできます。第三者による Cookie 利用については
+      <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">Google のポリシー</a>
+      をご確認ください。
+    </p>
+
+    <h2>4. アフィリエイトプログラム</h2>
+    <p>{AMAZON_ASSOCIATE_NOTICE}</p>
+
+    <h2>5. 免責事項</h2>
+    <p>本サイトの内容は非公式です。詳細は各ページ下部の注意書きをご確認ください。</p>
+
+    <h2>6. 改定</h2>
+    <p>本ポリシーは必要に応じて改定することがあります。改定時は本ページに最新版を掲載します。</p>
+
+    <p><a href="/">← トップへ</a> / <a href="/app">ツールを開く</a></p>
+  </main>
+</BaseLayout>

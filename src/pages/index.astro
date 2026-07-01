@@ -2,7 +2,6 @@
 // 読み物サイトのトップ（SEO/アフィリの土台。本格的なコンテンツは #1 で拡充）。
 // 現段階はツールへの導線を持つ最小のランディング。
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Disclaimer from '../components/Disclaimer.astro';
 ---
 
 <!-- description は astro.config の manifest.description と同趣旨。将来ページ meta と PWA で
@@ -20,6 +19,5 @@ import Disclaimer from '../components/Disclaimer.astro';
     <p>
       <a href="/app">ツールを開く →</a>
     </p>
-    <Disclaimer />
   </main>
 </BaseLayout>

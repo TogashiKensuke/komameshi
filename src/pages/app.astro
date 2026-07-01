@@ -3,7 +3,6 @@
 // （ローカル先行・クライアント状態のみで、SSR は不要）。ADR-0002 参照。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import App from '../components/App.tsx';
-import Disclaimer from '../components/Disclaimer.astro';
 ---
 
 <BaseLayout
@@ -20,7 +19,4 @@ import Disclaimer from '../components/Disclaimer.astro';
       このツールは JavaScript を有効にすると動作します。ブラウザの設定を確認してください。
     </p>
   </noscript>
-  <div class="container">
-    <Disclaimer />
-  </div>
 </BaseLayout>
