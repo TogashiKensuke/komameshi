@@ -3,6 +3,7 @@ import { addDay, createDay, createEmptyPlan, nextDayLabel } from '../core';
 import type { Plan } from '../core';
 import { PlanView } from './PlanView';
 import { ShoppingList } from './ShoppingList';
+import { InstallPrompt } from './InstallPrompt';
 import { ErrorBoundary } from './ErrorBoundary';
 import { planReducer } from '../lib/planReducer';
 import { clearPlan, loadPlan, savePlan } from '../lib/persistence';
@@ -36,8 +37,12 @@ function AppInner() {
     savePlan(plan);
   }, [plan]);
 
+  // 1件でも入力した後（価値を体験した後）にだけインストール誘導を出す。
+  const engaged = plan.days.some((day) => day.entries.length > 0);
+
   return (
     <main className="container app">
+      <InstallPrompt engaged={engaged} />
       <h1>komameshi</h1>
       <p className="lead">その日の献立を5区分（つ／SV）で記録し、過不足と買い物リストを確認します。</p>
 

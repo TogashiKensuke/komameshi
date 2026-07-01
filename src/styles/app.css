@@ -14,6 +14,26 @@
   font-size: 0.85em;
 }
 
+/* --- ホーム画面追加バナー（#5 P3） --- */
+.install-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin: 0 0 1em;
+  padding: 0.6em 0.8em;
+  background: var(--accent-bg);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius);
+  font-size: 0.9em;
+}
+.install-actions {
+  display: inline-flex;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+
 /* --- 目標SV 3択 --- */
 .tier {
   border: 1px solid var(--color-border);
@@ -41,7 +61,7 @@
 }
 .tier-option.is-selected {
   border-color: var(--color-brand);
-  background: var(--status-ok-bg);
+  background: var(--accent-bg);
   font-weight: 600;
 }
 

@@ -24,12 +24,17 @@ const siteName = 'komameshi';
     <meta name="theme-color" content="#4a7c59" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    {/* iOS/Android のホーム画面追加（standalone 起動・タイトル）を補助する（manifest と併用） */}
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="komameshi" />
     <title>{title === siteName ? siteName : `${title} | ${siteName}`}</title>
     {description && <meta name="description" content={description} />}
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
     <script>
-      // SW 登録。virtual:pwa-register は dev(devOptions 無効)では no-op になるため、
-      // /registerSW.js 直参照と違い dev で 404 を出さない。#5 で onNeedRefresh 等の更新 UI をここに足す。
+      // SW 登録。virtual:pwa-register は dev(devOptions 無効)では no-op になるため dev で 404 を出さない。
+      // 更新は registerType=autoUpdate に委ねる（新 SW を検出したら自動反映。v1 は手動の更新プロンプトを出さない）。
       import { registerSW } from 'virtual:pwa-register';
       registerSW({ immediate: true });
     </script>

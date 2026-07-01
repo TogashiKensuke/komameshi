@@ -30,8 +30,8 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="container app-error" role="alert">
           <h1>ツールを表示できませんでした</h1>
           <p>
-            お使いの環境でエラーが発生しました。ページを再読み込みしても直らない場合は、
-            保存データを消して開き直すか、別のブラウザ／https でのアクセスをお試しください。
+            エラーが発生しました。まず「再読み込み」をお試しください（多くの場合これで直ります）。
+            それでも直らないときの最終手段として、保存データを消して開き直せます。
           </p>
           <button type="button" className="btn-add" onClick={() => location.reload()}>
             再読み込み

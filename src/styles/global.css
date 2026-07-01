@@ -20,6 +20,10 @@
   --status-ok-bg: #e7f3ec;
   --status-over-bg: #faf0e2;
 
+  /* 状態(過不足)とは無関係な「ポジティブ/選択」系の淡いアクセント地色。
+     過不足バーの --status-ok-bg とは別トークンにして、状態色を触っても連動しないようにする。 */
+  --accent-bg: #e7f3ec;
+
   --radius: 10px;
   --space: 16px;
   --maxw: 720px;

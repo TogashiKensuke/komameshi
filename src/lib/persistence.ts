@@ -1,5 +1,6 @@
 import { CATEGORIES, PLAN_VERSION, TIERS } from '../core';
 import type { Plan } from '../core';
+import { readLocal, removeLocal, writeLocal } from './storage';
 
 // plan の localStorage 保存/復元（#3 で前倒し）。堅牢な version 移行・同期コードは #6 P4 が担当。
 const STORAGE_KEY = 'komameshi:plan';
@@ -66,30 +67,22 @@ function isValidIngredient(ingredient: unknown): boolean {
 
 /** 保存済み plan を復元する。使えない/壊れている/版違いは null（呼び出し側が初期 plan にフォールバック）。 */
 export function loadPlan(): Plan | null {
+  const raw = readLocal(STORAGE_KEY);
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     return isValidPlan(parsed) ? parsed : null;
   } catch {
-    // JSON 破損・localStorage 無効（プライベートモード等）は復元不能として無視。
+    // JSON 破損は復元不能として無視。
     return null;
   }
 }
 
 export function savePlan(plan: Plan): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
-  } catch {
-    // 容量超過・localStorage 無効時の保存失敗は致命的でないので黙って無視する。
-  }
+  writeLocal(STORAGE_KEY, JSON.stringify(plan));
 }
 
 /** 保存データを消す。ErrorBoundary の「保存データを消して開き直す」導線が使う（poison からの脱出）。 */
 export function clearPlan(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // 無効環境では消す対象も無いので無視。
-  }
+  removeLocal(STORAGE_KEY);
 }
