@@ -1,4 +1,4 @@
-import type { BalanceStatus, Category, TargetTier } from '../core';
+import type { BalanceStatus, Category, Meal, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
 // src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
@@ -11,6 +11,14 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   milk: '牛乳・乳製品',
   fruit: '果物',
 };
+
+/** 食事の区切りラベル（朝・昼・夜）。未指定は MEAL_UNSET_LABEL。 */
+export const MEAL_LABELS: Record<Meal, string> = {
+  breakfast: '朝食',
+  lunch: '昼食',
+  dinner: '夕食',
+};
+export const MEAL_UNSET_LABEL = 'その他';
 
 /** 目標SVの3択ラベル（docs/glossary.md 目標SV）。 */
 export const TIER_LABELS: Record<TargetTier, string> = {

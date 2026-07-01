@@ -1,4 +1,5 @@
-import type { Category, Day, Entry, Ingredient, Plan, TargetTier } from './types';
+import { MEALS } from './types';
+import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from './types';
 
 // plan（献立データ全体）の生成・不変更新を行う純粋関数群（docs/spec.md §3 / #3 P1・#4 P2）。
 // UI 非依存: React state はこれらを呼ぶだけの薄い reducer に留める（ADR-0002 の状態モデル決定）。
@@ -45,8 +46,30 @@ export function createDay(id: string, label: string): Day {
   return { id, label, entries: [] };
 }
 
-export function createEntry(id: string, category: Category, sv: number, dishName: string): Entry {
-  return { id, category, sv, dishName };
+export function createEntry(
+  id: string,
+  category: Category,
+  sv: number,
+  dishName: string,
+  meal?: Meal,
+): Entry {
+  const entry: Entry = { id, category, sv, dishName };
+  if (meal) entry.meal = meal;
+  return entry;
+}
+
+/** グルーピングの順序: 朝・昼・夜・その他(undefined)。MEALS から派生。 */
+export const MEAL_ORDER: readonly (Meal | undefined)[] = [...MEALS, undefined];
+
+// エントリを食事（朝・昼・夜・その他）ごとに分ける表示用の純粋関数。
+// 全エントリをちょうど1グループに割り当て、空グループも含めて MEAL_ORDER の順で返す。
+export function groupEntriesByMeal(
+  entries: Entry[],
+): { meal: Meal | undefined; entries: Entry[] }[] {
+  return MEAL_ORDER.map((meal) => ({
+    meal,
+    entries: entries.filter((entry) => entry.meal === meal),
+  }));
 }
 
 export function createIngredient(name: string, amount: number, unit: string): Ingredient {
@@ -108,9 +131,9 @@ export function removeEntry(plan: Plan, dayId: string, entryId: string): Plan {
 }
 
 /** updateEntry で差し替え可能なフィールド（id・ingredients は対象外）。reducer/UI と型を共用する。 */
-export type EntryPatch = Partial<Pick<Entry, 'category' | 'sv' | 'dishName'>>;
+export type EntryPatch = Partial<Pick<Entry, 'category' | 'sv' | 'dishName' | 'meal'>>;
 
-/** エントリの一部フィールド（sv/dishName/category）を差し替える。id と ingredients は保持する。 */
+/** エントリの EntryPatch のフィールド（category/sv/dishName/meal）を差し替える。id と ingredients は保持する。 */
 export function updateEntry(plan: Plan, dayId: string, entryId: string, patch: EntryPatch): Plan {
   return mapEntry(plan, dayId, entryId, (entry) => ({ ...entry, ...patch }));
 }

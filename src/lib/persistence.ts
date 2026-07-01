@@ -1,4 +1,4 @@
-import { CATEGORIES, PLAN_VERSION, TIERS } from '../core';
+import { CATEGORIES, MEALS, PLAN_VERSION, TIERS } from '../core';
 import type { Plan } from '../core';
 import { readLocal, removeLocal, writeLocal } from './storage';
 
@@ -41,6 +41,7 @@ function isValidEntry(entry: unknown): boolean {
     category?: unknown;
     sv?: unknown;
     dishName?: unknown;
+    meal?: unknown;
     ingredients?: unknown;
   };
   return (
@@ -50,6 +51,8 @@ function isValidEntry(entry: unknown): boolean {
     typeof e.sv === 'number' &&
     Number.isFinite(e.sv) &&
     typeof e.dishName === 'string' &&
+    // meal は任意（未指定は可）。あるなら朝/昼/夜のいずれか。
+    (e.meal === undefined || (MEALS as readonly string[]).includes(e.meal as string)) &&
     // ingredients は任意（未定義は可）。あるなら配列で各要素が妥当なこと（NaN合 等の poison を弾く）。
     (e.ingredients === undefined ||
       (Array.isArray(e.ingredients) && e.ingredients.every(isValidIngredient)))

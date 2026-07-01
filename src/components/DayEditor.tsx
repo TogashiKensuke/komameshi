@@ -1,11 +1,10 @@
+import { groupEntriesByMeal } from '../core';
 import type { Day, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
-import { EntryForm } from './EntryForm';
-import { EntryRow } from './EntryRow';
-import { newId } from '../lib/id';
+import { MealSection } from './MealSection';
 import type { PlanAction } from '../lib/planReducer';
 
-// 1日ぶんの編集ブロック: 日ラベル・過不足バー・エントリ一覧（インライン編集）・追加フォーム。
+// 1日ぶんの編集ブロック: 日ラベル・過不足バー（日単位で1つ）・食事ごとのセクション。
 export function DayEditor({
   day,
   tier,
@@ -17,6 +16,8 @@ export function DayEditor({
   dispatch: (action: PlanAction) => void;
   canRemove: boolean;
 }) {
+  const groups = groupEntriesByMeal(day.entries);
+
   return (
     <section className="day">
       <header className="day-header">
@@ -39,15 +40,19 @@ export function DayEditor({
 
       <BalanceBars day={day} tier={tier} />
 
-      {day.entries.length > 0 && (
-        <ul className="entries">
-          {day.entries.map((entry) => (
-            <EntryRow key={entry.id} dayId={day.id} entry={entry} dispatch={dispatch} />
-          ))}
-        </ul>
-      )}
-
-      <EntryForm onAdd={(draft) => dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...draft })} />
+      {groups.map((group) => {
+        // 朝/昼/夜は常に表示（空でも追加できる）。「その他」は既存エントリがある時だけ。
+        if (group.meal === undefined && group.entries.length === 0) return null;
+        return (
+          <MealSection
+            key={group.meal ?? 'unset'}
+            dayId={day.id}
+            meal={group.meal}
+            entries={group.entries}
+            dispatch={dispatch}
+          />
+        );
+      })}
     </section>
   );
 }

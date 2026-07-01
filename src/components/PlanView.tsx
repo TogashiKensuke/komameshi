@@ -2,10 +2,12 @@ import { canAddDay, MAX_DAYS, nextDayLabel } from '../core';
 import type { Plan } from '../core';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
+import { ExamplesPanel } from './ExamplesPanel';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
 
-// 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足バー（P1）。#4 でツールを多ビュー化し App から分離。
+// 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足バー。PC は本体＋料理例サイドバーの2カラム、
+// スマホは1カラム（料理例は下部に折りたたみ）。
 export function PlanView({
   plan,
   dispatch,
@@ -14,32 +16,38 @@ export function PlanView({
   dispatch: (action: PlanAction) => void;
 }) {
   return (
-    <>
-      <TargetTierSelector
-        tier={plan.targetTier}
-        onChange={(tier) => dispatch({ type: 'setTier', tier })}
-      />
+    <div className="plan-layout">
+      <div className="plan-main">
+        <TargetTierSelector
+          tier={plan.targetTier}
+          onChange={(tier) => dispatch({ type: 'setTier', tier })}
+        />
 
-      <div className="days">
-        {plan.days.map((day) => (
-          <DayEditor
-            key={day.id}
-            day={day}
-            tier={plan.targetTier}
-            dispatch={dispatch}
-            canRemove={plan.days.length > 1}
-          />
-        ))}
+        <div className="days">
+          {plan.days.map((day) => (
+            <DayEditor
+              key={day.id}
+              day={day}
+              tier={plan.targetTier}
+              dispatch={dispatch}
+              canRemove={plan.days.length > 1}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="btn-add-day"
+          disabled={!canAddDay(plan)}
+          onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabel(plan.days) })}
+        >
+          ＋ 日を追加（{plan.days.length}/{MAX_DAYS}）
+        </button>
       </div>
 
-      <button
-        type="button"
-        className="btn-add-day"
-        disabled={!canAddDay(plan)}
-        onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabel(plan.days) })}
-      >
-        ＋ 日を追加（{plan.days.length}/{MAX_DAYS}）
-      </button>
-    </>
+      <aside className="plan-aside">
+        <ExamplesPanel />
+      </aside>
+    </div>
   );
 }

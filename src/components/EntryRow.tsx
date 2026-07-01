@@ -1,11 +1,12 @@
-import { CATEGORIES, normalizeSv, SV_MAX, SV_STEP } from '../core';
+import { normalizeSv, SV_MAX, SV_STEP } from '../core';
 import type { Category, Entry, EntryPatch } from '../core';
-import { CATEGORY_LABELS } from '../lib/labels';
+import { CategoryOptions } from './CategoryOptions';
 import { IngredientEditor } from './IngredientEditor';
 import type { PlanAction } from '../lib/planReducer';
 
 // 1エントリの行。区分/料理名/SV をインライン編集できる（updateEntry は ingredients を保持するので
 // 「SV 修正で食材が全消し」の破壊操作にならない）。SV は離れたとき（blur）に 0.5 グリッドへ寄せる。
+// 食事はこの行が属するセクション見出しで示すので、行内には持たない。
 export function EntryRow({
   dayId,
   entry,
@@ -28,11 +29,7 @@ export function EntryRow({
           value={entry.category}
           onChange={(e) => applyPatch({ category: e.target.value as Category })}
         >
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
-            </option>
-          ))}
+          <CategoryOptions />
         </select>
         <input
           className="entry-dish"

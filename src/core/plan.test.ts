@@ -9,7 +9,9 @@ import {
   createEmptyPlan,
   createEntry,
   createIngredient,
+  groupEntriesByMeal,
   MAX_DAYS,
+  MEAL_ORDER,
   nextDayLabel,
   normalizeAmount,
   normalizeSv,
@@ -144,6 +146,28 @@ describe('normalizeAmount', () => {
 
   it('上限 AMOUNT_MAX にクランプする', () => {
     expect(normalizeAmount(AMOUNT_MAX * 10)).toBe(AMOUNT_MAX);
+  });
+});
+
+describe('createEntry / groupEntriesByMeal（食事の区切り）', () => {
+  it('createEntry は meal を渡した時だけ meal を持つ', () => {
+    expect(createEntry('e1', 'shushoku', 1, 'ごはん')).not.toHaveProperty('meal');
+    expect(createEntry('e2', 'shushoku', 1, 'ごはん', 'dinner').meal).toBe('dinner');
+  });
+
+  it('朝・昼・夜・その他(undefined) の順で、全エントリをちょうど1グループに割り当てる', () => {
+    const entries = [
+      createEntry('a', 'shushoku', 1, '朝ごはん', 'breakfast'),
+      createEntry('b', 'shusai', 2, '焼き魚', 'dinner'),
+      createEntry('c', 'fruit', 1, 'みかん'), // meal 未指定
+    ];
+    const groups = groupEntriesByMeal(entries);
+    expect(groups.map((g) => g.meal)).toEqual(MEAL_ORDER);
+    expect(groups.find((g) => g.meal === 'breakfast')?.entries.map((e) => e.id)).toEqual(['a']);
+    expect(groups.find((g) => g.meal === 'dinner')?.entries.map((e) => e.id)).toEqual(['b']);
+    expect(groups.find((g) => g.meal === undefined)?.entries.map((e) => e.id)).toEqual(['c']);
+    // 総数保存（全エントリがどこかの1グループに入る）。
+    expect(groups.reduce((n, g) => n + g.entries.length, 0)).toBe(entries.length);
   });
 });
 

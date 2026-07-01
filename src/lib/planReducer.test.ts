@@ -50,6 +50,21 @@ describe('planReducer', () => {
     expect(removed.days[0].entries).toHaveLength(0);
   });
 
+  it('addEntry は meal を通し、updateEntry で meal を変更できる', () => {
+    let plan = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shushoku',
+      sv: 1,
+      dishName: '朝ごはん',
+      meal: 'breakfast',
+    });
+    expect(plan.days[0].entries[0].meal).toBe('breakfast');
+    plan = planReducer(plan, { type: 'updateEntry', dayId: 'd1', entryId: 'e1', patch: { meal: 'dinner' } });
+    expect(plan.days[0].entries[0].meal).toBe('dinner');
+  });
+
   it('updateEntry で sv を差し替え、食材を保持する', () => {
     let plan = planReducer(planWith1Day(), {
       type: 'addEntry',

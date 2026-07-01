@@ -1,17 +1,91 @@
-/* ツール(/app)のスタイル。台所・買い物先での利用を想定しモバイル優先。
-   状態色トークン（--status-*）は global.css の :root に定義（#3 殿確定の非対称パレット）。 */
+/* ツール(/app)のスタイル。モバイル優先＋PC で2カラム。状態色トークンは global.css の :root。 */
 
+/* --- アプリ・シェル --- */
+/* .container(720) と同一要素・特異度を上げて順序非依存に上書き（1080）。 */
+.app.container {
+  max-width: var(--maxw-app);
+}
 .app h1 {
-  margin-bottom: 0.2em;
+  margin: 0 0 0.1em;
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
 }
 .app .lead {
-  margin-top: 0;
+  margin: 0 0 1em;
   color: var(--color-muted);
+  font-size: 0.95em;
 }
 .app-note {
   margin-top: 2em;
   color: var(--color-muted);
   font-size: 0.85em;
+}
+
+/* --- ビュー切替タブ（献立 / 買い物リスト / 同期） --- */
+.views {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 0.25em;
+  margin: 0 0 1.2em;
+  padding-top: 0.3em;
+  background: var(--color-page);
+  border-bottom: 1px solid var(--color-border);
+}
+.view-tab {
+  font-size: 1rem;
+  padding: 0.55em 0.9em;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.view-tab:hover {
+  color: var(--color-text);
+}
+.view-tab.is-active {
+  color: var(--color-brand);
+  border-bottom-color: var(--color-brand);
+  font-weight: 600;
+}
+
+/* --- 献立ビューのレイアウト --- */
+/* 編集列(.plan-main)は読み物幅(720)を上限に固定し、画面を広げても縮まない（widening で作業域が
+   縮む逆転を防ぐ）。料理例の aside は「720 の編集列の隣に十分な余地がある」広さでのみ横に出す。 */
+.plan-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5em;
+  justify-items: center;
+}
+.plan-main,
+.plan-aside {
+  width: 100%;
+  max-width: var(--maxw);
+  min-width: 0;
+}
+@media (min-width: 1080px) {
+  .plan-layout {
+    grid-template-columns: var(--maxw) 300px;
+    justify-content: center;
+    justify-items: stretch;
+  }
+  .plan-aside {
+    max-width: none;
+  }
+  /* PC は料理例を常に開いた表示に（details の折りたたみ UI は無効化）。スマホは既定折りたたみのまま。 */
+  .examples-body {
+    display: block;
+  }
+  .examples-summary {
+    pointer-events: none;
+  }
+  .examples-summary::marker,
+  .examples-summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
 /* --- ホーム画面追加バナー（#5 P3） --- */
@@ -22,8 +96,8 @@
   justify-content: space-between;
   gap: 0.5em;
   margin: 0 0 1em;
-  padding: 0.6em 0.8em;
-  background: var(--accent-bg);
+  padding: 0.7em 0.9em;
+  background: var(--color-brand-soft);
   border: 1px solid var(--color-brand);
   border-radius: var(--radius);
   font-size: 0.9em;
@@ -38,8 +112,9 @@
 .tier {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 0.6em 0.9em 0.9em;
-  margin: 0 0 1.5em;
+  padding: 0.7em 1em 1em;
+  margin: 0 0 1.4em;
+  background: var(--color-bg);
 }
 .tier legend {
   font-weight: 600;
@@ -56,8 +131,11 @@
   gap: 0.35em;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  padding: 0.35em 0.9em;
+  padding: 0.4em 1em;
   cursor: pointer;
+}
+.tier-option:hover {
+  border-color: var(--color-brand);
 }
 .tier-option.is-selected {
   border-color: var(--color-brand);
@@ -74,21 +152,22 @@
 .day {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 1em;
-  background: var(--color-surface);
+  padding: 1.1em 1.1em 1.2em;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-card);
 }
 .day-header {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  margin-bottom: 0.8em;
+  margin-bottom: 0.9em;
 }
 .day-label {
-  font-size: 1.05em;
-  font-weight: 600;
+  font-size: 1.1em;
+  font-weight: 700;
   border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  padding: 0.25em 0.45em;
   background: transparent;
   flex: 1 1 auto;
   min-width: 0;
@@ -96,27 +175,26 @@
 .day-label:hover,
 .day-label:focus {
   border-color: var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-page);
 }
 
-/* --- 過不足バー --- */
+/* --- 過不足バー（日単位で1つ） --- */
 .balance {
   list-style: none;
-  margin: 0 0 1em;
+  margin: 0 0 1.2em;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  gap: 0.35em;
 }
 .balance-row {
   display: grid;
   grid-template-columns: var(--col-label-w) 1fr 4.5em 2.4em;
   align-items: center;
   gap: 0.5em;
-  padding: 0.2em 0.4em;
-  border-radius: 6px;
+  padding: 0.28em 0.5em;
+  border-radius: var(--radius-sm);
 }
-/* 状態ごとの淡い行の地色（--status-*-bg）。色の帯で一目の過不足把握を補助する。 */
 .status-under {
   background: var(--status-under-bg);
 }
@@ -128,13 +206,14 @@
 }
 .balance-label {
   font-size: 0.9em;
+  font-weight: 600;
 }
 .balance-track {
   position: relative;
-  height: 14px;
+  height: 15px;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: hidden;
 }
 .balance-fill {
@@ -142,7 +221,8 @@
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: 7px 0 0 7px;
+  border-radius: 8px 0 0 8px;
+  transition: width 0.18s ease;
 }
 .balance-tick {
   position: absolute;
@@ -153,7 +233,6 @@
   opacity: 0.5;
   transform: translateX(-1px);
 }
-/* 目標ライン（レンジ上限）は下限より目立たせる。 */
 .balance-tick-goal {
   background: var(--color-text);
   opacity: 0.7;
@@ -169,47 +248,67 @@
 }
 .balance-status {
   font-size: 0.85em;
-  font-weight: 600;
+  font-weight: 700;
   text-align: right;
+  /* 状態色は fill バーと行の地色で示す。テキストは淡地でコントラスト AA を割らないよう濃色にする。 */
+  color: var(--color-text);
 }
-
-/* 状態色: fill の背景と status テキストを under/ok/over で塗り分ける */
 .status-under .balance-fill {
   background: var(--status-under);
-}
-.status-under .balance-status {
-  color: var(--status-under);
 }
 .status-ok .balance-fill {
   background: var(--status-ok);
 }
-.status-ok .balance-status {
-  color: var(--status-ok);
-}
 .status-over .balance-fill {
   background: var(--status-over);
 }
-.status-over .balance-status {
-  color: var(--status-over);
+
+/* --- 食事セクション --- */
+/* 区分/グループの小見出しの共通見た目（.meal-heading / .examples-cat-name が composition する）。 */
+.subheading {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+.meal-section {
+  margin-bottom: 0.8em;
+}
+.meal-heading-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin: 0.7em 0 0.35em;
+}
+.meal-heading {
+  margin: 0;
+}
+.meal-subtotal {
+  font-size: 0.8em;
+  color: var(--color-muted);
+}
+.meal-add {
+  margin-top: 0.2em;
+  border-style: dashed;
 }
 
-/* --- エントリ一覧 --- */
+/* --- エントリ一覧（インライン編集） --- */
 .entries {
   list-style: none;
-  margin: 0 0 0.8em;
+  margin: 0 0 0.4em;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3em;
+  gap: 0.35em;
 }
 .entry {
   display: flex;
   flex-direction: column;
   gap: 0.4em;
-  padding: 0.4em 0.5em;
-  background: var(--color-bg);
+  padding: 0.45em 0.55em;
+  background: var(--color-page);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .entry-main {
   display: flex;
@@ -217,14 +316,18 @@
   align-items: center;
   gap: 0.4em;
 }
+.entry-meal,
 .entry-cat,
 .entry-dish,
 .entry-sv {
   font-size: 0.95rem;
-  padding: 0.3em 0.4em;
+  padding: 0.35em 0.45em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+.entry-meal {
+  max-width: 6em;
 }
 .entry-cat {
   max-width: 8em;
@@ -244,12 +347,16 @@
   flex-wrap: wrap;
   gap: 0.5em;
   align-items: flex-end;
+  margin-top: 0.6em;
+  padding: 0.7em;
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
 }
 .field {
   display: flex;
   flex-direction: column;
   gap: 0.2em;
-  font-size: 0.85em;
+  font-size: 0.8em;
 }
 .field span {
   color: var(--color-muted);
@@ -257,9 +364,9 @@
 .field select,
 .field input {
   font-size: 1rem;
-  padding: 0.4em 0.5em;
+  padding: 0.45em 0.5em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
 }
 .field-sv input {
@@ -276,12 +383,16 @@
 .btn-add,
 .btn-add-day {
   font-size: 1rem;
-  padding: 0.5em 1em;
+  padding: 0.55em 1.1em;
   border: 1px solid var(--color-brand);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--color-brand);
   color: var(--color-brand-ink);
   cursor: pointer;
+}
+.btn-add:hover,
+.btn-add-day:hover {
+  filter: brightness(1.06);
 }
 .btn-add-day {
   margin-top: 1.2em;
@@ -290,14 +401,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* 地味なボタン。非破壊(.btn-quiet: ＋食材/コピー/閉じる)と破壊的(.btn-danger: 削除/×)で
-   ベースは共通、hover の意味づけだけ分ける。 */
+/* 地味なボタン。非破壊(.btn-quiet)と破壊的(.btn-danger)でベース共通・hover の意味づけだけ分ける。 */
 .btn-quiet,
 .btn-danger {
   font-size: 0.85em;
-  padding: 0.3em 0.6em;
+  padding: 0.35em 0.7em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
   color: var(--color-muted);
   cursor: pointer;
@@ -310,32 +420,52 @@
   border-color: var(--status-over);
   color: var(--status-over);
 }
-
-/* --- エラー表示（ErrorBoundary。ボタンは .btn-add / .btn-quiet を再利用） --- */
 .app-error button + button {
   margin-left: 0.5em;
 }
 
-/* --- ビュー切替タブ（献立 / 買い物リスト / 同期） --- */
-.views {
-  display: flex;
-  gap: 0.25em;
-  margin: 0 0 1.2em;
-  border-bottom: 1px solid var(--color-border);
+/* --- 料理例パネル（PC=右サイド / スマホ=下部の折りたたみ） --- */
+.examples {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.2em 1em 0.9em;
+  font-size: 0.9em;
 }
-.view-tab {
-  font-size: 1rem;
-  padding: 0.5em 1em;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--color-muted);
+.examples-summary {
   cursor: pointer;
+  padding: 0.6em 0;
+  font-weight: 700;
+  color: var(--color-text);
 }
-.view-tab.is-active {
-  color: var(--color-brand);
-  border-bottom-color: var(--color-brand);
-  font-weight: 600;
+.examples-cat {
+  margin-top: 0.4em;
+}
+.examples-cat-name {
+  margin: 0.4em 0 0.2em;
+}
+.examples-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+.examples-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.15em 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+.examples-dish {
+  color: var(--color-text);
+}
+.examples-sv {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
 }
 
 /* --- 食材（エントリ内） --- */
@@ -355,7 +485,7 @@
   align-items: center;
   gap: 0.2em;
   font-size: 0.85em;
-  padding: 0.1em 0.2em 0.1em 0.5em;
+  padding: 0.12em 0.25em 0.12em 0.6em;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -372,9 +502,9 @@
 }
 .ingredient-form input {
   font-size: 0.9rem;
-  padding: 0.3em 0.4em;
+  padding: 0.35em 0.45em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--color-bg);
 }
 .ingredient-name {
@@ -391,12 +521,18 @@
   font-size: 0.8em;
 }
 
-/* --- 買い物リスト --- */
+/* --- 買い物リスト / 同期は読み物幅で読みやすく・中央寄せ（広い .app 内で左貼り付きにしない） --- */
+.shopping,
+.sync {
+  max-width: var(--maxw);
+  margin-inline: auto;
+}
 .day-picker {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 0.5em 0.8em 0.8em;
+  padding: 0.6em 0.9em 0.9em;
   margin: 0 0 1em;
+  background: var(--color-bg);
 }
 .day-picker legend {
   font-size: 0.9em;
@@ -419,9 +555,9 @@
 }
 .field-scale input {
   font-size: 1rem;
-  padding: 0.4em 0.5em;
+  padding: 0.45em 0.5em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   width: 6em;
 }
 .shopping-list {
@@ -436,10 +572,10 @@
   display: flex;
   justify-content: space-between;
   gap: 0.5em;
-  padding: 0.4em 0.6em;
-  background: var(--color-surface);
+  padding: 0.45em 0.7em;
+  background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .shopping-amount {
   font-variant-numeric: tabular-nums;
@@ -462,6 +598,16 @@
   font-size: 0.8em;
   color: var(--status-over);
 }
+.md-text {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  padding: 0.6em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  resize: vertical;
+}
 
 /* --- 同期（#6） --- */
 .sync-caution {
@@ -481,10 +627,10 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 1.3rem;
   letter-spacing: 0.12em;
-  padding: 0.3em 0.5em;
+  padding: 0.35em 0.5em;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   user-select: all;
 }
 .sync-actions {
@@ -502,9 +648,9 @@
 }
 .sync-existing input {
   font-size: 1rem;
-  padding: 0.4em 0.5em;
+  padding: 0.45em 0.5em;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .sync-status {
   margin: 0.5em 0 0;
@@ -513,14 +659,4 @@
 }
 .sync-status.is-error {
   color: var(--status-over);
-}
-.md-text {
-  width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85rem;
-  padding: 0.6em;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface);
-  resize: vertical;
 }

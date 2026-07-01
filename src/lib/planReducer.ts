@@ -12,7 +12,7 @@ import {
   setTargetTier,
   updateEntry,
 } from '../core';
-import type { Category, EntryPatch, Plan, TargetTier } from '../core';
+import type { Category, EntryPatch, Meal, Plan, TargetTier } from '../core';
 
 // plan 状態の React reducer。core/plan.ts の純粋関数へ委譲するだけの薄いアダプタ。
 // id は副作用（採番）なので dispatch 側で作って action に載せる（reducer 自体は副作用なし）。
@@ -22,7 +22,15 @@ export type PlanAction =
   | { type: 'addDay'; id: string; label: string }
   | { type: 'removeDay'; dayId: string }
   | { type: 'setDayLabel'; dayId: string; label: string }
-  | { type: 'addEntry'; dayId: string; id: string; category: Category; sv: number; dishName: string }
+  | {
+      type: 'addEntry';
+      dayId: string;
+      id: string;
+      category: Category;
+      sv: number;
+      dishName: string;
+      meal?: Meal;
+    }
   | { type: 'updateEntry'; dayId: string; entryId: string; patch: EntryPatch }
   | { type: 'removeEntry'; dayId: string; entryId: string }
   | { type: 'addIngredient'; dayId: string; entryId: string; name: string; amount: number; unit: string }
@@ -44,7 +52,7 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
       return addEntry(
         plan,
         action.dayId,
-        createEntry(action.id, action.category, action.sv, action.dishName),
+        createEntry(action.id, action.category, action.sv, action.dishName, action.meal),
       );
     case 'updateEntry':
       return updateEntry(plan, action.dayId, action.entryId, action.patch);

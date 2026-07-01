@@ -9,8 +9,9 @@ export type Category = (typeof CATEGORIES)[number];
 export const TIERS = ['low', 'basic', 'high'] as const;
 export type TargetTier = (typeof TIERS)[number];
 
-/** 食事の区切り（任意）。 */
-export type Meal = 'breakfast' | 'lunch' | 'dinner';
+/** 食事の区切り（任意）。表示・グルーピングはこの順序を正準とする。 */
+export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
+export type Meal = (typeof MEALS)[number];
 
 /** 過不足判定の結果（docs/spec.md 付録 A-3）。 */
 export type BalanceStatus = 'under' | 'ok' | 'over';

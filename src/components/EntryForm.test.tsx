@@ -13,9 +13,10 @@ describe('EntryForm', () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
-  it('送信時に SV を 0.5 刻みへ正規化して渡す', () => {
+  it('送信時に SV を 0.5 刻みへ正規化し、所属セクションの meal を付けて渡す', () => {
     const onAdd = vi.fn();
-    const { container } = render(<EntryForm onAdd={onAdd} />);
+    // meal はセクション（所属）から prop で受ける。
+    const { container } = render(<EntryForm meal="dinner" onAdd={onAdd} />);
     // 料理名入力は list 属性のため role=combobox。type で確実に引く。
     fireEvent.change(container.querySelector('input[type="number"]') as HTMLInputElement, {
       target: { value: '1.3' },
@@ -24,6 +25,11 @@ describe('EntryForm', () => {
       target: { value: 'ごはん' },
     });
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
-    expect(onAdd).toHaveBeenCalledWith({ category: 'shushoku', sv: 1.5, dishName: 'ごはん' });
+    expect(onAdd).toHaveBeenCalledWith({
+      category: 'shushoku',
+      sv: 1.5,
+      dishName: 'ごはん',
+      meal: 'dinner',
+    });
   });
 });

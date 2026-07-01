@@ -1,15 +1,17 @@
 /* 全ページ共通のベーススタイルとデザイントークン。
    区分別/過不足(under/ok/over)の色設計は P1(#3) で確定して追加する。 */
 :root {
-  --color-bg: #ffffff;
-  --color-surface: #f7f8f6;
-  --color-text: #1f2421;
-  --color-muted: #5b6660;
-  --color-border: #dde2dd;
+  --color-page: #f4f6f2; /* ページ地色（やわらかいオフホワイト。目に優しく） */
+  --color-bg: #ffffff; /* カード・入力の地色 */
+  --color-surface: #eef2ec; /* チップ・淡い塗り */
+  --color-text: #1f2620;
+  --color-muted: #616d64;
+  --color-border: #e3e8df;
   /* ブランド色（正準）。astro.config manifest.theme_color / BaseLayout theme-color meta /
      public/favicon.svg（アイコン生成元）は CSS 変数を参照できないので、変更時は手動で同期する。 */
   --color-brand: #4a7c59;
   --color-brand-ink: #ffffff;
+  --color-brand-soft: #e7f3ec; /* ブランドの淡いティント */
 
   /* 過不足の状態色（#3 P1・殿確定: 非対称・穏やか。over でも医療的断定を避け純赤は使わない）。
      色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。 */
@@ -24,9 +26,13 @@
      過不足バーの --status-ok-bg とは別トークンにして、状態色を触っても連動しないようにする。 */
   --accent-bg: #e7f3ec;
 
-  --radius: 10px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-card: 0 1px 2px rgba(22, 30, 24, 0.05), 0 2px 8px rgba(22, 30, 24, 0.05);
+  --shadow-pop: 0 8px 28px rgba(22, 30, 24, 0.14);
   --space: 16px;
-  --maxw: 720px;
+  --maxw: 720px; /* 読み物ページ幅 */
+  --maxw-app: 1080px; /* ツール幅（PC で余白を無駄にしない） */
   /* 区分ラベル列の幅。過不足バー(.balance-row)の1列目に使う。 */
   --col-label-w: 5.5em;
 
@@ -46,8 +52,9 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--color-page);
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
   /* iOS のセーフエリア（ホーム画面追加後の standalone 表示）を尊重する。 */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
