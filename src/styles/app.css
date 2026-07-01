@@ -183,26 +183,39 @@
   gap: 0.3em;
 }
 .entry {
-  display: grid;
-  grid-template-columns: var(--col-label-w) 1fr auto auto;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.35em 0.5em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 0.4em 0.5em;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: 6px;
 }
+.entry-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+}
+.entry-cat,
+.entry-dish,
+.entry-sv {
+  font-size: 0.95rem;
+  padding: 0.3em 0.4em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
 .entry-cat {
-  font-size: 0.85em;
-  color: var(--color-muted);
+  max-width: 8em;
 }
 .entry-dish {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  flex: 1 1 8em;
+  min-width: 6em;
 }
 .entry-sv {
+  width: 5em;
   font-variant-numeric: tabular-nums;
-  font-size: 0.9em;
 }
 
 /* --- 入力フォーム --- */
@@ -257,7 +270,10 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.btn-quiet {
+/* 地味なボタン。非破壊(.btn-quiet: ＋食材/コピー/閉じる)と破壊的(.btn-danger: 削除/×)で
+   ベースは共通、hover の意味づけだけ分ける。 */
+.btn-quiet,
+.btn-danger {
   font-size: 0.85em;
   padding: 0.3em 0.6em;
   border: 1px solid var(--color-border);
@@ -267,6 +283,10 @@
   cursor: pointer;
 }
 .btn-quiet:hover {
+  border-color: var(--color-muted);
+  color: var(--color-text);
+}
+.btn-danger:hover {
   border-color: var(--status-over);
   color: var(--status-over);
 }
@@ -274,4 +294,161 @@
 /* --- エラー表示（ErrorBoundary。ボタンは .btn-add / .btn-quiet を再利用） --- */
 .app-error button + button {
   margin-left: 0.5em;
+}
+
+/* --- ビュー切替タブ（献立 / 買い物リスト） --- */
+.views {
+  display: flex;
+  gap: 0.25em;
+  margin: 0 0 1.2em;
+  border-bottom: 1px solid var(--color-border);
+}
+.view-tab {
+  font-size: 1rem;
+  padding: 0.5em 1em;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.view-tab.is-active {
+  color: var(--color-brand);
+  border-bottom-color: var(--color-brand);
+  font-weight: 600;
+}
+
+/* --- 食材（エントリ内） --- */
+.ingredients {
+  padding-left: 0.2em;
+}
+.ingredient-list {
+  list-style: none;
+  margin: 0 0 0.3em;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+.ingredient-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  font-size: 0.85em;
+  padding: 0.1em 0.2em 0.1em 0.5em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+.btn-x {
+  padding: 0 0.35em;
+  line-height: 1.4;
+}
+.ingredient-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  align-items: center;
+}
+.ingredient-form input {
+  font-size: 0.9rem;
+  padding: 0.3em 0.4em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+}
+.ingredient-name {
+  flex: 1 1 8em;
+  min-width: 6em;
+}
+.ingredient-amount {
+  width: 4.5em;
+}
+.ingredient-unit {
+  width: 5em;
+}
+.ingredient-toggle {
+  font-size: 0.8em;
+}
+
+/* --- 買い物リスト --- */
+.day-picker {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.5em 0.8em 0.8em;
+  margin: 0 0 1em;
+}
+.day-picker legend {
+  font-size: 0.9em;
+  color: var(--color-muted);
+  padding: 0 0.4em;
+}
+.day-picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+}
+.day-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  cursor: pointer;
+}
+.field-scale {
+  margin-bottom: 1em;
+}
+.field-scale input {
+  font-size: 1rem;
+  padding: 0.4em 0.5em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  width: 6em;
+}
+.shopping-list {
+  list-style: none;
+  margin: 0 0 1.2em;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+.shopping-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding: 0.4em 0.6em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.shopping-amount {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.md-export {
+  margin-top: 0.5em;
+}
+.md-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-bottom: 0.3em;
+  font-size: 0.85em;
+  color: var(--color-muted);
+}
+.md-note {
+  margin: 0 0 0.3em;
+  font-size: 0.8em;
+  color: var(--status-over);
+}
+.md-text {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  padding: 0.6em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  resize: vertical;
 }

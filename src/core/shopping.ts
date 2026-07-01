@@ -9,14 +9,15 @@ function roundQuantity(amount: number): number {
 
 // 同名・別単位を別行に分けるための合算キー。
 // JSON 配列化して境界を明確にし、空白を含む食材名・単位でも衝突させない。
-function keyOf(name: string, unit: string): string {
+// UI 側（買い物リストの React key）でも同じ一意性が要るため export して共用する。
+export function keyOf(name: string, unit: string): string {
   return JSON.stringify([name, unit]);
 }
 
 /**
  * 全エントリの ingredients を同名・同単位で合算する（docs/spec.md §6 / P2）。
  * v1 は単純合算のみ（売り場分類・購入単位の丸めはしない）。
- * @param scale 人数等の全体倍率（spec §6）。既定は 1。
+ * @param scale 入力量に掛ける全体倍率（何倍買うか。人数調整などに使う。spec §6）。既定は 1。
  */
 export function aggregateShoppingList(plan: Plan, scale = 1): ShoppingItem[] {
   const byKey = new Map<string, ShoppingItem>();

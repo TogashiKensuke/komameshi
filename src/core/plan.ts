@@ -1,6 +1,6 @@
-import type { Category, Day, Entry, Plan, TargetTier } from './types';
+import type { Category, Day, Entry, Ingredient, Plan, TargetTier } from './types';
 
-// plan（献立データ全体）の生成・不変更新を行う純粋関数群（docs/spec.md §3 / #3 P1）。
+// plan（献立データ全体）の生成・不変更新を行う純粋関数群（docs/spec.md §3 / #3 P1・#4 P2）。
 // UI 非依存: React state はこれらを呼ぶだけの薄い reducer に留める（ADR-0002 の状態モデル決定）。
 // id の採番は副作用（crypto.randomUUID 等）なので呼び出し側の責務とし、ここでは引数で受ける。
 
@@ -14,6 +14,9 @@ export const PLAN_VERSION = 1;
 export const SV_STEP = 0.5;
 export const SV_MAX = 20;
 
+/** 食材量の上限（fat-finger 対策）。単位は合/g/個…と混在するので大きめに取る。 */
+export const AMOUNT_MAX = 100000;
+
 /**
  * 入力された SV を 0.5 刻みへ丸め、[SV_STEP, SV_MAX] にクランプする。
  * ユーザーは SV を直接入力する（spec §3）が、非 0.5 値は examplesFor が引けず補完が死ぬため、
@@ -25,6 +28,15 @@ export function normalizeSv(value: number): number {
   return Math.min(SV_MAX, Math.max(SV_STEP, snapped));
 }
 
+/**
+ * 食材量を小数3桁へ丸め、[0, AMOUNT_MAX] にクランプする（SV と違い 0.5 グリッドには寄せない）。
+ * 0 以下・NaN は 0（呼び出し側が amount>0 を検証して弾く前提）。
+ */
+export function normalizeAmount(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(AMOUNT_MAX, Math.round(value * 1000) / 1000);
+}
+
 export function createEmptyPlan(targetTier: TargetTier): Plan {
   return { version: PLAN_VERSION, targetTier, days: [] };
 }
@@ -33,18 +45,34 @@ export function createDay(id: string, label: string): Day {
   return { id, label, entries: [] };
 }
 
-export function createEntry(
-  id: string,
-  category: Category,
-  sv: number,
-  dishName: string,
-): Entry {
+export function createEntry(id: string, category: Category, sv: number, dishName: string): Entry {
   return { id, category, sv, dishName };
+}
+
+export function createIngredient(name: string, amount: number, unit: string): Ingredient {
+  return { name, amount, unit };
 }
 
 /** これ以上日を追加できるか（UI のボタン活性判定と addDay の不変条件で共用）。 */
 export function canAddDay(plan: Plan): boolean {
   return plan.days.length < MAX_DAYS;
+}
+
+// --- 内部ヘルパー: 対象の日/エントリだけを差し替える不変更新（全操作で共用）。 ---
+function mapDay(plan: Plan, dayId: string, fn: (day: Day) => Day): Plan {
+  return { ...plan, days: plan.days.map((day) => (day.id === dayId ? fn(day) : day)) };
+}
+
+function mapEntry(
+  plan: Plan,
+  dayId: string,
+  entryId: string,
+  fn: (entry: Entry) => Entry,
+): Plan {
+  return mapDay(plan, dayId, (day) => ({
+    ...day,
+    entries: day.entries.map((entry) => (entry.id === entryId ? fn(entry) : entry)),
+  }));
 }
 
 export function setTargetTier(plan: Plan, targetTier: TargetTier): Plan {
@@ -65,33 +93,51 @@ export function removeDay(plan: Plan, dayId: string): Plan {
 }
 
 export function setDayLabel(plan: Plan, dayId: string, label: string): Plan {
-  return {
-    ...plan,
-    days: plan.days.map((day) => (day.id === dayId ? { ...day, label } : day)),
-  };
+  return mapDay(plan, dayId, (day) => ({ ...day, label }));
 }
 
 export function addEntry(plan: Plan, dayId: string, entry: Entry): Plan {
-  return {
-    ...plan,
-    days: plan.days.map((day) =>
-      day.id === dayId ? { ...day, entries: [...day.entries, entry] } : day,
-    ),
-  };
+  return mapDay(plan, dayId, (day) => ({ ...day, entries: [...day.entries, entry] }));
 }
 
-// エントリのインライン編集（updateEntry）は消費者が要る P2(#4) で追加する
-// （P1 は追加/削除のみ。使わない純粋関数を先に置かない = YAGNI）。
-
 export function removeEntry(plan: Plan, dayId: string, entryId: string): Plan {
-  return {
-    ...plan,
-    days: plan.days.map((day) =>
-      day.id === dayId
-        ? { ...day, entries: day.entries.filter((entry) => entry.id !== entryId) }
-        : day,
-    ),
-  };
+  return mapDay(plan, dayId, (day) => ({
+    ...day,
+    entries: day.entries.filter((entry) => entry.id !== entryId),
+  }));
+}
+
+/** updateEntry で差し替え可能なフィールド（id・ingredients は対象外）。reducer/UI と型を共用する。 */
+export type EntryPatch = Partial<Pick<Entry, 'category' | 'sv' | 'dishName'>>;
+
+/** エントリの一部フィールド（sv/dishName/category）を差し替える。id と ingredients は保持する。 */
+export function updateEntry(plan: Plan, dayId: string, entryId: string, patch: EntryPatch): Plan {
+  return mapEntry(plan, dayId, entryId, (entry) => ({ ...entry, ...patch }));
+}
+
+export function addIngredient(
+  plan: Plan,
+  dayId: string,
+  entryId: string,
+  ingredient: Ingredient,
+): Plan {
+  return mapEntry(plan, dayId, entryId, (entry) => ({
+    ...entry,
+    ingredients: [...(entry.ingredients ?? []), ingredient],
+  }));
+}
+
+/** エントリの ingredients から index 番目を除去する（Ingredient は id を持たないため位置指定）。 */
+export function removeIngredient(
+  plan: Plan,
+  dayId: string,
+  entryId: string,
+  index: number,
+): Plan {
+  return mapEntry(plan, dayId, entryId, (entry) => ({
+    ...entry,
+    ingredients: (entry.ingredients ?? []).filter((_, i) => i !== index),
+  }));
 }
 
 /**

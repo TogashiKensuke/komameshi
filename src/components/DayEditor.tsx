@@ -1,11 +1,11 @@
 import type { Day, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
 import { EntryForm } from './EntryForm';
-import { CATEGORY_LABELS } from '../lib/labels';
+import { EntryRow } from './EntryRow';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
 
-// 1日ぶんの編集ブロック: 日ラベル・過不足バー・エントリ一覧・追加フォーム。
+// 1日ぶんの編集ブロック: 日ラベル・過不足バー・エントリ一覧（インライン編集）・追加フォーム。
 export function DayEditor({
   day,
   tier,
@@ -29,7 +29,7 @@ export function DayEditor({
         {canRemove && (
           <button
             type="button"
-            className="btn-quiet"
+            className="btn-danger"
             onClick={() => dispatch({ type: 'removeDay', dayId: day.id })}
           >
             この日を削除
@@ -42,28 +42,12 @@ export function DayEditor({
       {day.entries.length > 0 && (
         <ul className="entries">
           {day.entries.map((entry) => (
-            <li key={entry.id} className="entry">
-              <span className="entry-cat">{CATEGORY_LABELS[entry.category]}</span>
-              <span className="entry-dish">{entry.dishName}</span>
-              <span className="entry-sv">{entry.sv}つ</span>
-              <button
-                type="button"
-                className="btn-quiet"
-                aria-label={`${entry.dishName} を削除`}
-                onClick={() => dispatch({ type: 'removeEntry', dayId: day.id, entryId: entry.id })}
-              >
-                削除
-              </button>
-            </li>
+            <EntryRow key={entry.id} dayId={day.id} entry={entry} dispatch={dispatch} />
           ))}
         </ul>
       )}
 
-      <EntryForm
-        onAdd={(draft) =>
-          dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...draft })
-        }
-      />
+      <EntryForm onAdd={(draft) => dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...draft })} />
     </section>
   );
 }

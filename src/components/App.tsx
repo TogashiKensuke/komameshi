@@ -1,13 +1,20 @@
-import { useEffect, useReducer } from 'react';
-import { addDay, canAddDay, createDay, createEmptyPlan, MAX_DAYS, nextDayLabel } from '../core';
+import { useEffect, useReducer, useState } from 'react';
+import { addDay, createDay, createEmptyPlan, nextDayLabel } from '../core';
 import type { Plan } from '../core';
-import { DayEditor } from './DayEditor';
-import { TargetTierSelector } from './TargetTierSelector';
+import { PlanView } from './PlanView';
+import { ShoppingList } from './ShoppingList';
 import { ErrorBoundary } from './ErrorBoundary';
 import { planReducer } from '../lib/planReducer';
 import { clearPlan, loadPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
 import '../styles/app.css';
+
+type View = 'plan' | 'shopping';
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'plan', label: '献立' },
+  { id: 'shopping', label: '買い物リスト' },
+];
 
 // 1日ぶん用意して開いてすぐ入力できる初期 plan。
 function freshPlan(): Plan {
@@ -22,6 +29,7 @@ function initPlan(): Plan {
 
 function AppInner() {
   const [plan, dispatch] = useReducer(planReducer, undefined, initPlan);
+  const [view, setView] = useState<View>('plan');
 
   // 変更のたびに localStorage へ保存（#3 で前倒し。同期コードは #6 P4）。
   useEffect(() => {
@@ -31,35 +39,23 @@ function AppInner() {
   return (
     <main className="container app">
       <h1>komameshi</h1>
-      <p className="lead">その日の献立を5区分（つ／SV）で記録し、過不足を色分けで確認します。</p>
+      <p className="lead">その日の献立を5区分（つ／SV）で記録し、過不足と買い物リストを確認します。</p>
 
-      <TargetTierSelector
-        tier={plan.targetTier}
-        onChange={(tier) => dispatch({ type: 'setTier', tier })}
-      />
-
-      <div className="days">
-        {plan.days.map((day) => (
-          <DayEditor
-            key={day.id}
-            day={day}
-            tier={plan.targetTier}
-            dispatch={dispatch}
-            canRemove={plan.days.length > 1}
-          />
+      <nav className="views" aria-label="画面切替">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className={view === v.id ? 'view-tab is-active' : 'view-tab'}
+            aria-current={view === v.id}
+            onClick={() => setView(v.id)}
+          >
+            {v.label}
+          </button>
         ))}
-      </div>
+      </nav>
 
-      <button
-        type="button"
-        className="btn-add-day"
-        disabled={!canAddDay(plan)}
-        onClick={() =>
-          dispatch({ type: 'addDay', id: newId(), label: nextDayLabel(plan.days) })
-        }
-      >
-        ＋ 日を追加（{plan.days.length}/{MAX_DAYS}）
-      </button>
+      {view === 'plan' ? <PlanView plan={plan} dispatch={dispatch} /> : <ShoppingList plan={plan} />}
 
       <p className="app-note">入力はこの端末のこのブラウザに保存されます（同期は今後のアップデートで対応）。</p>
     </main>

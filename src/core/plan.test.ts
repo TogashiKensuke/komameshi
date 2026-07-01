@@ -2,20 +2,26 @@ import { describe, expect, it } from 'vitest';
 import {
   addDay,
   addEntry,
+  addIngredient,
+  AMOUNT_MAX,
   canAddDay,
   createDay,
   createEmptyPlan,
   createEntry,
+  createIngredient,
   MAX_DAYS,
   nextDayLabel,
+  normalizeAmount,
   normalizeSv,
   PLAN_VERSION,
   removeDay,
   removeEntry,
+  removeIngredient,
   setDayLabel,
   setTargetTier,
   SV_MAX,
   SV_STEP,
+  updateEntry,
 } from './plan';
 import type { Plan } from './types';
 
@@ -124,6 +130,38 @@ describe('normalizeSv', () => {
   });
 });
 
+describe('normalizeAmount', () => {
+  it('小数3桁へ丸める', () => {
+    expect(normalizeAmount(0.12345)).toBe(0.123);
+    expect(normalizeAmount(200)).toBe(200);
+  });
+
+  it('0 以下・NaN は 0（呼び出し側が弾く前提）', () => {
+    expect(normalizeAmount(0)).toBe(0);
+    expect(normalizeAmount(-5)).toBe(0);
+    expect(normalizeAmount(Number('abc'))).toBe(0);
+  });
+
+  it('上限 AMOUNT_MAX にクランプする', () => {
+    expect(normalizeAmount(AMOUNT_MAX * 10)).toBe(AMOUNT_MAX);
+  });
+});
+
+describe('updateEntry', () => {
+  it('sv/dishName を差し替え、id と ingredients は保持する', () => {
+    let plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    plan = addIngredient(plan, 'day-0', 'e1', createIngredient('豚肉', 200, 'g'));
+    const after = updateEntry(plan, 'day-0', 'e1', { sv: 2.5, dishName: '豚のしょうが焼き' });
+    expect(after.days[0].entries[0]).toEqual({
+      id: 'e1',
+      category: 'shusai',
+      sv: 2.5,
+      dishName: '豚のしょうが焼き',
+      ingredients: [{ name: '豚肉', amount: 200, unit: 'g' }],
+    });
+  });
+});
+
 describe('addEntry / removeEntry', () => {
   const base = planWithDays(1);
 
@@ -142,6 +180,18 @@ describe('addEntry / removeEntry', () => {
     const withEntry = addEntry(base, 'day-0', createEntry('e1', 'fruit', 1, 'みかん'));
     const after = removeEntry(withEntry, 'day-0', 'e1');
     expect(after.days[0].entries).toHaveLength(0);
+  });
+
+  it('エントリに食材を追加/除去する（位置指定）', () => {
+    let plan = addEntry(base, 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    plan = addIngredient(plan, 'day-0', 'e1', createIngredient('豚肉', 200, 'g'));
+    plan = addIngredient(plan, 'day-0', 'e1', createIngredient('生姜', 1, 'かけ'));
+    expect(plan.days[0].entries[0].ingredients).toEqual([
+      { name: '豚肉', amount: 200, unit: 'g' },
+      { name: '生姜', amount: 1, unit: 'かけ' },
+    ]);
+    const after = removeIngredient(plan, 'day-0', 'e1', 0);
+    expect(after.days[0].entries[0].ingredients).toEqual([{ name: '生姜', amount: 1, unit: 'かけ' }]);
   });
 
   it('元 plan / 元 day を破壊しない（不変更新）', () => {

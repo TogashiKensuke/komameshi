@@ -44,4 +44,46 @@ describe('planReducer', () => {
     const removed = planReducer(added, { type: 'removeEntry', dayId: 'd1', entryId: 'e1' });
     expect(removed.days[0].entries).toHaveLength(0);
   });
+
+  it('updateEntry で sv を差し替え、食材を保持する', () => {
+    let plan = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shusai',
+      sv: 3,
+      dishName: '生姜焼き',
+    });
+    plan = planReducer(plan, {
+      type: 'addIngredient',
+      dayId: 'd1',
+      entryId: 'e1',
+      name: '豚肉',
+      amount: 200,
+      unit: 'g',
+    });
+    const after = planReducer(plan, {
+      type: 'updateEntry',
+      dayId: 'd1',
+      entryId: 'e1',
+      patch: { sv: 2.5 },
+    });
+    expect(after.days[0].entries[0].sv).toBe(2.5);
+    expect(after.days[0].entries[0].ingredients).toEqual([{ name: '豚肉', amount: 200, unit: 'g' }]);
+  });
+
+  it('addIngredient → removeIngredient(index) の往復で食材が増減する', () => {
+    let plan = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shusai',
+      sv: 3,
+      dishName: '生姜焼き',
+    });
+    plan = planReducer(plan, { type: 'addIngredient', dayId: 'd1', entryId: 'e1', name: '豚肉', amount: 200, unit: 'g' });
+    expect(plan.days[0].entries[0].ingredients).toHaveLength(1);
+    const after = planReducer(plan, { type: 'removeIngredient', dayId: 'd1', entryId: 'e1', index: 0 });
+    expect(after.days[0].entries[0].ingredients).toHaveLength(0);
+  });
 });

@@ -33,15 +33,34 @@ function isValidDay(day: unknown): boolean {
 
 function isValidEntry(entry: unknown): boolean {
   if (typeof entry !== 'object' || entry === null) return false;
-  const e = entry as { id?: unknown; category?: unknown; sv?: unknown; dishName?: unknown };
-  // ingredients（任意・P2）は #6 の深い検証で扱う。ここでは有無を問わない。
+  const e = entry as {
+    id?: unknown;
+    category?: unknown;
+    sv?: unknown;
+    dishName?: unknown;
+    ingredients?: unknown;
+  };
   return (
     typeof e.id === 'string' &&
     typeof e.category === 'string' &&
     (CATEGORIES as readonly string[]).includes(e.category) &&
     typeof e.sv === 'number' &&
     Number.isFinite(e.sv) &&
-    typeof e.dishName === 'string'
+    typeof e.dishName === 'string' &&
+    // ingredients は任意（未定義は可）。あるなら配列で各要素が妥当なこと（NaN合 等の poison を弾く）。
+    (e.ingredients === undefined ||
+      (Array.isArray(e.ingredients) && e.ingredients.every(isValidIngredient)))
+  );
+}
+
+function isValidIngredient(ingredient: unknown): boolean {
+  if (typeof ingredient !== 'object' || ingredient === null) return false;
+  const i = ingredient as { name?: unknown; amount?: unknown; unit?: unknown };
+  return (
+    typeof i.name === 'string' &&
+    typeof i.amount === 'number' &&
+    Number.isFinite(i.amount) &&
+    typeof i.unit === 'string'
   );
 }
 

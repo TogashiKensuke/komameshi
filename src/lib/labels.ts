@@ -1,7 +1,7 @@
 import type { BalanceStatus, Category, TargetTier } from '../core';
 
-// UI 表示ラベルの正準（唯一の定義箇所）。
-// src/core はフレームワーク非依存でコード名しか持たないため、日本語表示名はここに集約する。
+// UI の日本語文言の正準（表示ラベル＋入力補完候補）。
+// src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
 // 区分の並び順は core の CATEGORIES を正準とし、ここでは名前だけを対応づける。
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -25,3 +25,21 @@ export const STATUS_LABELS: Record<BalanceStatus, string> = {
   ok: '適量',
   over: '過剰',
 };
+
+/** 食材の単位入力の補完候補（datalist）。自由入力を妨げない目安リスト。 */
+export const UNIT_SUGGESTIONS = [
+  '個',
+  'g',
+  'ml',
+  '本',
+  '枚',
+  '合',
+  'パック',
+  '袋',
+  '束',
+  'かけ',
+  '缶',
+  '大さじ',
+  '小さじ',
+  'カップ',
+];

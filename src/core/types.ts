@@ -15,6 +15,9 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner';
 /** 過不足判定の結果（docs/spec.md 付録 A-3）。 */
 export type BalanceStatus = 'under' | 'ok' | 'over';
 
+// v1 では id を持たない（買い物リストは名前×単位で合算し、UI に並べ替え/行内編集が無いため
+// 位置 index で足りる）。将来 食材の並べ替え or 行内編集を入れる時は id 付与＋保存データ移行が要る
+// （PLAN_VERSION を上げて #6/P4 の移行で吸収する）。
 export interface Ingredient {
   name: string;
   amount: number;
