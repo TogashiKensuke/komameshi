@@ -1,0 +1,30 @@
+---
+// 読み物サイトのトップ（SEO/アフィリの土台。本格的なコンテンツは #1 で拡充）。
+// 現段階はツールへの導線を持つ最小のランディング。
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<!-- description は astro.config の manifest.description と同趣旨。将来ページ meta と PWA で
+     文言を分岐させる可能性があるため別々に持つ（今は同内容）。片方だけ直すと齟齬が出る点に注意。 -->
+<BaseLayout
+  title="komameshi"
+  description="食事バランスガイドの5区分SVで献立を記録し、その日の過不足と買い物リストを可視化する非公式ツール。"
+>
+  <main class="container">
+    <h1>komameshi</h1>
+    <p>
+      食事バランスガイドの「SV（つ）」5区分で、日単位の献立を記録し、その日の過不足を色分けで確認。
+      指定日数ぶんの買い物リストもまとめて作れます。
+    </p>
+    <p>
+      <a href="/app">ツールを開く →</a>
+    </p>
+    <hr />
+    {/* 正準は docs/spec.md §11 の4項目。#8 で共通ディスクレーマ・コンポーネント化する（今は暫定インライン）。 */}
+    <p style="color: var(--color-muted); font-size: 0.9em;">
+      健康な方の健康づくりの参考である<strong>非公式ツール</strong>です。医師・管理栄養士から
+      食事指導を受けている方はその指導に従ってください。SV・エネルギーは目安です。
+      妊娠・授乳中の方や成長期のお子さまは適量が異なります。
+    </p>
+  </main>
+</BaseLayout>

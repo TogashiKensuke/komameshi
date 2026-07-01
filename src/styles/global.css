@@ -1,0 +1,55 @@
+/* 全ページ共通のベーススタイルとデザイントークン。
+   区分別/過不足(under/ok/over)の色設計は P1(#3) で確定して追加する。 */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #f7f8f6;
+  --color-text: #1f2421;
+  --color-muted: #5b6660;
+  --color-border: #dde2dd;
+  /* ブランド色（正準）。astro.config manifest.theme_color / BaseLayout theme-color meta /
+     public/favicon.svg（アイコン生成元）は CSS 変数を参照できないので、変更時は手動で同期する。 */
+  --color-brand: #4a7c59;
+  --color-brand-ink: #ffffff;
+
+  --radius: 10px;
+  --space: 16px;
+  --maxw: 720px;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
+    'Noto Sans JP', Meiryo, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.6;
+  /* iOS のセーフエリア（ホーム画面追加後の standalone 表示）を尊重する。 */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.container {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--space);
+}
+
+a {
+  color: var(--color-brand);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+}

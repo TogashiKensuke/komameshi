@@ -87,24 +87,26 @@ UI テストは smoke 程度。テスト枠（vitest 想定）は **P1 着手前
 - 読み物 / コンテンツ作業 → GitHub Issue #1（後続フェーズ）
 
 ## 最初の一手（次セッション向け）
-実装着手はこの順序。先頭が他をブロックする:
-1. **ADR-0002 の PWA 実証スパイク（#2）** → islands 統合が PWA（SW / オフライン / インストール誘導）要件を
-   満たすか検証して ADR-0002 を確定。NG ならモノレポ分割へ。ディレクトリ構成・開発サーバ・ビルドはこれ待ち
-2. ツールチェーン初期化（pnpm / Vite / Astro）し、`docs/development.md` と下の `## Commands` を埋める。
-   テスト枠（vitest）もここで導入
-3. **P0**: `docs/spec.md` 付録 A-1 / A-2 のスキーマで目標SVテーブルと `examples.json` を作る
-4. **P1**: 過不足判定関数（付録 A-3 の境界規則）＋単体テスト → 入力UI → 過不足バー
+実装着手の順序。**1〜3 は完了済み**（下の進捗ノート参照）。次は 4 の P1(#3):
+1. ~~ADR-0002 の PWA 実証スパイク（#2）~~ → **採用確定**（Astro 統合 / React islands）。`docs/decisions/0002` 参照
+2. ~~ツールチェーン初期化（pnpm / Astro / vitest）＋ `docs/development.md`・`## Commands` を記載~~ → 完了
+3. ~~**P0**: 目標SVテーブルと `examples.json`~~ → 完了（`src/data/`・`src/core/`）
+4. **P1(#3)**: 過不足判定関数（`src/core/balance.ts` 実装済）→ 入力UI → 過不足バー（次はここ）
 
-> 進捗（2026-06-30）: ルートに TS + vitest のフレームワーク非依存コア lib を用意し、
-> P0 データ（`src/data/targets.json` / `examples.json`）と、過不足判定・買い物リスト合算・
-> 料理例補完の純粋ロジック（`src/core/`）＋単体テスト（20 green）まで完了。
-> 残: ① ADR-0002 の PWA スパイク → ② アプリ shell 初期化 → P1 の UI/バー、P2 の Markdown 出力。
+> 進捗（2026-07-01）: **#2 完了**。ADR-0002 を PWA スパイクで「採用（Astro 統合 / React islands）」に確定し、
+> アプリ shell を初期化（`astro` + `@astrojs/react` + `@vite-pwa/astro`）。`pnpm build`/`preview` で
+> SW/manifest 生成・オフライン precache・`src/core` を島から呼ぶ雛形を実測確認。型 0 エラー・単体テスト green。
+> 残: P1(#3) 入力UI/過不足バー → P2(#4) 食材/買い物リスト/Markdown → P3(#5) PWA インストール誘導・実機検証
+> → P4(#6) 保存/同期コード → #8 法的表記 → #7 Netlify デプロイ（ダッシュボード操作は殿）。
 
 ## Commands
-ドメインコア（`src/core`）の開発用。アプリ shell（Astro/React）は ADR-0002 確定後に追加。
+ADR-0002 = 単一 Astro プロジェクト（React islands）で確定（#2 完了）。詳細は `docs/development.md`。
 - セットアップ: `pnpm install`
+- 開発サーバ: `pnpm dev`（http://localhost:4321 、読み物 `/` / ツール `/app`）
+- ビルド: `pnpm build`（`dist/`、SW/manifest 生成）/ 配信確認: `pnpm preview`（SW は preview のみ有効）
 - テスト: `pnpm test`（vitest）/ 監視: `pnpm test:watch`
-- 型チェック: `pnpm typecheck`（`tsc --noEmit`）
+- 型チェック: `pnpm typecheck`（`astro check`）
+- アイコン再生成: `pnpm icons`（`public/favicon.svg` → `public/icons/`）
 
 ## Notes
 - **Netlify 運用注意**（→ #7）: 1プロジェクト超過で同一アカウント全サイトが一時停止する。

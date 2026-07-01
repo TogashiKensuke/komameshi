@@ -1,0 +1,22 @@
+---
+// ツール本体をホストするページ。React ツールは client:only の island として載せる
+// （ローカル先行・クライアント状態のみで、SSR は不要）。ADR-0002 参照。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import App from '../components/App.tsx';
+---
+
+<BaseLayout
+  title="ツール"
+  description="その日の献立の過不足バランスと、指定日数ぶんの買い物リストを作る。"
+>
+  <App client:only="react">
+    <p slot="fallback" class="container">読み込み中…</p>
+  </App>
+  {/* JS 無効環境では island がハイドレートされず fallback が残り続けるため、状況を明示する。
+      島のロード/実行失敗（stale チャンク等）を捕捉する ErrorBoundary は P1(#3) の本 UI 実装で入れる。 */}
+  <noscript>
+    <p class="container">
+      このツールは JavaScript を有効にすると動作します。ブラウザの設定を確認してください。
+    </p>
+  </noscript>
+</BaseLayout>

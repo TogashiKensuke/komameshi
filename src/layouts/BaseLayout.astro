@@ -1,0 +1,40 @@
+---
+// 全ページ共通のレイアウト。読み物(/)・ツール(/app) の双方がこれを使う。
+// @vite-pwa/astro は Astro の HTML へ自動注入しないため、manifest link と SW 登録は
+// virtual:pwa-info / virtual:pwa-register を使って head に手動配線する（公式パターン）。
+import '../styles/global.css';
+import { pwaInfo } from 'virtual:pwa-info';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const siteName = 'komameshi';
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="generator" content={Astro.generator} />
+    {/* ブランド色: global.css --color-brand / astro.config manifest.theme_color / favicon.svg と同期 */}
+    <meta name="theme-color" content="#4a7c59" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <title>{title === siteName ? siteName : `${title} | ${siteName}`}</title>
+    {description && <meta name="description" content={description} />}
+    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    <script>
+      // SW 登録。virtual:pwa-register は dev(devOptions 無効)では no-op になるため、
+      // /registerSW.js 直参照と違い dev で 404 を出さない。#5 で onNeedRefresh 等の更新 UI をここに足す。
+      import { registerSW } from 'virtual:pwa-register';
+      registerSW({ immediate: true });
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
