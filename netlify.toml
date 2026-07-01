@@ -20,6 +20,7 @@
   from = "/app"
   to = "/app/index.html"
   status = 200
+  force = true
 
 # Service Worker はキャッシュさせない（新バージョンを取りこぼさないため）。ハッシュ付き _astro/* は既定で長期キャッシュ可。
 [[headers]]
