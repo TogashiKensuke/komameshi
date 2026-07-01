@@ -1,0 +1,15 @@
+# Netlify 設定。build/publish と Functions（同期コード #6）まで。
+# ドメイン割当（komameshi.gatowostudio.com）・DNS・HTTPS・使用量アラート・巻き添え対策は #7 で
+# ダッシュボード側の設定として行う（docs/development.md / spec §9 参照）。
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  # Astro/PWA ビルドに使う Node。開発機は v24 系だが LTS で固定しておく。
+  NODE_VERSION = "20"
+
+# Functions v2（sync.mts は export const config.path = '/api/sync/:code' で自ルーティング）。
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

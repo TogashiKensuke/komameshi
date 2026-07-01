@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  generateSyncCode,
+  isValidSyncCode,
+  normalizeSyncCode,
+  pullEnvelope,
+  pushPlan,
+  SYNC_ENDPOINT,
+} from './sync';
+import type { Plan } from '../core';
+
+const plan: Plan = {
+  version: 1,
+  targetTier: 'basic',
+  days: [{ id: 'd1', label: '1日目', entries: [] }],
+};
+const CODE = 'ABCD234567'; // 10桁・許可文字のみ
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('generateSyncCode', () => {
+  it('10桁・許可文字だけのコードを作る', () => {
+    const code = generateSyncCode(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    expect(code).toHaveLength(10);
+    expect(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]+$/.test(code)).toBe(true);
+  });
+
+  it('紛らわしい文字（0/O/1/I/L）を含まない', () => {
+    const bytes = new Uint8Array(Array.from({ length: 10 }, (_, i) => i * 25));
+    expect(/[01OIL]/.test(generateSyncCode(bytes))).toBe(false);
+  });
+});
+
+describe('生成 ⊂ 検証（ドリフト検知）', () => {
+  it('generateSyncCode の出力は必ず isValidSyncCode を通る', () => {
+    for (let i = 0; i < 30; i++) {
+      expect(isValidSyncCode(generateSyncCode())).toBe(true);
+    }
+  });
+});
+
+describe('normalizeSyncCode / isValidSyncCode', () => {
+  it('大文字化・空白除去する', () => {
+    expect(normalizeSyncCode(' ab cd234 5 ')).toBe('ABCD2345');
+  });
+  it('生成と一致（許可文字・10桁）だけ妥当', () => {
+    expect(isValidSyncCode(CODE)).toBe(true);
+    expect(isValidSyncCode('ABCD23456')).toBe(false); // 9桁
+    expect(isValidSyncCode('ABCD2345670')).toBe(false); // 11桁
+    expect(isValidSyncCode('ABCD23450O')).toBe(false); // 0/O を含む
+    expect(isValidSyncCode('abcd234567')).toBe(false); // 小文字
+  });
+});
+
+describe('pushPlan', () => {
+  it('PUT でヘッダにコード・body に plan を送る', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    vi.stubGlobal('fetch', fetchMock);
+    await pushPlan(CODE, plan);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(SYNC_ENDPOINT);
+    expect(init.method).toBe('PUT');
+    expect(init.headers['x-sync-code']).toBe(CODE);
+    expect(init.body).toBe(JSON.stringify({ plan }));
+  });
+
+  it('不正コードは通信前に例外', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(pushPlan('bad', plan)).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('非 ok は例外', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    await expect(pushPlan(CODE, plan)).rejects.toThrow();
+  });
+});
+
+describe('pullEnvelope', () => {
+  it('200 で妥当な envelope を返す', async () => {
+    const envelope = { plan, updatedAt: 123 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => envelope }),
+    );
+    expect(await pullEnvelope(CODE)).toEqual(envelope);
+  });
+
+  it('404 は null（未保存）', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    expect(await pullEnvelope(CODE)).toBeNull();
+  });
+
+  it('版違いは例外（未保存と混同しない）', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ plan: { version: 999, targetTier: 'basic', days: [] }, updatedAt: 1 }),
+      }),
+    );
+    await expect(pullEnvelope(CODE)).rejects.toThrow(/バージョン/);
+  });
+
+  it('オフライン等の fetch 失敗は例外（catch で日本語表示に落ちる）', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(pullEnvelope(CODE)).rejects.toThrow();
+  });
+});

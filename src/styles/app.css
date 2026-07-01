@@ -316,7 +316,7 @@
   margin-left: 0.5em;
 }
 
-/* --- ビュー切替タブ（献立 / 買い物リスト） --- */
+/* --- ビュー切替タブ（献立 / 買い物リスト / 同期） --- */
 .views {
   display: flex;
   gap: 0.25em;
@@ -460,6 +460,58 @@
 .md-note {
   margin: 0 0 0.3em;
   font-size: 0.8em;
+  color: var(--status-over);
+}
+
+/* --- 同期（#6） --- */
+.sync-caution {
+  margin-top: 0;
+}
+.sync-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  margin: 0 0 1em;
+}
+.sync-code-label {
+  font-size: 0.85em;
+  color: var(--color-muted);
+}
+.sync-code-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.3rem;
+  letter-spacing: 0.12em;
+  padding: 0.3em 0.5em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  user-select: all;
+}
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 1em;
+}
+.sync-existing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: flex-end;
+  margin-top: 1.2em;
+}
+.sync-existing input {
+  font-size: 1rem;
+  padding: 0.4em 0.5em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.sync-status {
+  margin: 0.5em 0 0;
+  font-size: 0.9em;
+  color: var(--status-ok);
+}
+.sync-status.is-error {
   color: var(--status-over);
 }
 .md-text {

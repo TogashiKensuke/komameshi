@@ -17,6 +17,7 @@ import type { Category, EntryPatch, Plan, TargetTier } from '../core';
 // plan 状態の React reducer。core/plan.ts の純粋関数へ委譲するだけの薄いアダプタ。
 // id は副作用（採番）なので dispatch 側で作って action に載せる（reducer 自体は副作用なし）。
 export type PlanAction =
+  | { type: 'replacePlan'; plan: Plan }
   | { type: 'setTier'; tier: TargetTier }
   | { type: 'addDay'; id: string; label: string }
   | { type: 'removeDay'; dayId: string }
@@ -29,6 +30,8 @@ export type PlanAction =
 
 export function planReducer(plan: Plan, action: PlanAction): Plan {
   switch (action.type) {
+    case 'replacePlan':
+      return action.plan; // 同期(#6)で取得した plan を丸ごと採用する
     case 'setTier':
       return setTargetTier(plan, action.tier);
     case 'addDay':

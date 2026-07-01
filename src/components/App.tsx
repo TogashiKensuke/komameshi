@@ -3,6 +3,7 @@ import { addDay, createDay, createEmptyPlan, nextDayLabel } from '../core';
 import type { Plan } from '../core';
 import { PlanView } from './PlanView';
 import { ShoppingList } from './ShoppingList';
+import { SyncView } from './SyncView';
 import { InstallPrompt } from './InstallPrompt';
 import { ErrorBoundary } from './ErrorBoundary';
 import { planReducer } from '../lib/planReducer';
@@ -10,11 +11,12 @@ import { clearPlan, loadPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
 import '../styles/app.css';
 
-type View = 'plan' | 'shopping';
+type View = 'plan' | 'shopping' | 'sync';
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'plan', label: '献立' },
   { id: 'shopping', label: '買い物リスト' },
+  { id: 'sync', label: '同期' },
 ];
 
 // 1日ぶん用意して開いてすぐ入力できる初期 plan。
@@ -60,9 +62,13 @@ function AppInner() {
         ))}
       </nav>
 
-      {view === 'plan' ? <PlanView plan={plan} dispatch={dispatch} /> : <ShoppingList plan={plan} />}
+      {view === 'plan' && <PlanView plan={plan} dispatch={dispatch} />}
+      {view === 'shopping' && <ShoppingList plan={plan} />}
+      {view === 'sync' && <SyncView plan={plan} dispatch={dispatch} />}
 
-      <p className="app-note">入力はこの端末のこのブラウザに保存されます（同期は今後のアップデートで対応）。</p>
+      <p className="app-note">
+        入力はこの端末のこのブラウザに保存されます。別端末と共有するには「同期」タブをご利用ください。
+      </p>
     </main>
   );
 }

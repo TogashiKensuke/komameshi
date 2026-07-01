@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { SyncView } from './SyncView';
+import type { Plan } from '../core';
+
+const localPlan: Plan = {
+  version: 1,
+  targetTier: 'basic',
+  days: [{ id: 'd1', label: '1日目', entries: [] }],
+};
+const remotePlan: Plan = {
+  version: 1,
+  targetTier: 'high',
+  days: [{ id: 'r1', label: '取り込み日', entries: [] }],
+};
+// 実データ入り（confirm が発火する条件）。
+const planWithContent: Plan = {
+  version: 1,
+  targetTier: 'basic',
+  days: [{ id: 'd1', label: '1日目', entries: [{ id: 'e1', category: 'shushoku', sv: 1, dishName: 'ごはん' }] }],
+};
+const CODE = 'ABCD234567';
+
+function envelopeFetch() {
+  return vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ plan: remotePlan, updatedAt: 1 }),
+  });
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+function typeExistingCode(container: HTMLElement, value: string) {
+  fireEvent.change(container.querySelector('.sync-existing input') as HTMLInputElement, {
+    target: { value },
+  });
+}
+
+describe('SyncView', () => {
+  it('既存コードを入力して取り込むと replacePlan を dispatch する', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ plan: remotePlan, updatedAt: 123 }),
+      }),
+    );
+    const dispatch = vi.fn();
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    typeExistingCode(container, CODE);
+    fireEvent.click(getByText('このコードを使う'));
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith({ type: 'replacePlan', plan: remotePlan }),
+    );
+  });
+
+  it('不正なコードはエラーを出し、通信しない', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const dispatch = vi.fn();
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    typeExistingCode(container, 'ab');
+    fireEvent.click(getByText('このコードを使う'));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(container.querySelector('.sync-status.is-error')).not.toBeNull();
+  });
+
+  it('通信失敗（オフライン等）は日本語のエラーを出す', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const dispatch = vi.fn();
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    typeExistingCode(container, CODE);
+    fireEvent.click(getByText('このコードを使う'));
+    await waitFor(() => {
+      const err = container.querySelector('.sync-status.is-error');
+      expect(err?.textContent).toContain('通信に失敗しました');
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('実データがあるとき取り込み確認をキャンセルすると置き換えない', async () => {
+    vi.stubGlobal('confirm', () => false);
+    vi.stubGlobal('fetch', envelopeFetch());
+    const dispatch = vi.fn();
+    const { container, getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} />);
+    typeExistingCode(container, CODE);
+    fireEvent.click(getByText('このコードを使う'));
+    await waitFor(() =>
+      expect(container.querySelector('.sync-status')?.textContent).toContain('キャンセル'),
+    );
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('ダウンロード承認で置き換え、「元に戻す」で戻せる', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    vi.stubGlobal('confirm', () => true);
+    vi.stubGlobal('fetch', envelopeFetch());
+    const dispatch = vi.fn();
+    const { getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} />);
+    fireEvent.click(getByText('ダウンロード（取り込む）'));
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith({ type: 'replacePlan', plan: remotePlan }),
+    );
+    const undoBtn = await waitFor(() => getByText('取り込みを元に戻す'));
+    dispatch.mockClear();
+    fireEvent.click(undoBtn);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'replacePlan', plan: planWithContent });
+  });
+
+  it('「サーバのデータを削除」で DELETE を投げる', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    vi.stubGlobal('confirm', () => true);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    vi.stubGlobal('fetch', fetchMock);
+    const { getByText } = render(<SyncView plan={planWithContent} dispatch={vi.fn()} />);
+    fireEvent.click(getByText('サーバのデータを削除'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
+  });
+});

@@ -33,7 +33,8 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/pages/` … Astro ルート（`index.astro` 読み物トップ / `app.astro` ツールをホスト）
 - `src/layouts/` … 共通レイアウト（`BaseLayout.astro` … head / PWA manifest link / SW 登録）
 - `src/components/` … 描画部品のみ（React: `App`/`DayEditor`/`BalanceBars`/`EntryForm`/`TargetTierSelector`/`ErrorBoundary`、Astro: `Disclaimer.astro`）
-- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `id` 採番 / `labels` 表示名の正準）
+- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `storage` localStorage ラッパ / `id` 採番 / `labels` 表示名の正準 / `install` PWA 誘導 / `sync`・`sync-contract` 同期コード）
+- `netlify/functions/` … Netlify Functions（`sync.mts` 同期コードの保存/取得/削除。Blobs 使用）。`netlify.toml` で設定
 - `src/styles/` … 共通 CSS（`global.css` デザイントークン / `app.css` ツール）
 - `src/core/` … ドメイン型と純粋ロジック（`types` / `balance` 過不足判定 / `shopping` 買い物リスト / `examples` 補完 / `index` 集約）。フレームワーク非依存
 - `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2）
@@ -42,6 +43,21 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `scripts/generate-icons.mjs` … アイコン生成（`pnpm icons`）
 - `astro.config.mjs` … Astro + React + PWA(@vite-pwa/astro) 設定
 - `src/core/*.test.ts` … vitest 単体テスト
+
+## 同期コード（#6 P4）の実往復テスト
+クライアント側ロジック（コード生成/検証・push/pull・LWW・poison 拒否）は vitest で検証済み。
+ただし Netlify Function + Blobs の**実往復**はヘッドレスの単体テストでは検証できないため、
+ローカルで一度実走して確認する（本番デプロイ #7 の前に）:
+
+1. `pnpm dlx netlify-cli dev`（初回は netlify-cli の取得。Astro dev ＋ Functions ＋ Blobs ローカルサンドボックスが起動）
+2. ブラウザで `http://localhost:8888/app` →「同期」タブ →「同期を始める」でコード発行（自動アップロード）
+3. 別ブラウザ/シークレットウィンドウで同じコードを入力 →「このコードを使う」で取り込み → 内容一致を確認
+4. 一方で編集→アップロード、他方でダウンロード→**後勝ち（LWW）**になることを確認
+
+> ⚠ **公開前提条件（#7 のハードゲート）**: 同期は無認証の書き込み口。Netlify 枠超過は同一アカウントの
+> 全サイト一時停止を招く（spec §9）。本番公開前に (a) 本文サイズ上限（実装済 64KB）に加え使用量アラート、
+> (b) 必要なら本サイトを別 Netlify アカウントへ分離、を #7 で実施する。
+> 秘密鍵は不要（Blobs は Netlify 実行環境が自動構成）。`.env` はリポジトリ外（`.gitignore` 済）。
 
 ## 参照
 - 仕様 → `docs/spec.md`

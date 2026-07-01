@@ -4,13 +4,15 @@ import { readLocal, removeLocal, writeLocal } from './storage';
 
 // plan の localStorage 保存/復元（#3 で前倒し）。堅牢な version 移行・同期コードは #6 P4 が担当。
 const STORAGE_KEY = 'komameshi:plan';
+// 同期の取り込み(replacePlan)で上書きする直前の plan を1世代退避する（#6 の「元に戻す」用）。
+const BACKUP_KEY = 'komameshi:plan-backup';
 
 // 保存 plan の形を検証する型ガード。壊れた plan を復元すると描画中に throw し、
 // ErrorBoundary → 再読込 → 同じ poison を復元 → 再 throw の復帰不能ループに陥るため、
 // 「最初から復元しない（= fresh plan にフォールバック）」で断つ。
-// TODO(#6): 同期コード導入で「このキーは本アプリだけが書く」前提が失効する。
-//           #6 で深い検証（version 移行・不正フィールド補正・ingredients 検証）に格上げする。
-function isValidPlan(value: unknown): value is Plan {
+// #6 で days/entries/ingredients の形まで検証するようにした（同期の untrusted データにも使うため export）。
+// 残（別 issue）: version 不一致は現状「破棄して fresh plan」。将来 v2 スキーマを出す時の**移行**は未実装。
+export function isValidPlan(value: unknown): value is Plan {
   if (typeof value !== 'object' || value === null) return false;
   const plan = value as Plan;
   return (
@@ -65,9 +67,9 @@ function isValidIngredient(ingredient: unknown): boolean {
   );
 }
 
-/** 保存済み plan を復元する。使えない/壊れている/版違いは null（呼び出し側が初期 plan にフォールバック）。 */
-export function loadPlan(): Plan | null {
-  const raw = readLocal(STORAGE_KEY);
+// 指定キーから妥当な plan を読む（読めない/壊れ/版違いは null）。loadPlan と loadPlanBackup で共用。
+function loadValidPlan(key: string): Plan | null {
+  const raw = readLocal(key);
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -78,6 +80,11 @@ export function loadPlan(): Plan | null {
   }
 }
 
+/** 保存済み plan を復元する。使えない/壊れている/版違いは null（呼び出し側が初期 plan にフォールバック）。 */
+export function loadPlan(): Plan | null {
+  return loadValidPlan(STORAGE_KEY);
+}
+
 export function savePlan(plan: Plan): void {
   writeLocal(STORAGE_KEY, JSON.stringify(plan));
 }
@@ -85,4 +92,19 @@ export function savePlan(plan: Plan): void {
 /** 保存データを消す。ErrorBoundary の「保存データを消して開き直す」導線が使う（poison からの脱出）。 */
 export function clearPlan(): void {
   removeLocal(STORAGE_KEY);
+}
+
+/** 同期取り込みの直前 plan を退避する（1世代・上書き）。 */
+export function savePlanBackup(plan: Plan): void {
+  writeLocal(BACKUP_KEY, JSON.stringify(plan));
+}
+
+/** 退避した plan を返す（無効/無しは null）。 */
+export function loadPlanBackup(): Plan | null {
+  return loadValidPlan(BACKUP_KEY);
+}
+
+/** 退避データを消す（「元に戻す」実行後など）。 */
+export function clearPlanBackup(): void {
+  removeLocal(BACKUP_KEY);
 }

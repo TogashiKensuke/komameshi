@@ -10,6 +10,11 @@ function planWith1Day(): Plan {
 }
 
 describe('planReducer', () => {
+  it('replacePlan で plan を丸ごと差し替える（同期の取り込み）', () => {
+    const replacement: Plan = { version: 1, targetTier: 'low', days: [] };
+    expect(planReducer(planWith1Day(), { type: 'replacePlan', plan: replacement })).toBe(replacement);
+  });
+
   it('setTier で targetTier を差し替える', () => {
     expect(planReducer(createEmptyPlan('basic'), { type: 'setTier', tier: 'high' }).targetTier).toBe(
       'high',
