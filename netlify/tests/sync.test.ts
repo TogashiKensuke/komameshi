@@ -7,7 +7,7 @@ const { store } = vi.hoisted(() => ({
 }));
 vi.mock('@netlify/blobs', () => ({ getStore: () => store }));
 
-import handler from './sync.mts';
+import handler from '../functions/sync.mts';
 
 const CODE = 'ABCD234567';
 // context は本ハンドラでは未使用（コードはヘッダから読む）。
