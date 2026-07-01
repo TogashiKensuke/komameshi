@@ -32,8 +32,9 @@
 ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/pages/` … Astro ルート（`index.astro` 読み物トップ / `app.astro` ツールをホスト）
 - `src/layouts/` … 共通レイアウト（`BaseLayout.astro` … head / PWA manifest link / SW 登録）
-- `src/components/` … React ツール（`App.tsx` … `client:only` island のルート）
-- `src/styles/` … 共通 CSS（`global.css` デザイントークン）
+- `src/components/` … 描画部品のみ（React: `App`/`DayEditor`/`BalanceBars`/`EntryForm`/`TargetTierSelector`/`ErrorBoundary`、Astro: `Disclaimer.astro`）
+- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `id` 採番 / `labels` 表示名の正準）
+- `src/styles/` … 共通 CSS（`global.css` デザイントークン / `app.css` ツール）
 - `src/core/` … ドメイン型と純粋ロジック（`types` / `balance` 過不足判定 / `shopping` 買い物リスト / `examples` 補完 / `index` 集約）。フレームワーク非依存
 - `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2）
 - `src/env.d.ts` … Astro / PWA 仮想モジュールの型

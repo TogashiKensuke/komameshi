@@ -1,0 +1,277 @@
+/* ツール(/app)のスタイル。台所・買い物先での利用を想定しモバイル優先。
+   状態色トークン（--status-*）は global.css の :root に定義（#3 殿確定の非対称パレット）。 */
+
+.app h1 {
+  margin-bottom: 0.2em;
+}
+.app .lead {
+  margin-top: 0;
+  color: var(--color-muted);
+}
+.app-note {
+  margin-top: 2em;
+  color: var(--color-muted);
+  font-size: 0.85em;
+}
+
+/* --- 目標SV 3択 --- */
+.tier {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.6em 0.9em 0.9em;
+  margin: 0 0 1.5em;
+}
+.tier legend {
+  font-weight: 600;
+  padding: 0 0.4em;
+}
+.tier-options {
+  display: flex;
+  gap: 0.5em;
+  flex-wrap: wrap;
+}
+.tier-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.35em 0.9em;
+  cursor: pointer;
+}
+.tier-option.is-selected {
+  border-color: var(--color-brand);
+  background: var(--status-ok-bg);
+  font-weight: 600;
+}
+
+/* --- 日カード --- */
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+}
+.day {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1em;
+  background: var(--color-surface);
+}
+.day-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.8em;
+}
+.day-label {
+  font-size: 1.05em;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.2em 0.4em;
+  background: transparent;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.day-label:hover,
+.day-label:focus {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+}
+
+/* --- 過不足バー --- */
+.balance {
+  list-style: none;
+  margin: 0 0 1em;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.balance-row {
+  display: grid;
+  grid-template-columns: var(--col-label-w) 1fr 4.5em 2.4em;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+}
+/* 状態ごとの淡い行の地色（--status-*-bg）。色の帯で一目の過不足把握を補助する。 */
+.status-under {
+  background: var(--status-under-bg);
+}
+.status-ok {
+  background: var(--status-ok-bg);
+}
+.status-over {
+  background: var(--status-over-bg);
+}
+.balance-label {
+  font-size: 0.9em;
+}
+.balance-track {
+  position: relative;
+  height: 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.balance-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px 0 0 7px;
+}
+.balance-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--color-muted);
+  opacity: 0.5;
+  transform: translateX(-1px);
+}
+/* 目標ライン（レンジ上限）は下限より目立たせる。 */
+.balance-tick-goal {
+  background: var(--color-text);
+  opacity: 0.7;
+}
+.balance-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+  text-align: right;
+}
+.balance-range {
+  color: var(--color-muted);
+  font-size: 0.85em;
+}
+.balance-status {
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* 状態色: fill の背景と status テキストを under/ok/over で塗り分ける */
+.status-under .balance-fill {
+  background: var(--status-under);
+}
+.status-under .balance-status {
+  color: var(--status-under);
+}
+.status-ok .balance-fill {
+  background: var(--status-ok);
+}
+.status-ok .balance-status {
+  color: var(--status-ok);
+}
+.status-over .balance-fill {
+  background: var(--status-over);
+}
+.status-over .balance-status {
+  color: var(--status-over);
+}
+
+/* --- エントリ一覧 --- */
+.entries {
+  list-style: none;
+  margin: 0 0 0.8em;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+.entry {
+  display: grid;
+  grid-template-columns: var(--col-label-w) 1fr auto auto;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0.5em;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.entry-cat {
+  font-size: 0.85em;
+  color: var(--color-muted);
+}
+.entry-dish {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry-sv {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+}
+
+/* --- 入力フォーム --- */
+.entry-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: flex-end;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  font-size: 0.85em;
+}
+.field span {
+  color: var(--color-muted);
+}
+.field select,
+.field input {
+  font-size: 1rem;
+  padding: 0.4em 0.5em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+}
+.field-sv input {
+  width: 5em;
+}
+.field-dish {
+  flex: 1 1 10em;
+}
+.field-dish input {
+  width: 100%;
+}
+
+/* --- ボタン --- */
+.btn-add,
+.btn-add-day {
+  font-size: 1rem;
+  padding: 0.5em 1em;
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
+  cursor: pointer;
+}
+.btn-add-day {
+  margin-top: 1.2em;
+}
+.btn-add-day:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-quiet {
+  font-size: 0.85em;
+  padding: 0.3em 0.6em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.btn-quiet:hover {
+  border-color: var(--status-over);
+  color: var(--status-over);
+}
+
+/* --- エラー表示（ErrorBoundary。ボタンは .btn-add / .btn-quiet を再利用） --- */
+.app-error button + button {
+  margin-left: 0.5em;
+}

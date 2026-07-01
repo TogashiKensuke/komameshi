@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addDay,
+  addEntry,
+  canAddDay,
+  createDay,
+  createEmptyPlan,
+  createEntry,
+  MAX_DAYS,
+  nextDayLabel,
+  normalizeSv,
+  PLAN_VERSION,
+  removeDay,
+  removeEntry,
+  setDayLabel,
+  setTargetTier,
+  SV_MAX,
+  SV_STEP,
+} from './plan';
+import type { Plan } from './types';
+
+/** 与えた日数ぶんの日を持つ plan を組むヘルパー。 */
+function planWithDays(count: number): Plan {
+  let plan = createEmptyPlan('basic');
+  for (let i = 0; i < count; i++) {
+    plan = addDay(plan, createDay(`day-${i}`, `${i + 1}日目`));
+  }
+  return plan;
+}
+
+describe('createEmptyPlan', () => {
+  it('version と targetTier を持つ空 plan を返す', () => {
+    const plan = createEmptyPlan('high');
+    expect(plan).toEqual({ version: PLAN_VERSION, targetTier: 'high', days: [] });
+  });
+});
+
+describe('setTargetTier', () => {
+  it('targetTier だけを差し替え、元 plan を破壊しない', () => {
+    const plan = createEmptyPlan('basic');
+    const next = setTargetTier(plan, 'low');
+    expect(next.targetTier).toBe('low');
+    expect(plan.targetTier).toBe('basic');
+    expect(next).not.toBe(plan);
+  });
+});
+
+describe('addDay / canAddDay / MAX_DAYS', () => {
+  it('日を末尾に追加する', () => {
+    const plan = addDay(createEmptyPlan('basic'), createDay('d1', '1日目'));
+    expect(plan.days).toHaveLength(1);
+    expect(plan.days[0]).toEqual({ id: 'd1', label: '1日目', entries: [] });
+  });
+
+  it(`${MAX_DAYS} 日を超えては追加しない（no-op で同一参照を返す）`, () => {
+    const full = planWithDays(MAX_DAYS);
+    expect(canAddDay(full)).toBe(false);
+    const after = addDay(full, createDay('overflow', '8日目'));
+    expect(after.days).toHaveLength(MAX_DAYS);
+    expect(after).toBe(full);
+  });
+
+  it('上限未満なら追加できる', () => {
+    const plan = planWithDays(MAX_DAYS - 1);
+    expect(canAddDay(plan)).toBe(true);
+    expect(addDay(plan, createDay('x', 'x')).days).toHaveLength(MAX_DAYS);
+  });
+});
+
+describe('removeDay / setDayLabel', () => {
+  it('指定した日を除去する', () => {
+    const plan = planWithDays(3);
+    const after = removeDay(plan, 'day-1');
+    expect(after.days.map((d) => d.id)).toEqual(['day-0', 'day-2']);
+  });
+
+  it('最後の1日も除去でき、空 plan になる（ドメイン上は正当。≥1 は UI 責務）', () => {
+    const plan = planWithDays(1);
+    expect(removeDay(plan, 'day-0').days).toEqual([]);
+  });
+
+  it('日ラベルを更新する', () => {
+    const plan = planWithDays(1);
+    const after = setDayLabel(plan, 'day-0', '月曜');
+    expect(after.days[0].label).toBe('月曜');
+  });
+});
+
+describe('nextDayLabel', () => {
+  it('空なら "1日目"', () => {
+    expect(nextDayLabel([])).toBe('1日目');
+  });
+
+  it('既存 "N日目" の最大 + 1 で採番する', () => {
+    expect(nextDayLabel(planWithDays(3).days)).toBe('4日目');
+  });
+
+  it('途中の日を削除しても番号が重複しない（日数依存でない）', () => {
+    const after = removeDay(planWithDays(2), 'day-0'); // 残り "2日目" のみ
+    expect(nextDayLabel(after.days)).toBe('3日目');
+  });
+
+  it('自由改名したラベルはパターン外として無視する', () => {
+    const renamed = setDayLabel(planWithDays(1), 'day-0', '月曜');
+    expect(nextDayLabel(renamed.days)).toBe('1日目');
+  });
+});
+
+describe('normalizeSv', () => {
+  it('0.5 刻みへ丸める', () => {
+    expect(normalizeSv(1.3)).toBe(1.5);
+    expect(normalizeSv(1.24)).toBe(1);
+    expect(normalizeSv(2)).toBe(2);
+  });
+
+  it('下限 SV_STEP・上限 SV_MAX にクランプする', () => {
+    expect(normalizeSv(0)).toBe(SV_STEP);
+    expect(normalizeSv(-3)).toBe(SV_STEP);
+    expect(normalizeSv(9999)).toBe(SV_MAX);
+  });
+
+  it('NaN は下限に倒す', () => {
+    expect(normalizeSv(Number('abc'))).toBe(SV_STEP);
+  });
+});
+
+describe('addEntry / removeEntry', () => {
+  const base = planWithDays(1);
+
+  it('エントリを対象の日に追加する', () => {
+    const after = addEntry(base, 'day-0', createEntry('e1', 'shushoku', 1.5, 'ごはん中盛り'));
+    expect(after.days[0].entries).toHaveLength(1);
+    expect(after.days[0].entries[0]).toEqual({
+      id: 'e1',
+      category: 'shushoku',
+      sv: 1.5,
+      dishName: 'ごはん中盛り',
+    });
+  });
+
+  it('エントリを除去する', () => {
+    const withEntry = addEntry(base, 'day-0', createEntry('e1', 'fruit', 1, 'みかん'));
+    const after = removeEntry(withEntry, 'day-0', 'e1');
+    expect(after.days[0].entries).toHaveLength(0);
+  });
+
+  it('元 plan / 元 day を破壊しない（不変更新）', () => {
+    const after = addEntry(base, 'day-0', createEntry('e1', 'milk', 1, '牛乳'));
+    expect(base.days[0].entries).toHaveLength(0);
+    expect(after).not.toBe(base);
+    expect(after.days[0]).not.toBe(base.days[0]);
+  });
+});

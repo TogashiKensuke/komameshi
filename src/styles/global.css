@@ -11,9 +11,20 @@
   --color-brand: #4a7c59;
   --color-brand-ink: #ffffff;
 
+  /* 過不足の状態色（#3 P1・殿確定: 非対称・穏やか。over でも医療的断定を避け純赤は使わない）。
+     色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。 */
+  --status-under: #3b82a6; /* 不足=落ち着いた寒色 */
+  --status-ok: #3f9d5a; /* 適量=緑 */
+  --status-over: #d98a3d; /* 過剰=琥珀のソフト警告 */
+  --status-under-bg: #e8f1f5;
+  --status-ok-bg: #e7f3ec;
+  --status-over-bg: #faf0e2;
+
   --radius: 10px;
   --space: 16px;
   --maxw: 720px;
+  /* 区分ラベル列の幅。過不足バー(.balance-row)とエントリ一覧(.entry)の1列目を縦に揃える。 */
+  --col-label-w: 5.5em;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
     'Noto Sans JP', Meiryo, sans-serif;
