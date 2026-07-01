@@ -9,7 +9,21 @@
   # Astro/PWA ビルドに使う Node。開発機は v24 系だが LTS で固定しておく。
   NODE_VERSION = "20"
 
-# Functions v2（sync.mts は export const config.path = '/api/sync/:code' で自ルーティング）。
+# Functions v2（sync.mts は export const config.path = '/api/sync' で自ルーティング。コードはヘッダで受ける）。
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Service Worker はキャッシュさせない（新バージョンを取りこぼさないため）。ハッシュ付き _astro/* は既定で長期キャッシュ可。
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# 基本のセキュリティヘッダ（CSP は AdSense 導入時 P5 に別途検討）。
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"

@@ -96,8 +96,12 @@ UI テストは smoke 程度。テスト枠（vitest 想定）は **P1 着手前
 > 進捗（2026-07-01）: **#2 完了**。ADR-0002 を PWA スパイクで「採用（Astro 統合 / React islands）」に確定し、
 > アプリ shell を初期化（`astro` + `@astrojs/react` + `@vite-pwa/astro`）。`pnpm build`/`preview` で
 > SW/manifest 生成・オフライン precache・`src/core` を島から呼ぶ雛形を実測確認。型 0 エラー・単体テスト green。
-> 残: P1(#3) 入力UI/過不足バー → P2(#4) 食材/買い物リスト/Markdown → P3(#5) PWA インストール誘導・実機検証
-> → P4(#6) 保存/同期コード → #8 法的表記 → #7 Netlify デプロイ（ダッシュボード操作は殿）。
+>
+> 進捗（2026-07-01・続き）: **#2〜#6・#8 まで実装完了**（コミット済み・各 Issue Close）。P1 入力UI/過不足バー、
+> P2 食材/買い物リスト（日選択）/Markdown、P3 PWA インストール誘導、P4 localStorage/同期コード（Netlify
+> Functions/Blobs・LWW）、法的表記の足場（ディスクレーマ/プラポリ/非ブロッキング初回バナー）。型 0・テスト 117 green。
+> 残: **#7 デプロイ（ダッシュボード操作は殿）** ＋ 各フェーズの**公開前ゲート**（実機 PWA・同期実往復・
+> 運営者情報/CMP 等）→ すべて `docs/deploy.md` のチェックリストに集約。読み物サイト #1（P5）は後続。
 
 ## Commands
 ADR-0002 = 単一 Astro プロジェクト（React islands）で確定（#2 完了）。詳細は `docs/development.md`。
