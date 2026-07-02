@@ -8,10 +8,10 @@ import type { Day } from '../core';
 afterEach(cleanup);
 
 function datedDay(): Day {
-  return { id: 'd1', date: '2026-07-01', entries: [] };
+  return { id: 'd1', label: '1日目', date: '2026-07-01', entries: [] };
 }
 
-describe('DayEditor（#9 日付ベースの日見出し）', () => {
+describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付を type=date 入力に反映し、整形した見出しを表示する', () => {
     const { container, getByText } = render(
       <DayEditor day={datedDay()} tier="basic" dispatch={vi.fn()} canRemove={false} takenDates={[]} />,
@@ -46,5 +46,25 @@ describe('DayEditor（#9 日付ベースの日見出し）', () => {
     fireEvent.change(input, { target: { value: '2026-07-02' } });
     expect(dispatch).not.toHaveBeenCalled();
     expect(getByText('この日付は他の日にあります')).toBeTruthy();
+  });
+
+  it('日付なしの日は label を見出しに出し、日付入力は空', () => {
+    const undated: Day = { id: 'u1', label: '買い出し日', entries: [] };
+    const { container, getByText } = render(
+      <DayEditor day={undated} tier="basic" dispatch={vi.fn()} canRemove={false} takenDates={[]} />,
+    );
+    expect(container.querySelector<HTMLInputElement>('.day-date-input')?.value).toBe('');
+    expect(container.querySelector<HTMLInputElement>('.day-label-input')?.value).toBe('買い出し日');
+    expect(getByText('買い出し日')).toBeTruthy();
+  });
+
+  it('ラベル入力で setDayLabel を dispatch する', () => {
+    const dispatch = vi.fn();
+    const { container } = render(
+      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canRemove={false} takenDates={[]} />,
+    );
+    const label = container.querySelector<HTMLInputElement>('.day-label-input')!;
+    fireEvent.change(label, { target: { value: '特別な日' } });
+    expect(dispatch).toHaveBeenCalledWith({ type: 'setDayLabel', dayId: 'd1', label: '特別な日' });
   });
 });

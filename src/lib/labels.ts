@@ -1,5 +1,5 @@
 import { parseIso, weekdayOf } from '../core';
-import type { BalanceStatus, Category, Meal, TargetTier } from '../core';
+import type { BalanceStatus, Category, Day, Meal, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
 // src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
@@ -47,6 +47,15 @@ export function formatDayDate(iso: string): string {
   // 曜日は core の weekdayOf に一本化する（表示処理での再パースは無視できるコスト）。
   const [, mo, d] = parseIso(iso);
   return `${mo}/${d}（${WEEKDAYS_JA[weekdayOf(iso)]}）`;
+}
+
+/** date も label も無い日の既定表示。通常は setDayLabel のガードで到達しないが、表示・出力の防御に使う。 */
+export const UNTITLED_DAY_LABEL = '（無題の日）';
+
+/** 日の見出し表示。日付があれば「7/1（火）」を優先、無ければベースの label（空なら既定文言）。 */
+export function dayDisplayLabel(day: Pick<Day, 'date' | 'label'>): string {
+  if (day.date) return formatDayDate(day.date);
+  return day.label || UNTITLED_DAY_LABEL;
 }
 
 // 食材メモ（買い物リストのもと）の UI 文言。目的（買い物用の食材メモ）が伝わるようにする（#10）。

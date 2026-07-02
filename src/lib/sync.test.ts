@@ -7,13 +7,12 @@ import {
   pushPlan,
   SYNC_ENDPOINT,
 } from './sync';
-import { todayIso } from './clock';
 import type { Plan } from '../core';
 
 const plan: Plan = {
-  version: 2,
+  version: 3,
   targetTier: 'basic',
-  days: [{ id: 'd1', date: '2026-07-01', entries: [] }],
+  days: [{ id: 'd1', label: '1日目', date: '2026-07-01', entries: [] }],
 };
 const CODE = 'ABCD234567'; // 10桁・許可文字のみ
 
@@ -107,22 +106,21 @@ describe('pullEnvelope', () => {
     await expect(pullEnvelope(CODE)).rejects.toThrow(/バージョン/);
   });
 
-  it('古い v1 データは date ベースへ移行して取り込む（localStorage 経路と対称）', async () => {
+  it('古い v1 データは v3 へ移行して取り込む（localStorage 経路と対称・label を保つ）', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
         json: async () => ({
-          plan: { version: 1, targetTier: 'high', days: [{ id: 'a', label: '1日目', entries: [] }] },
+          plan: { version: 1, targetTier: 'high', days: [{ id: 'a', label: '旅行前', entries: [] }] },
           updatedAt: 5,
         }),
       }),
     );
     const env = await pullEnvelope(CODE);
-    expect(env?.plan.version).toBe(2);
-    expect(env?.plan.days[0].date).toBe(todayIso());
-    expect(env?.plan.days[0]).not.toHaveProperty('label');
+    expect(env?.plan.version).toBe(3);
+    expect(env?.plan.days[0]).toEqual({ id: 'a', label: '旅行前', entries: [] }); // 日付なし・label 保持
   });
 
   it('オフライン等の fetch 失敗は例外（catch で日本語表示に落ちる）', async () => {

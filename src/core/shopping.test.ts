@@ -6,10 +6,11 @@ import type { Ingredient, Plan } from './types';
 /** 各 [日][エントリ] の ingredients から複数日の Plan を組むヘルパー。 */
 function planWithDays(...days: Ingredient[][][]): Plan {
   return {
-    version: 2,
+    version: 3,
     targetTier: 'basic',
     days: days.map((entries, d) => ({
       id: `d${d}`,
+      label: `${d + 1}日目`,
       date: addDaysIso('2026-07-01', d),
       entries: entries.map((ingredients, e) => ({
         id: `d${d}e${e}`,

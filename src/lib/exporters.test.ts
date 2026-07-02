@@ -10,13 +10,19 @@ function samplePlan(): Plan {
     days: [
       {
         id: 'd1',
+        label: '1日目',
         date: '2026-07-01',
         entries: [
           { id: 'e1', meal: 'breakfast', category: 'shushoku', sv: 1, dishName: 'ごはん' },
           { id: 'e2', category: 'fruit', sv: 1, dishName: 'みかん' }, // meal 未指定 → その他
         ],
       },
-      { id: 'd2', date: '2026-07-02', entries: [] }, // 空の日
+      { id: 'd2', label: '2日目', date: '2026-07-02', entries: [] }, // 空の日
+      {
+        id: 'u1',
+        label: '買い出し日', // 日付なしの日
+        entries: [{ id: 'e3', meal: 'dinner', category: 'shusai', sv: 2, dishName: 'カレー' }],
+      },
     ],
   };
 }
@@ -32,19 +38,20 @@ describe('shoppingRows', () => {
 });
 
 describe('planRows', () => {
-  it('ヘッダ＋エントリ行（食事順・日本語ラベル）を返す。空の日は行を作らない', () => {
+  it('ヘッダ＋エントリ行（食事順・日本語ラベル）。空の日は行なし、日付なしの日は日付列に label', () => {
     expect(planRows(samplePlan())).toEqual([
       ['日付', '食事', '区分', '料理', 'SV(つ)'],
       ['2026-07-01', '朝食', '主食', 'ごはん', '1'],
       ['2026-07-01', 'その他', '果物', 'みかん', '1'],
+      ['買い出し日', '夕食', '主菜', 'カレー', '2'], // 日付なしの日は label で識別
     ]);
   });
 });
 
 describe('planIcsEvents', () => {
-  it('エントリのある日だけを終日予定にする', () => {
+  it('日付があり、かつエントリのある日だけを終日予定にする（日付なし・空は除外）', () => {
     const events = planIcsEvents(samplePlan());
-    expect(events).toHaveLength(1); // d2 は空なので出さない
+    expect(events).toHaveLength(1); // d2 は空、u1 は日付なしなので出さない
     expect(events[0].uid).toBe('komameshi-2026-07-01@komameshi.gatowostudio.com');
     expect(events[0].start).toBe('2026-07-01');
     expect(events[0].summary).toBe(`献立 ${formatDayDate('2026-07-01')}`);

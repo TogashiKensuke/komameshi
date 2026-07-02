@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { addDaysIso, createDay, createEmptyPlan, PLAN_VERSION } from '../core';
+import { createDay, createEmptyPlan, PLAN_VERSION } from '../core';
 import type { Plan } from '../core';
-import { todayIso } from './clock';
 import { loadPlan, savePlan } from './persistence';
 
 const KEY = 'komameshi:plan';
@@ -10,7 +9,7 @@ const KEY = 'komameshi:plan';
 afterEach(() => localStorage.clear());
 
 function samplePlan(): Plan {
-  return { ...createEmptyPlan('high'), days: [createDay('d1', '2026-07-01')] };
+  return { ...createEmptyPlan('high'), days: [createDay('d1', { label: '1日目', date: '2026-07-01' })] };
 }
 
 describe('persistence（localStorage 保存/復元）', () => {
@@ -29,7 +28,7 @@ describe('persistence（localStorage 保存/復元）', () => {
     expect(loadPlan()).toBeNull();
   });
 
-  it('未知の版は null（移行対象外は破棄）', () => {
+  it('未知の版（v3 より新しい）は null（移行対象外は破棄）', () => {
     localStorage.setItem(KEY, JSON.stringify({ version: 999, targetTier: 'basic', days: [] }));
     expect(loadPlan()).toBeNull();
   });
@@ -47,31 +46,60 @@ describe('persistence（localStorage 保存/復元）', () => {
       JSON.stringify({
         version: PLAN_VERSION,
         targetTier: 'basic',
-        days: [{ id: 'd', date: '2026-07-01', entries: [{ id: 'e', category: 'xxx', sv: 'nope', dishName: 1 }] }],
+        days: [{ id: 'd', label: '1日目', date: '2026-07-01', entries: [{ id: 'e', category: 'xxx', sv: 'nope', dishName: 1 }] }],
       }),
     );
     expect(loadPlan()).toBeNull();
   });
 
-  it('v1→v2 移行: 旧 label 日は today からの連番日付へ移行し、label を破棄する（殿判断①）', () => {
+  it('v1→v3 移行: 旧 label 日は label を保ったまま「日付なしの日」にする（日付は捏造しない）', () => {
     const v1 = {
       version: 1,
       targetTier: 'basic',
       days: [
-        { id: 'a', label: '1日目', entries: [] },
+        { id: 'a', label: '旅行前', entries: [] },
         { id: 'b', label: '2日目', entries: [] },
       ],
     };
     localStorage.setItem(KEY, JSON.stringify(v1));
-    const today = todayIso();
     expect(loadPlan()).toEqual({
       version: PLAN_VERSION,
       targetTier: 'basic',
       days: [
-        { id: 'a', date: today, entries: [] },
-        { id: 'b', date: addDaysIso(today, 1), entries: [] },
+        { id: 'a', label: '旅行前', entries: [] },
+        { id: 'b', label: '2日目', entries: [] },
       ],
     });
+  });
+
+  it('v2→v3 移行: date は保ち、ベース label "N日目" を補う', () => {
+    const v2 = {
+      version: 2,
+      targetTier: 'basic',
+      days: [
+        { id: 'a', date: '2026-07-01', entries: [] },
+        { id: 'b', date: '2026-07-02', entries: [] },
+      ],
+    };
+    localStorage.setItem(KEY, JSON.stringify(v2));
+    expect(loadPlan()).toEqual({
+      version: PLAN_VERSION,
+      targetTier: 'basic',
+      days: [
+        { id: 'a', label: '1日目', date: '2026-07-01', entries: [] },
+        { id: 'b', label: '2日目', date: '2026-07-02', entries: [] },
+      ],
+    });
+  });
+
+  it('移行時に MAX_DAYS 超過は先頭 MAX_DAYS 日へ切る（untrusted 対策）', () => {
+    const days = Array.from({ length: 10 }, (_, i) => ({
+      id: `d${i}`,
+      date: `2026-07-${String(i + 1).padStart(2, '0')}`,
+      entries: [],
+    }));
+    localStorage.setItem(KEY, JSON.stringify({ version: 2, targetTier: 'basic', days }));
+    expect(loadPlan()?.days.length).toBe(7);
   });
 
   it('v1 に壊れた entry があれば、移行しても復元しない（移行×poison の交差）', () => {
@@ -86,10 +114,23 @@ describe('persistence（localStorage 保存/復元）', () => {
     expect(loadPlan()).toBeNull();
   });
 
-  it('実在しない日付（2026-02-30）を持つ v2 の日は復元しない', () => {
+  it('日付なしの日（label のみ・date 無し）も往復復元できる', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [createDay('d1', { label: '1日目', date: '2026-07-01' }), createDay('u1', { label: '買い出し日' })],
+    };
+    savePlan(plan);
+    expect(loadPlan()).toEqual(plan);
+  });
+
+  it('実在しない日付（2026-02-30）を持つ日は復元しない', () => {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ version: PLAN_VERSION, targetTier: 'basic', days: [{ id: 'd', date: '2026-02-30', entries: [] }] }),
+      JSON.stringify({
+        version: PLAN_VERSION,
+        targetTier: 'basic',
+        days: [{ id: 'd', label: '1日目', date: '2026-02-30', entries: [] }],
+      }),
     );
     expect(loadPlan()).toBeNull();
   });

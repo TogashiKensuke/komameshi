@@ -1,4 +1,4 @@
-import { addDaysIso, isValidIsoDate } from './date';
+import { isValidIsoDate } from './date';
 import { MEALS } from './types';
 import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from './types';
 
@@ -9,8 +9,11 @@ import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from '.
 /** 献立の入力日数の上限（docs/spec.md §2「最大7日」）。 */
 export const MAX_DAYS = 7;
 
-/** plan のスキーマ版。破壊的変更時に上げ、保存データの移行で使う。v2 = 日を date ベースに（#9・label 廃止）。 */
-export const PLAN_VERSION = 2;
+/**
+ * plan のスキーマ版。破壊的変更時に上げ、保存データの移行で使う。
+ * v2 = 日を date ベースに（#9）。v3 = label を必須のベースに戻し date を任意へ（殿判断 2026-07-02: 日付あり/なし両対応）。
+ */
+export const PLAN_VERSION = 3;
 
 /** SV 入力の刻み（docs/spec.md §5 の料理例は 0.5 刻み）と、1エントリの上限（fat-finger 対策）。 */
 export const SV_STEP = 0.5;
@@ -43,14 +46,21 @@ export function createEmptyPlan(targetTier: TargetTier): Plan {
   return { version: PLAN_VERSION, targetTier, days: [] };
 }
 
-/** 日を作る。#9 以降は date（ISO YYYY-MM-DD）で識別する（全ての日が date を必ず持つ）。 */
-export function createDay(id: string, date: string): Day {
-  return { id, date, entries: [] };
+/** 日を作る。label（ベースの識別名）は必須、date（後から選ぶ日付）は任意。 */
+export function createDay(id: string, init: { label: string; date?: string }): Day {
+  const day: Day = { id, label: init.label, entries: [] };
+  if (init.date !== undefined) day.date = init.date;
+  return day;
 }
 
-// 日を日付順（昇順・ゼロ埋め ISO の辞書順＝暦順）に並べる。
+// 日を並べる: 日付ありを暦順（昇順）で先頭に、日付なしは末尾へ相対順を保って集める（安定ソート前提: ES2019+）。
 function sortDays(days: Day[]): Day[] {
-  return [...days].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return [...days].sort((a, b) => {
+    if (a.date && b.date) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+    if (a.date) return -1;
+    if (b.date) return 1;
+    return 0;
+  });
 }
 
 /** days に指定 date を持つ日があるか（exceptId を除く）。日付一意の判定を addDay/setDayDate/UI で共用する。 */
@@ -66,12 +76,14 @@ export function hasDayWithDate(days: Day[], date: string, exceptId?: string): bo
 export function normalizePlan(plan: Plan): Plan {
   const seen = new Set<string>();
   const days = plan.days.filter((day) => {
-    if (typeof day.date !== 'string' || !isValidIsoDate(day.date)) return false; // 壊れた日だけ落とす
+    if (day.date === undefined) return true; // 日付なしの日はそのまま残す
+    if (!isValidIsoDate(day.date)) return false; // 壊れた date を持つ日だけ落とす
     if (seen.has(day.date)) return false; // 同一 date の2件目以降を落として一意を保つ
     seen.add(day.date);
     return true;
   });
-  return { ...plan, days: sortDays(days) };
+  // untrusted な同期データが上限超過を送っても MAX_DAYS で頭打ちにする（UI 側の不変条件を保つ）。
+  return { ...plan, days: sortDays(days).slice(0, MAX_DAYS) };
 }
 
 export function createEntry(
@@ -131,13 +143,14 @@ export function setTargetTier(plan: Plan, targetTier: TargetTier): Plan {
 }
 
 /**
- * 日を追加する。plan を変更しない条件: 上限（MAX_DAYS）到達／不正な date（保存データ汚染を防ぐ）／
- * 同じ日付の日が既にある。追加後は日付順に並べ替える（挿入位置に依らず「並び順は日付順」を保つ）。
+ * 日を追加する（日付あり・なしの両方）。plan を変更しない条件: 上限（MAX_DAYS）到達／
+ * date を持つのに不正（保存データ汚染を防ぐ）／同じ日付の日が既にある。追加後は日付順へ並べ替える。
+ * date を持たない日（日付なし）は重複チェックせず、末尾に集める。
  */
 export function addDay(plan: Plan, day: Day): Plan {
   if (!canAddDay(plan)) return plan;
-  if (!isValidIsoDate(day.date)) return plan;
-  if (hasDayWithDate(plan.days, day.date)) return plan;
+  if (day.date !== undefined && !isValidIsoDate(day.date)) return plan;
+  if (day.date && hasDayWithDate(plan.days, day.date)) return plan;
   return { ...plan, days: sortDays([...plan.days, day]) };
 }
 
@@ -149,14 +162,27 @@ export function removeDay(plan: Plan, dayId: string): Plan {
 }
 
 /**
- * 日の日付を差し替える。plan を変更しない条件: 不正な date（保存データ汚染を防ぐ・空文字含む）／
- * 他の日と重複する日付（日付の一意を保つ）。変更後は日付順へ並べ替える。
+ * 日の日付を設定/変更/クリアする。空文字は日付をクリアして「日付なしの日」にする（末尾へ）。
+ * plan を変更しない条件: 不正な date（空文字以外）／他の日と重複する日付。変更後は日付順へ並べ替える。
  */
 export function setDayDate(plan: Plan, dayId: string, date: string): Plan {
-  if (!isValidIsoDate(date)) return plan;
-  if (hasDayWithDate(plan.days, date, dayId)) return plan;
-  const updated = mapDay(plan, dayId, (day) => ({ ...day, date }));
+  if (date !== '' && !isValidIsoDate(date)) return plan;
+  if (date && hasDayWithDate(plan.days, date, dayId)) return plan;
+  const updated = mapDay(plan, dayId, (day) => {
+    const next: Day = { ...day };
+    if (date) next.date = date;
+    else delete next.date;
+    return next;
+  });
   return { ...updated, days: sortDays(updated.days) };
+}
+
+/**
+ * 日のベース識別名（label）を設定する。日付が無い日を空 label にはできない（識別子を失わせない）ので、
+ * その場合は据え置く。日付ありの日は日付で識別できるため空 label も許す。
+ */
+export function setDayLabel(plan: Plan, dayId: string, label: string): Plan {
+  return mapDay(plan, dayId, (day) => (label === '' && day.date === undefined ? day : { ...day, label }));
 }
 
 export function addEntry(plan: Plan, dayId: string, entry: Entry): Plan {
@@ -203,12 +229,24 @@ export function removeIngredient(
   }));
 }
 
+const DAY_LABEL_SUFFIX = '日目';
+const DAY_LABEL_PATTERN = new RegExp(`^(\\d+)${DAY_LABEL_SUFFIX}$`);
+
+/** N番目の日の既定ラベル "N日目"。採番の生成と、移行(v2→v3)の label 補完で共用し出所を1つにする。 */
+export function defaultDayLabel(n: number): string {
+  return `${n}${DAY_LABEL_SUFFIX}`;
+}
+
 /**
- * 追加する日の既定の日付。既存の最も新しい日付の翌日を返す（日付順に足していける）。
- * 日付を持つ日が1つも無ければ today（呼び出し側が現在日付を渡す。純粋関数に保つため注入する）。
+ * 追加する日の既定ラベル "N日目"。全ての日の label を走査し、既存の "N日目" の最大 N + 1 で採番する。
+ * 途中の日を削除→再追加でも番号が重複しないよう、日数ではなく既存ラベルの番号から決める。
+ * ユーザーが自由に改名したラベルはパターン外として無視する。
  */
-export function nextDate(days: Day[], today: string): string {
-  if (days.length === 0) return today;
-  const latest = days.map((day) => day.date).reduce((a, b) => (a >= b ? a : b));
-  return addDaysIso(latest, 1);
+export function nextDayLabel(days: Day[]): string {
+  let max = 0;
+  for (const day of days) {
+    const matched = DAY_LABEL_PATTERN.exec(day.label);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  return defaultDayLabel(max + 1);
 }

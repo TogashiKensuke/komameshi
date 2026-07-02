@@ -10,6 +10,7 @@ import {
   removeEntry,
   removeIngredient,
   setDayDate,
+  setDayLabel,
   setTargetTier,
   updateEntry,
 } from '../core';
@@ -20,9 +21,10 @@ import type { Category, EntryPatch, Meal, Plan, TargetTier } from '../core';
 export type PlanAction =
   | { type: 'replacePlan'; plan: Plan }
   | { type: 'setTier'; tier: TargetTier }
-  | { type: 'addDay'; id: string; date: string }
+  | { type: 'addDay'; id: string; label: string; date?: string }
   | { type: 'removeDay'; dayId: string }
   | { type: 'setDayDate'; dayId: string; date: string }
+  | { type: 'setDayLabel'; dayId: string; label: string }
   | {
       type: 'addEntry';
       dayId: string;
@@ -46,11 +48,13 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
     case 'setTier':
       return setTargetTier(plan, action.tier);
     case 'addDay':
-      return addDay(plan, createDay(action.id, action.date));
+      return addDay(plan, createDay(action.id, { label: action.label, date: action.date }));
     case 'removeDay':
       return removeDay(plan, action.dayId);
     case 'setDayDate':
       return setDayDate(plan, action.dayId, action.date);
+    case 'setDayLabel':
+      return setDayLabel(plan, action.dayId, action.label);
     case 'addEntry':
       return addEntry(
         plan,

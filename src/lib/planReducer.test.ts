@@ -6,7 +6,7 @@ import { planReducer } from './planReducer';
 // reducer が action を core の純粋操作に正しく橋渡しできているかの結線テスト
 //（純ロジックの網羅は plan.test.ts 側。ここは「action → 期待する状態遷移」を1本ずつ確認）。
 function planWith1Day(): Plan {
-  return { ...createEmptyPlan('basic'), days: [createDay('d1', '2026-07-01')] };
+  return { ...createEmptyPlan('basic'), days: [createDay('d1', { label: '1日目', date: '2026-07-01' })] };
 }
 
 describe('planReducer', () => {
@@ -17,11 +17,11 @@ describe('planReducer', () => {
 
   it('replacePlan は取り込んだ plan を日付順へ正規化する（未ソートを是正）', () => {
     const unsorted: Plan = {
-      version: 1,
+      version: 3,
       targetTier: 'basic',
       days: [
-        { id: 'b', date: '2026-07-03', entries: [] },
-        { id: 'a', date: '2026-07-01', entries: [] },
+        { id: 'b', label: 'b', date: '2026-07-03', entries: [] },
+        { id: 'a', label: 'a', date: '2026-07-01', entries: [] },
       ],
     };
     const after = planReducer(planWith1Day(), { type: 'replacePlan', plan: unsorted });
@@ -34,14 +34,20 @@ describe('planReducer', () => {
     );
   });
 
-  it('addDay で日を追加する', () => {
+  it('addDay で日付ありの日を追加する', () => {
     const after = planReducer(createEmptyPlan('basic'), {
       type: 'addDay',
       id: 'd1',
+      label: '1日目',
       date: '2026-07-01',
     });
     expect(after.days).toHaveLength(1);
     expect(after.days[0].date).toBe('2026-07-01');
+  });
+
+  it('addDay で日付なしの日を追加する（label のみ）', () => {
+    const after = planReducer(createEmptyPlan('basic'), { type: 'addDay', id: 'u1', label: '1日目' });
+    expect(after.days[0]).toEqual({ id: 'u1', label: '1日目', entries: [] });
   });
 
   it('removeDay で日を除去する', () => {
@@ -56,6 +62,11 @@ describe('planReducer', () => {
       date: '2026-07-08',
     });
     expect(after.days[0].date).toBe('2026-07-08');
+  });
+
+  it('setDayLabel でラベルを更新する', () => {
+    const after = planReducer(planWith1Day(), { type: 'setDayLabel', dayId: 'd1', label: '特別な日' });
+    expect(after.days[0].label).toBe('特別な日');
   });
 
   it('addEntry → removeEntry の往復でエントリが増減する', () => {

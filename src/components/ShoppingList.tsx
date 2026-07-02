@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
-import { formatDayDate } from '../lib/labels';
+import { dayDisplayLabel } from '../lib/labels';
 import { shoppingRows } from '../lib/exporters';
 import { downloadCsv, downloadTsv } from '../lib/download';
 
@@ -48,7 +48,7 @@ export function ShoppingList({ plan }: { plan: Plan }) {
                   checked={!excludedDays.has(day.id)}
                   onChange={() => toggleDay(day.id)}
                 />
-                {formatDayDate(day.date)}
+                {dayDisplayLabel(day)}
               </label>
             ))}
           </div>

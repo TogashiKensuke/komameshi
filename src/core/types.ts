@@ -39,12 +39,13 @@ export interface Entry {
 
 export interface Day {
   id: string;
+  /** 日の基本の識別名（既定は "N日目"）。全ての日が必ず持つ「ベース」。日付が無い日はこれで識別する。 */
+  label: string;
   /**
-   * 日付（ISO YYYY-MM-DD）。#9 で全ての日が必ず持つ（識別・表示・並び順・重複判定・
-   * カレンダー出力(#11)の基準）。#9 以前の label ベースの保存データは、読み込み時に日付へ移行する
-   * （persistence.ts の v1→v2 マイグレーション。移行後 label は破棄）。
+   * 日付（ISO YYYY-MM-DD）。任意: 各日に後から「選ぶ」もの。持つ日は表示・並び順・重複判定・
+   * カレンダー出力(#11)の基準を日付にする（見出しは日付を優先し label はベースとして残す）。
    */
-  date: string;
+  date?: string;
   entries: Entry[];
 }
 

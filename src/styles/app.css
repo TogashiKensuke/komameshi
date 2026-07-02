@@ -169,12 +169,17 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-.day-date-input {
+.day-date-input,
+.day-label-input {
   font-size: 0.95em;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 0.25em 0.45em;
   background: var(--color-bg);
+}
+.day-label-input {
+  min-width: 0;
+  flex: 0 1 10em;
 }
 .day-heading-text {
   font-size: 1.1em;
@@ -408,14 +413,12 @@
   gap: 0.5em;
   margin-top: 1.2em;
 }
-.add-day-input {
-  font-size: 1rem;
-  padding: 0.5em 0.6em;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+.add-day-count {
+  font-size: 0.85em;
+  color: var(--color-muted);
 }
-.add-day-note {
+/* 日見出し内の日付重複警告（DayEditor）。 */
+.day-date-note {
   font-size: 0.82em;
   color: var(--color-muted);
 }

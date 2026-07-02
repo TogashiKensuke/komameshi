@@ -1,7 +1,6 @@
 import { PLAN_VERSION } from '../core';
 import type { Plan } from '../core';
-import { isValidPlan, migrateV1ToV2 } from './persistence';
-import { todayIso } from './clock';
+import { isValidPlan, migrateToV3 } from './persistence';
 import { readLocal, removeLocal, writeLocal } from './storage';
 import {
   isValidSyncCode,
@@ -79,8 +78,8 @@ export async function pullEnvelope(code: string): Promise<SyncEnvelope | null> {
   const data: unknown = await res.json();
   if (typeof data !== 'object' || data === null) return null;
   const envelope = data as { plan?: unknown; updatedAt?: unknown };
-  // localStorage 経路と同じ移行を通す（古い v1 は date ベースへ移行してから検証・採用する）。
-  const plan = migrateV1ToV2(envelope.plan, todayIso());
+  // localStorage 経路と同じ移行を通す（古い v1/v2 は v3 へ移行してから検証・採用する）。
+  const plan = migrateToV3(envelope.plan);
   const version =
     typeof plan === 'object' && plan !== null ? (plan as { version?: unknown }).version : undefined;
   // 現行より「新しい版」（未来のアプリで保存）は取り込めないので更新を促す。古い版は上で移行済み。

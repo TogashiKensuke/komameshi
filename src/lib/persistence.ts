@@ -1,6 +1,5 @@
-import { addDaysIso, CATEGORIES, isValidIsoDate, MAX_DAYS, MEALS, PLAN_VERSION, TIERS } from '../core';
+import { CATEGORIES, defaultDayLabel, isValidIsoDate, MAX_DAYS, MEALS, normalizePlan, PLAN_VERSION, TIERS } from '../core';
 import type { Plan } from '../core';
-import { todayIso } from './clock';
 import { readLocal, removeLocal, writeLocal } from './storage';
 
 // plan の localStorage 保存/復元（#3 で前倒し）。堅牢な version 移行・同期コードは #6 P4 が担当。
@@ -12,8 +11,8 @@ const BACKUP_KEY = 'komameshi:plan-backup';
 // ErrorBoundary → 再読込 → 同じ poison を復元 → 再 throw の復帰不能ループに陥るため、
 // 「最初から復元しない（= fresh plan にフォールバック）」で断つ。
 // #6 で days/entries/ingredients の形まで検証するようにした（同期の untrusted データにも使うため export）。
-// version: v1→v2 は loadValidPlan が migrateV1ToV2 で移行してから検証する。1・2 以外（未知の将来版）は
-// 破棄して fresh plan にフォールバックする（その版の移行を書くまでの安全側の既定）。
+// version: 旧版は loadValidPlan / sync が migrateToV3 で v3 へ移行してから検証する。
+// v3 より新しい未知版は破棄して fresh plan にフォールバックする（その版の移行を書くまでの安全側の既定）。
 export function isValidPlan(value: unknown): value is Plan {
   if (typeof value !== 'object' || value === null) return false;
   const plan = value as Plan;
@@ -27,30 +26,37 @@ export function isValidPlan(value: unknown): value is Plan {
 
 function isValidDay(day: unknown): boolean {
   if (typeof day !== 'object' || day === null) return false;
-  const d = day as { id?: unknown; date?: unknown; entries?: unknown };
+  const d = day as { id?: unknown; date?: unknown; label?: unknown; entries?: unknown };
   return (
     typeof d.id === 'string' &&
-    // v2 では date 必須・実在する YYYY-MM-DD（v1 の label 日は migrateV1ToV2 で date へ移行済み）。
-    typeof d.date === 'string' &&
-    isValidIsoDate(d.date) &&
+    // label はベースなので必須（文字列。空文字も可）。
+    typeof d.label === 'string' &&
+    // date は任意（日付なしの日は持たない）。あるなら実在する YYYY-MM-DD であること。
+    (d.date === undefined || (typeof d.date === 'string' && isValidIsoDate(d.date))) &&
     Array.isArray(d.entries) &&
     d.entries.every(isValidEntry)
   );
 }
 
-// v1（label ベース）の plan を v2（date ベース）へ移行する。旧日は日付情報を内在しないため、
-// today から連番の日付を「既存の並び順のまま」機械的に付与し、label を破棄する（殿判断 2026-07-02: ①）。
-// 付与日付が意図とズレたらユーザーが日付入力で直せる（単一ユーザー・数日ぶんなので許容）。
-// 形の妥当性は後段の isValidPlan が最終判定する（ここは date 付与のみに徹する）。
-// today は現在時刻依存なので呼び出し側から注入する（localStorage 経路と sync 経路の両方が同じ移行を通す）。
-export function migrateV1ToV2(parsed: unknown, today: string): unknown {
+// 旧版の plan を現行 v3（label 必須・date 任意）へ移行する。形の妥当性は後段の isValidPlan が最終判定する。
+// - v1（label ベース）: 元の label をそのまま活かして「日付なしの日」にする（日付は捏造しない＝元データに忠実）。
+// - v2（date ベース・label 無し）: date は保ち、ベース label "N日目" を採番して補う。
+// localStorage 経路と sync 経路の両方がこの1本を通す（前方/後方互換の要）。MAX_DAYS 超過は先頭で切る。
+export function migrateToV3(parsed: unknown): unknown {
   if (typeof parsed !== 'object' || parsed === null) return parsed;
   const p = parsed as { version?: unknown; days?: unknown };
-  if (p.version !== 1 || !Array.isArray(p.days)) return parsed;
-  // MAX_DAYS 超過の v1 は先頭 MAX_DAYS 日で切る（検証側は上限を見ないため、ここで不変条件を守る）。
+  if ((p.version !== 1 && p.version !== 2) || !Array.isArray(p.days)) return parsed;
   const days = p.days.slice(0, MAX_DAYS).map((day, index) => {
-    const d = (typeof day === 'object' && day !== null ? day : {}) as { id?: unknown; entries?: unknown };
-    return { id: d.id, date: addDaysIso(today, index), entries: d.entries };
+    const d = (typeof day === 'object' && day !== null ? day : {}) as {
+      id?: unknown;
+      date?: unknown;
+      label?: unknown;
+      entries?: unknown;
+    };
+    const label = typeof d.label === 'string' ? d.label : defaultDayLabel(index + 1);
+    const base = { id: d.id, label, entries: d.entries };
+    // v2 は date を保つ（v1 は date を持たない＝undated のまま）。
+    return p.version === 2 ? { ...base, date: d.date } : base;
   });
   return { ...(parsed as object), version: PLAN_VERSION, days };
 }
@@ -97,8 +103,9 @@ function loadValidPlan(key: string): Plan | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    const migrated = migrateV1ToV2(parsed, todayIso()); // v1（label）は date ベースへ移行してから検証する
-    return isValidPlan(migrated) ? migrated : null;
+    const migrated = migrateToV3(parsed); // 旧版（v1/v2）は v3 へ移行してから検証する
+    // 検証後に正規化（日付順・一意・上限）まで通し、壊れた保存/移行結果をそのまま抱えないようにする。
+    return isValidPlan(migrated) ? normalizePlan(migrated) : null;
   } catch {
     // JSON 破損は復元不能として無視。
     return null;

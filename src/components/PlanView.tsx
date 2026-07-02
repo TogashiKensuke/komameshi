@@ -1,20 +1,10 @@
-import { useMemo, useState } from 'react';
-import {
-  canAddDay,
-  hasDayWithDate,
-  isValidIsoDate,
-  ISO_DATE_MAX,
-  ISO_DATE_MIN,
-  MAX_DAYS,
-  nextDate,
-  toIcs,
-} from '../core';
+import { canAddDay, MAX_DAYS, nextDayLabel, toIcs } from '../core';
 import type { Plan } from '../core';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
 import { ExamplesPanel } from './ExamplesPanel';
 import { newId } from '../lib/id';
-import { todayIso, nowIcsStamp } from '../lib/clock';
+import { nowIcsStamp } from '../lib/clock';
 import { planIcsEvents, planRows } from '../lib/exporters';
 import { downloadCsv, downloadIcs } from '../lib/download';
 import type { PlanAction } from '../lib/planReducer';
@@ -50,7 +40,21 @@ export function PlanView({
           ))}
         </div>
 
-        <AddDayControl plan={plan} dispatch={dispatch} />
+        <div className="add-day">
+          <button
+            type="button"
+            className="btn-add-day"
+            disabled={!canAddDay(plan)}
+            // ベース＝日付なしの日を足す（既定ラベル "N日目"）。日付は各日の日付入力で後から選べる。
+            onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabel(plan.days) })}
+          >
+            ＋ 日を追加
+          </button>
+          <span className="add-day-count">
+            {plan.days.length}/{MAX_DAYS}
+          </span>
+        </div>
+
         <PlanExport plan={plan} />
       </div>
 
@@ -64,6 +68,8 @@ export function PlanView({
 // 献立（全日）を CSV / カレンダー(.ics) で書き出す。買い物リストの日絞り込みとは独立に全日を対象にする。
 function PlanExport({ plan }: { plan: Plan }) {
   const hasEntries = plan.days.some((day) => day.entries.length > 0);
+  // .ics は日付ありの日だけが対象。日付なしの日しか無いと空になるのでボタンを無効化する。
+  const hasDatedEntries = plan.days.some((day) => day.date && day.entries.length > 0);
   return (
     <div className="exports">
       <div className="export-group">
@@ -80,7 +86,7 @@ function PlanExport({ plan }: { plan: Plan }) {
           <button
             type="button"
             className="btn-quiet"
-            disabled={!hasEntries}
+            disabled={!hasDatedEntries}
             onClick={() => downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()))}
           >
             カレンダー（.ics）
@@ -88,52 +94,9 @@ function PlanExport({ plan }: { plan: Plan }) {
         </div>
         <p className="export-note">
           CSV は Excel・スプレッドシートで開けます（日付・数値は取り込み先で書式が変わる場合があります）。.ics は
-          Google カレンダー等に取り込めます（入れ直す時は重複を避けるため既存の予定を消してください）。
+          日付を選んだ日だけが対象で、Google カレンダー等に取り込めます（入れ直す時は重複を避けるため既存の予定を消してください）。
         </p>
       </div>
-    </div>
-  );
-}
-
-// 追加する日付を選んで日を足す。既定は「最新日の翌日」（無ければ今日）。同じ日付は追加できない。
-function AddDayControl({
-  plan,
-  dispatch,
-}: {
-  plan: Plan;
-  dispatch: (action: PlanAction) => void;
-}) {
-  // 既定は plan 由来で毎回算出（日の削除・同期取り込みにも追従。todayIso は日付なし時のみ効く）。
-  const suggested = useMemo(() => nextDate(plan.days, todayIso()), [plan.days]);
-  // ユーザーが手で選んだ日付だけ override。追加後に null へ戻すと suggested（＝翌日）へ自動で戻る。
-  const [override, setOverride] = useState<string | null>(null);
-  const date = override ?? suggested;
-
-  const duplicate = date !== '' && hasDayWithDate(plan.days, date);
-  // 範囲外（最新日が 9999-12-31 のとき nextDate が 10000-01-01 を返す等）は無反応ボタンにしない。
-  const disabled = !canAddDay(plan) || !isValidIsoDate(date) || duplicate;
-
-  function add() {
-    if (disabled) return;
-    dispatch({ type: 'addDay', id: newId(), date });
-    setOverride(null);
-  }
-
-  return (
-    <div className="add-day">
-      <input
-        type="date"
-        className="add-day-input"
-        value={date}
-        min={ISO_DATE_MIN}
-        max={ISO_DATE_MAX}
-        aria-label="追加する日付"
-        onChange={(e) => setOverride(e.target.value)}
-      />
-      <button type="button" className="btn-add-day" disabled={disabled} onClick={add}>
-        ＋ 日を追加（{plan.days.length}/{MAX_DAYS}）
-      </button>
-      {duplicate && <span className="add-day-note">この日は既にあります</span>}
     </div>
   );
 }
