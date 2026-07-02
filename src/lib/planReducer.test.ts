@@ -28,6 +28,14 @@ describe('planReducer', () => {
     expect(after.days.map((d) => d.id)).toEqual(['a', 'b']);
   });
 
+  it('replacePlan はローカルの archive を保持する（同期は archive を置き換えない・#13）', () => {
+    const local: Plan = { ...planWith1Day(), archive: [createDay('arc', { label: '先週' })] };
+    const remote: Plan = { version: 3, targetTier: 'low', days: [] }; // 同期 plan は archive を持たない
+    const after = planReducer(local, { type: 'replacePlan', plan: remote });
+    expect(after.days).toEqual([]); // 本体は置き換わる
+    expect(after.archive?.map((d) => d.id)).toEqual(['arc']); // archive はローカルを保持
+  });
+
   it('setTier で targetTier を差し替える', () => {
     expect(planReducer(createEmptyPlan('basic'), { type: 'setTier', tier: 'high' }).targetTier).toBe(
       'high',
@@ -50,9 +58,19 @@ describe('planReducer', () => {
     expect(after.days[0]).toEqual({ id: 'u1', label: '1日目', entries: [] });
   });
 
-  it('removeDay で日を除去する', () => {
-    const after = planReducer(planWith1Day(), { type: 'removeDay', dayId: 'd1' });
-    expect(after.days).toHaveLength(0);
+  it('archiveDay → deleteArchivedDay で退避・完全削除を橋渡しする（#13）', () => {
+    const archived = planReducer(planWith1Day(), { type: 'archiveDay', dayId: 'd1' });
+    expect(archived.days).toHaveLength(0);
+    expect(archived.archive?.map((d) => d.id)).toEqual(['d1']);
+    const purged = planReducer(archived, { type: 'deleteArchivedDay', dayId: 'd1' });
+    expect(purged.archive).toEqual([]);
+  });
+
+  it('restoreDay でアーカイブの日をアクティブへ戻す（#13）', () => {
+    const archived = planReducer(planWith1Day(), { type: 'archiveDay', dayId: 'd1' });
+    const restored = planReducer(archived, { type: 'restoreDay', dayId: 'd1' });
+    expect(restored.days.map((d) => d.id)).toEqual(['d1']);
+    expect(restored.archive).toEqual([]);
   });
 
   it('setDayDate で日付を更新する', () => {

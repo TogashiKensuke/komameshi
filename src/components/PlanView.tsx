@@ -33,7 +33,7 @@ export function PlanView({
               day={day}
               tier={plan.targetTier}
               dispatch={dispatch}
-              canRemove={plan.days.length > 1}
+              canArchive={plan.days.length > 1}
               // 他の日が使っている日付（重複入力の即時フィードバック用）。
               takenDates={plan.days.filter((d) => d.id !== day.id && d.date).map((d) => d.date!)}
             />

@@ -3,6 +3,7 @@ import { addDay, createDay, createEmptyPlan, nextDayLabel } from '../core';
 import type { Plan } from '../core';
 import { PlanView } from './PlanView';
 import { ShoppingList } from './ShoppingList';
+import { ArchiveView } from './ArchiveView';
 import { SyncView } from './SyncView';
 import { InstallPrompt } from './InstallPrompt';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -11,11 +12,12 @@ import { clearPlan, loadPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
 import '../styles/app.css';
 
-type View = 'plan' | 'shopping' | 'sync';
+type View = 'plan' | 'shopping' | 'archive' | 'sync';
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'plan', label: '献立' },
   { id: 'shopping', label: '買い物リスト' },
+  { id: 'archive', label: 'アーカイブ' },
   { id: 'sync', label: '同期' },
 ];
 
@@ -64,6 +66,7 @@ function AppInner() {
 
       {view === 'plan' && <PlanView plan={plan} dispatch={dispatch} />}
       {view === 'shopping' && <ShoppingList plan={plan} />}
+      {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}
       {view === 'sync' && <SyncView plan={plan} dispatch={dispatch} />}
 
       <p className="app-note">

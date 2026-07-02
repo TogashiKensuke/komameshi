@@ -20,7 +20,9 @@ export function isValidPlan(value: unknown): value is Plan {
     plan.version === PLAN_VERSION &&
     TIERS.includes(plan.targetTier) &&
     Array.isArray(plan.days) &&
-    plan.days.every(isValidDay)
+    plan.days.every(isValidDay) &&
+    // archive は任意（#13・未定義は可）。あるなら Day の配列で各要素が妥当なこと。
+    (plan.archive === undefined || (Array.isArray(plan.archive) && plan.archive.every(isValidDay)))
   );
 }
 
@@ -103,13 +105,27 @@ function isValidIngredient(ingredient: unknown): boolean {
   );
 }
 
+// archive（読み取り履歴）の壊れた日だけを検証前に落とす。1件の破損でアクティブ日まで巻き添えに
+// null 化＝データ喪失にしないための defense-in-depth（アクティブ日の poison は従来どおり isValidPlan が全体を弾く）。
+function dropInvalidArchive(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const v = value as { archive?: unknown };
+  if (v.archive === undefined) return value;
+  // archive フィールドごと壊れて非配列なら、キーごと落とす（本体を巻き添えに null 化しない）。
+  if (!Array.isArray(v.archive)) {
+    const { archive: _archive, ...rest } = value as Record<string, unknown>;
+    return rest;
+  }
+  return { ...value, archive: v.archive.filter(isValidDay) };
+}
+
 // 指定キーから妥当な plan を読む（読めない/壊れ/版違いは null）。loadPlan と loadPlanBackup で共用。
 function loadValidPlan(key: string): Plan | null {
   const raw = readLocal(key);
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    const migrated = migrateToV3(parsed); // 旧版（v1/v2）は v3 へ移行してから検証する
+    const migrated = dropInvalidArchive(migrateToV3(parsed)); // v1/v2→v3 移行後、壊れた archive 日を落とす
     // 検証後に正規化（日付順・一意・上限）まで通し、壊れた保存/移行結果をそのまま抱えないようにする。
     return isValidPlan(migrated) ? normalizePlan(migrated) : null;
   } catch {

@@ -1,5 +1,5 @@
-import { parseIso, weekdayOf } from '../core';
-import type { BalanceStatus, Category, Day, Meal, TargetTier } from '../core';
+import { CATEGORIES, categoryTotalsOf, parseIso, weekdayOf } from '../core';
+import type { BalanceStatus, Category, Day, Entry, Meal, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
 // src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
@@ -24,6 +24,14 @@ export const MEAL_UNSET_LABEL = 'その他';
 /** 食事の表示ラベル。未指定（区切りなし）は MEAL_UNSET_LABEL に倒す。見出し・書き出しで共用する。 */
 export function mealLabel(meal: Meal | undefined): string {
   return meal ? MEAL_LABELS[meal] : MEAL_UNSET_LABEL;
+}
+
+/** 区分ごとの SV 小計テキスト（例「主食2・副菜1」）。0 の区分は出さない。食事見出し・アーカイブ要約で共用。 */
+export function categorySummary(entries: Entry[]): string {
+  const totals = categoryTotalsOf(entries);
+  return CATEGORIES.filter((category) => totals[category] > 0)
+    .map((category) => `${CATEGORY_LABELS[category]}${totals[category]}`)
+    .join('・');
 }
 
 /** 目標SVの3択ラベル（docs/glossary.md 目標SV）。 */

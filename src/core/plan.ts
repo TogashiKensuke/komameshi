@@ -10,6 +10,12 @@ import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from '.
 export const MAX_DAYS = 7;
 
 /**
+ * アーカイブに残す最大件数（#13）。超えたら古いものから溢れさせる。
+ * アーカイブは端末ローカル専用（同期しない）だが、localStorage 容量・メモリ・一覧の見やすさのため上限を設ける。
+ */
+export const MAX_ARCHIVE = 30;
+
+/**
  * plan のスキーマ版。破壊的変更時に上げ、保存データの移行で使う。
  * v2 = 日を date ベースに（#9）。v3 = label を必須のベースに戻し date を任意へ（殿判断 2026-07-02: 日付あり/なし両対応）。
  */
@@ -82,8 +88,11 @@ export function normalizePlan(plan: Plan): Plan {
     seen.add(day.date);
     return true;
   });
-  // untrusted な同期データが上限超過を送っても MAX_DAYS で頭打ちにする（UI 側の不変条件を保つ）。
-  return { ...plan, days: sortDays(days).slice(0, MAX_DAYS) };
+  // days: untrusted な同期データが上限超過を送っても MAX_DAYS で頭打ちにする（不変条件を保つ）。
+  // archive: 同期経由では入らない（ローカル専用）が、壊れた保存データ対策で MAX_ARCHIVE を上限にする。
+  const normalized: Plan = { ...plan, days: sortDays(days).slice(0, MAX_DAYS) };
+  if (normalized.archive) normalized.archive = normalized.archive.slice(-MAX_ARCHIVE);
+  return normalized;
 }
 
 export function createEntry(
@@ -146,6 +155,7 @@ export function setTargetTier(plan: Plan, targetTier: TargetTier): Plan {
  * 日を追加する（日付あり・なしの両方）。plan を変更しない条件: 上限（MAX_DAYS）到達／
  * date を持つのに不正（保存データ汚染を防ぐ）／同じ日付の日が既にある。追加後は日付順へ並べ替える。
  * date を持たない日（日付なし）は重複チェックせず、末尾に集める。
+ * 契約: 拒否したときは**引数 plan を同一参照で返す**（restoreDay がこの同一性で成否を判定する）。
  */
 export function addDay(plan: Plan, day: Day): Plan {
   if (!canAddDay(plan)) return plan;
@@ -155,10 +165,39 @@ export function addDay(plan: Plan, day: Day): Plan {
 }
 
 // 空 plan（days: []）はドメイン上は正当な状態（createEmptyPlan も空を返す）。
-// 「常に1日以上」は UI の使い勝手のためのルールで、App が canRemove(days>1) で担保する。
+// 「常に1日以上」は UI の使い勝手のためのルールで、UI が canArchive(days>1) で担保する。
 // ここに下限ガードを置かないのは、#6 の同期復元などが空 plan を作れる自由を残すため。
+// #13 以降、UI からは archiveDay 経由でのみ呼ばれる内部ヘルパー（アクティブの日は消さず退避する方針）。
 export function removeDay(plan: Plan, dayId: string): Plan {
   return { ...plan, days: plan.days.filter((day) => day.id !== dayId) };
+}
+
+// --- アーカイブ（#13）。アクティブな日を「消さずに退避」し、履歴として見返す/戻す/完全削除する。 ---
+// 用語: archive=退避（移動・非破壊）／restore=戻す／delete=完全消去（不可逆）。remove* は days 内の移動に使う内部語。
+
+/** アクティブな日をアーカイブへ退避する（末尾に足し、MAX_ARCHIVE 超過は古い方から溢れさせる）。 */
+export function archiveDay(plan: Plan, dayId: string): Plan {
+  const day = plan.days.find((d) => d.id === dayId);
+  if (!day) return plan;
+  const archive = [...(plan.archive ?? []), day].slice(-MAX_ARCHIVE);
+  return { ...removeDay(plan, dayId), archive };
+}
+
+/**
+ * アーカイブの日をアクティブへ戻す。addDay の不変条件（MAX_DAYS 上限・日付一意）を満たせない場合は
+ * plan を変更しない（アーカイブに残す）。戻せたらアーカイブから取り除く。
+ */
+export function restoreDay(plan: Plan, dayId: string): Plan {
+  const day = (plan.archive ?? []).find((d) => d.id === dayId);
+  if (!day) return plan;
+  const withAdded = addDay(plan, day);
+  if (withAdded === plan) return plan; // 上限到達 or 日付衝突で拒否 → アーカイブに残す
+  return { ...withAdded, archive: (plan.archive ?? []).filter((d) => d.id !== dayId) };
+}
+
+/** アーカイブの日を完全に削除する（履歴からも消す・不可逆）。 */
+export function deleteArchivedDay(plan: Plan, dayId: string): Plan {
+  return { ...plan, archive: (plan.archive ?? []).filter((day) => day.id !== dayId) };
 }
 
 /**

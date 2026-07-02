@@ -12,13 +12,14 @@ export function DayEditor({
   day,
   tier,
   dispatch,
-  canRemove,
+  canArchive,
   takenDates,
 }: {
   day: Day;
   tier: TargetTier;
   dispatch: (action: PlanAction) => void;
-  canRemove: boolean;
+  /** アーカイブできるか（最後の1日は退避させない＝常に1日以上を残す）。 */
+  canArchive: boolean;
   /** 他の日が使っている日付。重複入力を無反応にせずメッセージで返すために受け取る。 */
   takenDates: string[];
 }) {
@@ -59,13 +60,14 @@ export function DayEditor({
           />
           {duplicate && <span className="day-date-note">この日付は他の日にあります</span>}
         </div>
-        {canRemove && (
+        {canArchive && (
           <button
             type="button"
-            className="btn-danger"
-            onClick={() => dispatch({ type: 'removeDay', dayId: day.id })}
+            className="btn-quiet"
+            // 消さずにアーカイブへ退避（完全削除はアーカイブ画面から）。#13
+            onClick={() => dispatch({ type: 'archiveDay', dayId: day.id })}
           >
-            この日を削除
+            アーカイブ
           </button>
         )}
       </header>

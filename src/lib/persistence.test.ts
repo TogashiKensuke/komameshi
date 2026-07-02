@@ -139,6 +139,33 @@ describe('persistence（localStorage 保存/復元）', () => {
     expect(loadPlan()).toBeNull(); // recipeUrl が非文字列 → poison として弾く
   });
 
+  it('archive 付き plan を往復復元し、壊れた archive の日は復元しない（#13）', () => {
+    const withArchive: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [createDay('d1', { label: '1日目' })],
+      archive: [createDay('a1', { label: '先週', date: '2026-06-30' })],
+    };
+    savePlan(withArchive);
+    expect(loadPlan()).toEqual(withArchive);
+
+    // 壊れた archive 日は「落として本体は活かす」（アクティブ日まで巻き添えに null 化しない）。
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        version: PLAN_VERSION,
+        targetTier: 'basic',
+        days: [{ id: 'd', label: '1日目', entries: [] }],
+        archive: [
+          { id: 'bad', date: '2026-02-30', entries: [] }, // 実在しない日付＋label 欠落 → 落とす
+          { id: 'ok', label: '先週', entries: [] }, // 健全 → 残す
+        ],
+      }),
+    );
+    const loaded = loadPlan();
+    expect(loaded?.days.map((d) => d.id)).toEqual(['d']);
+    expect(loaded?.archive?.map((d) => d.id)).toEqual(['ok']);
+  });
+
   it('日付なしの日（label のみ・date 無し）も往復復元できる', () => {
     const plan: Plan = {
       ...createEmptyPlan('basic'),

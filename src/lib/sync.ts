@@ -24,6 +24,13 @@ export interface SyncEnvelope {
   updatedAt: number;
 }
 
+// plan から archive を外す（同期は archive を扱わない＝ローカル専用のため、push/pull 両方で除外する）。
+function withoutArchive(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const { archive: _archive, ...rest } = value as Record<string, unknown>;
+  return rest;
+}
+
 function randomBytes(length: number): Uint8Array {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
@@ -58,13 +65,17 @@ export function clearSyncCode(): void {
 
 // --- サーバ通信（Netlify Function。コードはヘッダ、body は plan） ---
 
-/** この端末の plan をサーバへ保存（アップロード）。保存時刻はサーバが付ける。 */
+/**
+ * この端末の plan をサーバへ保存（アップロード）。保存時刻はサーバが付ける。
+ * アーカイブ（#13）は端末ローカル専用なので送らない（同期 body から除外＝64KB上限を圧迫しない・
+ * 他端末の LWW 取り込みで履歴を消さない）。
+ */
 export async function pushPlan(code: string, plan: Plan): Promise<void> {
   if (!isValidSyncCode(code)) throw new Error('同期コードが不正です。');
   const res = await fetch(SYNC_ENDPOINT, {
     method: 'PUT',
     headers: { 'content-type': 'application/json', [SYNC_CODE_HEADER]: code },
-    body: JSON.stringify({ plan }),
+    body: JSON.stringify({ plan: withoutArchive(plan) }),
   });
   if (!res.ok) throw new Error(`同期の保存に失敗しました（${res.status}）。`);
 }
@@ -79,7 +90,8 @@ export async function pullEnvelope(code: string): Promise<SyncEnvelope | null> {
   if (typeof data !== 'object' || data === null) return null;
   const envelope = data as { plan?: unknown; updatedAt?: unknown };
   // localStorage 経路と同じ移行を通す（古い v1/v2 は v3 へ移行してから検証・採用する）。
-  const plan = migrateToV3(envelope.plan);
+  // archive は取り込み時にローカルを優先して捨てるので、検証前に外す（捨てる値の破損で pull を落とさない）。
+  const plan = withoutArchive(migrateToV3(envelope.plan));
   const version =
     typeof plan === 'object' && plan !== null ? (plan as { version?: unknown }).version : undefined;
   // 現行より「新しい版」（未来のアプリで保存）は取り込めないので更新を促す。古い版は上で移行済み。

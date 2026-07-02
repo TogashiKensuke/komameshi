@@ -66,6 +66,16 @@ describe('pushPlan', () => {
     expect(init.body).toBe(JSON.stringify({ plan }));
   });
 
+  it('push はアーカイブを送らない（端末ローカル専用・#13）', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    vi.stubGlobal('fetch', fetchMock);
+    const withArchive: Plan = { ...plan, archive: [{ id: 'a', label: '先週', entries: [] }] };
+    await pushPlan(CODE, withArchive);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.plan.archive).toBeUndefined(); // archive は同期 body に載せない
+    expect(body.plan.days).toEqual(plan.days); // 本体（アクティブ日）は送る
+  });
+
   it('不正コードは通信前に例外', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

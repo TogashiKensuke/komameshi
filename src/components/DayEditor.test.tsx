@@ -14,7 +14,7 @@ function datedDay(): Day {
 describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付を type=date 入力に反映し、整形した見出しを表示する', () => {
     const { container, getByText } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={vi.fn()} canRemove={false} takenDates={[]} />,
+      <DayEditor day={datedDay()} tier="basic" dispatch={vi.fn()} canArchive={false} takenDates={[]} />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input');
     expect(input?.value).toBe('2026-07-01');
@@ -24,7 +24,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付変更で setDayDate を dispatch する', () => {
     const dispatch = vi.fn();
     const { container } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canRemove={false} takenDates={[]} />,
+      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canArchive={false} takenDates={[]} />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input')!;
     fireEvent.change(input, { target: { value: '2026-07-08' } });
@@ -38,7 +38,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         day={datedDay()}
         tier="basic"
         dispatch={dispatch}
-        canRemove={false}
+        canArchive={false}
         takenDates={['2026-07-02']}
       />,
     );
@@ -51,7 +51,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付なしの日は label を見出しに出し、日付入力は空', () => {
     const undated: Day = { id: 'u1', label: '買い出し日', entries: [] };
     const { container, getByText } = render(
-      <DayEditor day={undated} tier="basic" dispatch={vi.fn()} canRemove={false} takenDates={[]} />,
+      <DayEditor day={undated} tier="basic" dispatch={vi.fn()} canArchive={false} takenDates={[]} />,
     );
     expect(container.querySelector<HTMLInputElement>('.day-date-input')?.value).toBe('');
     expect(container.querySelector<HTMLInputElement>('.day-label-input')?.value).toBe('買い出し日');
@@ -61,7 +61,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('ラベル入力で setDayLabel を dispatch する', () => {
     const dispatch = vi.fn();
     const { container } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canRemove={false} takenDates={[]} />,
+      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canArchive={false} takenDates={[]} />,
     );
     const label = container.querySelector<HTMLInputElement>('.day-label-input')!;
     fireEvent.change(label, { target: { value: '特別な日' } });

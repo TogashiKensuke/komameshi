@@ -5,13 +5,16 @@ import {
   addEntry,
   addIngredient,
   AMOUNT_MAX,
+  archiveDay,
   canAddDay,
   createDay,
   createEmptyPlan,
   createEntry,
   createIngredient,
+  deleteArchivedDay,
   groupEntriesByMeal,
   hasDayWithDate,
+  MAX_ARCHIVE,
   MAX_DAYS,
   MEAL_ORDER,
   nextDayLabel,
@@ -22,6 +25,7 @@ import {
   removeDay,
   removeEntry,
   removeIngredient,
+  restoreDay,
   setDayDate,
   setDayLabel,
   setTargetTier,
@@ -160,6 +164,52 @@ describe('setDayLabel', () => {
   it('日付ありの日は空 label を許す（日付で識別できる）', () => {
     const plan = addDay(createEmptyPlan('basic'), createDay('d1', { label: '1日目', date: '2026-07-01' }));
     expect(setDayLabel(plan, 'd1', '').days[0].label).toBe('');
+  });
+});
+
+describe('archiveDay / restoreDay / deleteArchivedDay（#13）', () => {
+  it('アクティブな日をアーカイブへ退避する（days から外し archive 末尾へ）', () => {
+    const plan = planWithDays(2); // day-0(7/1), day-1(7/2)
+    const after = archiveDay(plan, 'day-0');
+    expect(after.days.map((d) => d.id)).toEqual(['day-1']);
+    expect(after.archive?.map((d) => d.id)).toEqual(['day-0']);
+  });
+
+  it('MAX_ARCHIVE 超過は古い方から溢れさせる', () => {
+    let plan: Plan = {
+      ...createEmptyPlan('basic'),
+      archive: Array.from({ length: MAX_ARCHIVE }, (_, i) => createDay(`old-${i}`, { label: `${i}` })),
+      days: [createDay('active', { label: '新規' })],
+    };
+    plan = archiveDay(plan, 'active');
+    expect(plan.archive).toHaveLength(MAX_ARCHIVE);
+    expect(plan.archive?.[0].id).toBe('old-1'); // old-0 が溢れた
+    expect(plan.archive?.at(-1)?.id).toBe('active'); // 新しいのは末尾
+  });
+
+  it('アーカイブの日をアクティブへ復元し、archive から取り除く', () => {
+    const base = planWithDays(1); // day-0(7/1)
+    const withArchive: Plan = { ...base, archive: [createDay('arc', { label: 'メモ', date: '2026-08-01' })] };
+    const after = restoreDay(withArchive, 'arc');
+    expect(after.days.map((d) => d.id)).toContain('arc');
+    expect(after.archive).toEqual([]);
+  });
+
+  it('上限到達・日付衝突のときは復元しない（archive に残す・no-op）', () => {
+    const full: Plan = { ...planWithDays(MAX_DAYS), archive: [createDay('arc', { label: 'x', date: '2030-01-01' })] };
+    expect(restoreDay(full, 'arc')).toBe(full); // 上限で拒否
+
+    const clash: Plan = { ...planWithDays(1), archive: [createDay('arc', { label: 'x', date: '2026-07-01' })] };
+    expect(restoreDay(clash, 'arc')).toBe(clash); // 日付が day-0 と衝突
+  });
+
+  it('アーカイブの日を完全に削除する', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [],
+      archive: [createDay('a', { label: 'a' }), createDay('b', { label: 'b' })],
+    };
+    expect(deleteArchivedDay(plan, 'a').archive?.map((d) => d.id)).toEqual(['b']);
   });
 });
 

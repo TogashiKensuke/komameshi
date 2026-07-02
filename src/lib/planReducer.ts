@@ -2,13 +2,15 @@ import {
   addDay,
   addEntry,
   addIngredient,
+  archiveDay,
   createDay,
   createEntry,
   createIngredient,
+  deleteArchivedDay,
   normalizePlan,
-  removeDay,
   removeEntry,
   removeIngredient,
+  restoreDay,
   setDayDate,
   setDayLabel,
   setTargetTier,
@@ -22,9 +24,12 @@ export type PlanAction =
   | { type: 'replacePlan'; plan: Plan }
   | { type: 'setTier'; tier: TargetTier }
   | { type: 'addDay'; id: string; label: string; date?: string }
-  | { type: 'removeDay'; dayId: string }
   | { type: 'setDayDate'; dayId: string; date: string }
   | { type: 'setDayLabel'; dayId: string; label: string }
+  // アーカイブ（#13）: アクティブな日は「アーカイブ」で退避し、完全削除はアーカイブ画面（deleteArchivedDay）から。
+  | { type: 'archiveDay'; dayId: string }
+  | { type: 'restoreDay'; dayId: string }
+  | { type: 'deleteArchivedDay'; dayId: string }
   | {
       type: 'addEntry';
       dayId: string;
@@ -42,19 +47,25 @@ export type PlanAction =
 export function planReducer(plan: Plan, action: PlanAction): Plan {
   switch (action.type) {
     case 'replacePlan':
-      // 同期(#6)で取得した plan を採用する。mutation 入口を通らないので、日付順・一意・不正 date 除去を
-      // ここで通し、#9 の不変条件（sortDays/日付一意）が replace で破れないようにする。
-      return normalizePlan(action.plan);
+      // 同期(#6)で取得した plan を採用する。mutation 入口を通らないので normalizePlan で
+      // 日付順・一意・不正 date 除去を通す（#9 の不変条件を保つ）。
+      // アーカイブ(#13)は端末ローカル専用なので、取り込みでは**ローカルの archive を保持**する
+      //（同期 plan は archive を持たない＝全置換で履歴が消えるのを防ぐ）。
+      return { ...normalizePlan(action.plan), archive: plan.archive };
     case 'setTier':
       return setTargetTier(plan, action.tier);
     case 'addDay':
       return addDay(plan, createDay(action.id, { label: action.label, date: action.date }));
-    case 'removeDay':
-      return removeDay(plan, action.dayId);
     case 'setDayDate':
       return setDayDate(plan, action.dayId, action.date);
     case 'setDayLabel':
       return setDayLabel(plan, action.dayId, action.label);
+    case 'archiveDay':
+      return archiveDay(plan, action.dayId);
+    case 'restoreDay':
+      return restoreDay(plan, action.dayId);
+    case 'deleteArchivedDay':
+      return deleteArchivedDay(plan, action.dayId);
     case 'addEntry':
       return addEntry(
         plan,

@@ -56,6 +56,14 @@ export interface Plan {
   version: number;
   targetTier: TargetTier;
   days: Day[];
+  /**
+   * アーカイブ（退避した日）。任意・追加専用（版据え置き）。新しいものが末尾＝表示は新しい順。
+   * **端末ローカル専用**（殿判断 2026-07-02）: localStorage には保存するが同期には載せない
+   * （push で除外・取り込み時はローカルを保持）。同期の全置換(LWW)で履歴が消えるのを避けるため。
+   * 別キーでなく Plan に同居させるのは、days と同一ロードで読め、archiveDay/restoreDay が days と
+   * 原子的に（1つの plan 更新で）移動できるため。買い物リスト・過不足には含めない読み取り履歴（#13）。
+   */
+  archive?: Day[];
 }
 
 export interface SvRange {
