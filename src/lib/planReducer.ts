@@ -5,10 +5,11 @@ import {
   createDay,
   createEntry,
   createIngredient,
+  normalizePlan,
   removeDay,
   removeEntry,
   removeIngredient,
-  setDayLabel,
+  setDayDate,
   setTargetTier,
   updateEntry,
 } from '../core';
@@ -19,9 +20,9 @@ import type { Category, EntryPatch, Meal, Plan, TargetTier } from '../core';
 export type PlanAction =
   | { type: 'replacePlan'; plan: Plan }
   | { type: 'setTier'; tier: TargetTier }
-  | { type: 'addDay'; id: string; label: string }
+  | { type: 'addDay'; id: string; date: string }
   | { type: 'removeDay'; dayId: string }
-  | { type: 'setDayLabel'; dayId: string; label: string }
+  | { type: 'setDayDate'; dayId: string; date: string }
   | {
       type: 'addEntry';
       dayId: string;
@@ -39,15 +40,17 @@ export type PlanAction =
 export function planReducer(plan: Plan, action: PlanAction): Plan {
   switch (action.type) {
     case 'replacePlan':
-      return action.plan; // 同期(#6)で取得した plan を丸ごと採用する
+      // 同期(#6)で取得した plan を採用する。mutation 入口を通らないので、日付順・一意・不正 date 除去を
+      // ここで通し、#9 の不変条件（sortDays/日付一意）が replace で破れないようにする。
+      return normalizePlan(action.plan);
     case 'setTier':
       return setTargetTier(plan, action.tier);
     case 'addDay':
-      return addDay(plan, createDay(action.id, action.label));
+      return addDay(plan, createDay(action.id, action.date));
     case 'removeDay':
       return removeDay(plan, action.dayId);
-    case 'setDayLabel':
-      return setDayLabel(plan, action.dayId, action.label);
+    case 'setDayDate':
+      return setDayDate(plan, action.dayId, action.date);
     case 'addEntry':
       return addEntry(
         plan,

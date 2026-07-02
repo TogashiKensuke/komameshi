@@ -2,7 +2,12 @@ import { useId, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { normalizeAmount } from '../core';
 import type { Entry } from '../core';
-import { UNIT_SUGGESTIONS } from '../lib/labels';
+import {
+  INGREDIENT_ADD_LABEL,
+  INGREDIENT_HINT,
+  INGREDIENT_SECTION_LABEL,
+  UNIT_SUGGESTIONS,
+} from '../lib/labels';
 import type { PlanAction } from '../lib/planReducer';
 
 // 1エントリの食材（任意）の一覧＋追加フォーム（#4 P2）。入れた食材だけが買い物リストに集約される。
@@ -72,52 +77,56 @@ export function IngredientEditor({
       )}
 
       {open ? (
-        <form className="ingredient-form" onSubmit={add}>
-          <input
-            type="text"
-            className="ingredient-name"
-            placeholder="食材"
-            aria-label="食材名"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <input
-            type="number"
-            className="ingredient-amount"
-            min="0"
-            step="any"
-            aria-label="分量"
-            value={amount}
-            onChange={(e) => setAmount(Number(e.target.value))}
-          />
-          <input
-            type="text"
-            className="ingredient-unit"
-            list={unitListId}
-            placeholder="単位"
-            aria-label="単位"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-          />
-          <datalist id={unitListId}>
-            {UNIT_SUGGESTIONS.map((u) => (
-              <option key={u} value={u} />
-            ))}
-          </datalist>
-          <button type="submit" className="btn-quiet">
-            追加
-          </button>
-          <button type="button" className="btn-quiet" onClick={() => setOpen(false)}>
-            閉じる
-          </button>
-        </form>
+        <div className="ingredient-panel">
+          <p className="ingredient-section">{INGREDIENT_SECTION_LABEL}</p>
+          <p className="ingredient-hint">{INGREDIENT_HINT}</p>
+          <form className="ingredient-form" onSubmit={add}>
+            <input
+              type="text"
+              className="ingredient-name"
+              placeholder="食材"
+              aria-label="食材名"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <input
+              type="number"
+              className="ingredient-amount"
+              min="0"
+              step="any"
+              aria-label="分量"
+              value={amount}
+              onChange={(e) => setAmount(Number(e.target.value))}
+            />
+            <input
+              type="text"
+              className="ingredient-unit"
+              list={unitListId}
+              placeholder="単位"
+              aria-label="単位"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+            />
+            <datalist id={unitListId}>
+              {UNIT_SUGGESTIONS.map((u) => (
+                <option key={u} value={u} />
+              ))}
+            </datalist>
+            <button type="submit" className="btn-quiet">
+              追加
+            </button>
+            <button type="button" className="btn-quiet" onClick={() => setOpen(false)}>
+              閉じる
+            </button>
+          </form>
+        </div>
       ) : (
         <button
           type="button"
           className="btn-quiet ingredient-toggle"
           onClick={() => setOpen(true)}
         >
-          ＋食材
+          {INGREDIENT_ADD_LABEL}
         </button>
       )}
     </div>

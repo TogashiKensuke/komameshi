@@ -14,7 +14,7 @@ function planWithIngredients(): Plan {
     days: [
       {
         id: 'd1',
-        label: '1日目',
+        date: '2026-07-01',
         entries: [
           { id: 'e1', category: 'shushoku', sv: 1.5, dishName: 'ごはん', ingredients: [{ name: '米', amount: 0.5, unit: '合' }] },
           { id: 'e2', category: 'shusai', sv: 2, dishName: '卵焼き', ingredients: [{ name: '卵', amount: 2, unit: '個' }] },
@@ -22,7 +22,7 @@ function planWithIngredients(): Plan {
       },
       {
         id: 'd2',
-        label: '2日目',
+        date: '2026-07-02',
         entries: [
           { id: 'e3', category: 'shushoku', sv: 1.5, dishName: 'ごはん', ingredients: [{ name: '米', amount: 1, unit: '合' }] },
         ],
@@ -49,7 +49,7 @@ describe('ShoppingList（P2 受け入れ基準: 合算とMarkdown反映）', () 
   });
 
   it('食材が無ければ案内文を出す', () => {
-    const empty: Plan = { version: 1, targetTier: 'basic', days: [{ id: 'd', label: '1日目', entries: [] }] };
+    const empty: Plan = { version: 2, targetTier: 'basic', days: [{ id: 'd', date: '2026-07-01', entries: [] }] };
     const { container } = render(<ShoppingList plan={empty} />);
     expect(container.querySelectorAll('.shopping-item')).toHaveLength(0);
     expect(container.querySelector('.app-note')?.textContent).toContain('買い物リスト');

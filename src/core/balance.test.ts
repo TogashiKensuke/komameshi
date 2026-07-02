@@ -7,7 +7,7 @@ import type { Category, Day, TargetTier } from './types';
 function makeDay(pairs: Array<[Category, number]>): Day {
   return {
     id: 'd1',
-    label: '1日目',
+    date: '2026-07-01',
     entries: pairs.map(([category, sv], i) => ({ id: `e${i}`, category, sv, dishName: 'x' })),
   };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
-import { addDay, createDay, createEmptyPlan, nextDayLabel } from '../core';
+import { addDay, createDay, createEmptyPlan } from '../core';
 import type { Plan } from '../core';
+import { todayIso } from '../lib/clock';
 import { PlanView } from './PlanView';
 import { ShoppingList } from './ShoppingList';
 import { SyncView } from './SyncView';
@@ -19,9 +20,9 @@ const VIEWS: { id: View; label: string }[] = [
   { id: 'sync', label: '同期' },
 ];
 
-// 1日ぶん用意して開いてすぐ入力できる初期 plan。
+// 今日ぶん1日を用意して、開いてすぐ入力できる初期 plan。
 function freshPlan(): Plan {
-  return addDay(createEmptyPlan('basic'), createDay(newId(), nextDayLabel([])));
+  return addDay(createEmptyPlan('basic'), createDay(newId(), todayIso()));
 }
 
 // 保存があり中身が1日以上あれば復元、無ければ/空なら fresh plan を返す。

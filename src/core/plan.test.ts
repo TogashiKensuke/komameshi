@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addDaysIso } from './date';
 import {
   addDay,
   addEntry,
@@ -10,16 +11,18 @@ import {
   createEntry,
   createIngredient,
   groupEntriesByMeal,
+  hasDayWithDate,
   MAX_DAYS,
   MEAL_ORDER,
-  nextDayLabel,
+  nextDate,
   normalizeAmount,
+  normalizePlan,
   normalizeSv,
   PLAN_VERSION,
   removeDay,
   removeEntry,
   removeIngredient,
-  setDayLabel,
+  setDayDate,
   setTargetTier,
   SV_MAX,
   SV_STEP,
@@ -27,11 +30,13 @@ import {
 } from './plan';
 import type { Plan } from './types';
 
-/** 与えた日数ぶんの日を持つ plan を組むヘルパー。 */
+const BASE_DATE = '2026-07-01';
+
+/** 与えた日数ぶんの日（day-0 = 7/1、day-1 = 7/2 …）を持つ plan を組むヘルパー。 */
 function planWithDays(count: number): Plan {
   let plan = createEmptyPlan('basic');
   for (let i = 0; i < count; i++) {
-    plan = addDay(plan, createDay(`day-${i}`, `${i + 1}日目`));
+    plan = addDay(plan, createDay(`day-${i}`, addDaysIso(BASE_DATE, i)));
   }
   return plan;
 }
@@ -54,16 +59,29 @@ describe('setTargetTier', () => {
 });
 
 describe('addDay / canAddDay / MAX_DAYS', () => {
-  it('日を末尾に追加する', () => {
-    const plan = addDay(createEmptyPlan('basic'), createDay('d1', '1日目'));
+  it('日を追加する（date で識別する）', () => {
+    const plan = addDay(createEmptyPlan('basic'), createDay('d1', '2026-07-01'));
     expect(plan.days).toHaveLength(1);
-    expect(plan.days[0]).toEqual({ id: 'd1', label: '1日目', entries: [] });
+    expect(plan.days[0]).toEqual({ id: 'd1', date: '2026-07-01', entries: [] });
+  });
+
+  it('日付順（昇順）に並べ替えて挿入する（追加順に依らない）', () => {
+    let plan = addDay(createEmptyPlan('basic'), createDay('later', '2026-07-05'));
+    plan = addDay(plan, createDay('earlier', '2026-07-02'));
+    expect(plan.days.map((d) => d.id)).toEqual(['earlier', 'later']);
+  });
+
+  it('同じ日付の日は追加しない（no-op で同一参照を返す）', () => {
+    const plan = addDay(createEmptyPlan('basic'), createDay('d1', '2026-07-01'));
+    const after = addDay(plan, createDay('dup', '2026-07-01'));
+    expect(after.days).toHaveLength(1);
+    expect(after).toBe(plan);
   });
 
   it(`${MAX_DAYS} 日を超えては追加しない（no-op で同一参照を返す）`, () => {
     const full = planWithDays(MAX_DAYS);
     expect(canAddDay(full)).toBe(false);
-    const after = addDay(full, createDay('overflow', '8日目'));
+    const after = addDay(full, createDay('overflow', '2027-01-01'));
     expect(after.days).toHaveLength(MAX_DAYS);
     expect(after).toBe(full);
   });
@@ -71,11 +89,18 @@ describe('addDay / canAddDay / MAX_DAYS', () => {
   it('上限未満なら追加できる', () => {
     const plan = planWithDays(MAX_DAYS - 1);
     expect(canAddDay(plan)).toBe(true);
-    expect(addDay(plan, createDay('x', 'x')).days).toHaveLength(MAX_DAYS);
+    expect(addDay(plan, createDay('x', '2027-01-01')).days).toHaveLength(MAX_DAYS);
+  });
+
+  it('不正な日付（5桁年など）の日は追加しない（保存データ汚染を防ぐ・no-op で同一参照）', () => {
+    const plan = createEmptyPlan('basic');
+    const after = addDay(plan, createDay('bad', '10000-01-01'));
+    expect(after).toBe(plan);
+    expect(after.days).toHaveLength(0);
   });
 });
 
-describe('removeDay / setDayLabel', () => {
+describe('removeDay / setDayDate', () => {
   it('指定した日を除去する', () => {
     const plan = planWithDays(3);
     const after = removeDay(plan, 'day-1');
@@ -87,30 +112,81 @@ describe('removeDay / setDayLabel', () => {
     expect(removeDay(plan, 'day-0').days).toEqual([]);
   });
 
-  it('日ラベルを更新する', () => {
+  it('日付を更新し、日付順へ並べ替える', () => {
+    const plan = planWithDays(3); // 7/1, 7/2, 7/3
+    const after = setDayDate(plan, 'day-0', '2026-07-10'); // 7/1 → 7/10（末尾へ）
+    expect(after.days[0].date).toBe('2026-07-02');
+    expect(after.days.map((d) => d.id)).toEqual(['day-1', 'day-2', 'day-0']);
+  });
+
+  it('他の日と同じ日付には変更しない（一意を保つ・no-op で同一参照）', () => {
+    const plan = planWithDays(3);
+    const after = setDayDate(plan, 'day-0', '2026-07-02'); // day-1 と衝突
+    expect(after).toBe(plan);
+  });
+
+  it('不正な日付・空文字には変更しない（date 必須・no-op で同一参照）', () => {
     const plan = planWithDays(1);
-    const after = setDayLabel(plan, 'day-0', '月曜');
-    expect(after.days[0].label).toBe('月曜');
+    expect(setDayDate(plan, 'day-0', '10000-01-01')).toBe(plan);
+    expect(setDayDate(plan, 'day-0', '')).toBe(plan);
   });
 });
 
-describe('nextDayLabel', () => {
-  it('空なら "1日目"', () => {
-    expect(nextDayLabel([])).toBe('1日目');
+describe('hasDayWithDate', () => {
+  it('その日付を持つ日があれば true（exceptId は除外）', () => {
+    const days = planWithDays(2).days; // day-0(7/1), day-1(7/2)
+    expect(hasDayWithDate(days, '2026-07-01')).toBe(true);
+    expect(hasDayWithDate(days, '2026-07-09')).toBe(false);
+    expect(hasDayWithDate(days, '2026-07-01', 'day-0')).toBe(false); // 自分は除外
+  });
+});
+
+describe('normalizePlan（同期取り込みの安全化）', () => {
+  it('日付順へ並べ替える', () => {
+    const plan: Plan = {
+      version: PLAN_VERSION,
+      targetTier: 'basic',
+      days: [
+        { id: 'b', date: '2026-07-03', entries: [] },
+        { id: 'a', date: '2026-07-01', entries: [] },
+      ],
+    };
+    expect(normalizePlan(plan).days.map((d) => d.id)).toEqual(['a', 'b']);
   });
 
-  it('既存 "N日目" の最大 + 1 で採番する', () => {
-    expect(nextDayLabel(planWithDays(3).days)).toBe('4日目');
+  it('重複日付は先勝ちで2件目以降を落とす', () => {
+    const plan: Plan = {
+      version: PLAN_VERSION,
+      targetTier: 'basic',
+      days: [
+        { id: 'first', date: '2026-07-01', entries: [] },
+        { id: 'dup', date: '2026-07-01', entries: [] },
+      ],
+    };
+    expect(normalizePlan(plan).days.map((d) => d.id)).toEqual(['first']);
   });
 
-  it('途中の日を削除しても番号が重複しない（日数依存でない）', () => {
-    const after = removeDay(planWithDays(2), 'day-0'); // 残り "2日目" のみ
-    expect(nextDayLabel(after.days)).toBe('3日目');
+  it('壊れた/欠落した日付を持つ日を落とし、健全な日は残す', () => {
+    const plan = {
+      version: PLAN_VERSION,
+      targetTier: 'basic',
+      days: [
+        { id: 'good', date: '2026-07-01', entries: [] },
+        { id: 'bad', date: '10000-01-01', entries: [] },
+        { id: 'missing', entries: [] }, // date 欠落（untrusted な同期データ想定）
+      ],
+    } as unknown as Plan;
+    expect(normalizePlan(plan).days.map((d) => d.id)).toEqual(['good']);
+  });
+});
+
+describe('nextDate', () => {
+  it('日が無ければ today を返す', () => {
+    expect(nextDate([], '2026-07-10')).toBe('2026-07-10');
   });
 
-  it('自由改名したラベルはパターン外として無視する', () => {
-    const renamed = setDayLabel(planWithDays(1), 'day-0', '月曜');
-    expect(nextDayLabel(renamed.days)).toBe('1日目');
+  it('既存の最も新しい日付の翌日を返す（today は無視）', () => {
+    expect(nextDate(planWithDays(3).days, '2026-01-01')).toBe('2026-07-04');
   });
 });
 

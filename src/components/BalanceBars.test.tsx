@@ -12,7 +12,7 @@ afterEach(cleanup);
 function dayWithShushoku(total: number): Day {
   return {
     id: 'd',
-    label: '1日目',
+    date: '2026-07-01',
     entries:
       total > 0 ? [{ id: 'e', category: 'shushoku', sv: total, dishName: 'ごはん' }] : [],
   };

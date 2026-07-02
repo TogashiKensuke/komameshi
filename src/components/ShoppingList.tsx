@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
+import { formatDayDate } from '../lib/labels';
 
 // 「買い物リスト」ビュー（#4 P2）: 選んだ日の全食材を同名・同単位で合算（core の aggregateShoppingList）。
 // 倍率で全体を scale し、結果を Markdown でコピーできる（core の toMarkdown）。
@@ -45,7 +46,7 @@ export function ShoppingList({ plan }: { plan: Plan }) {
                   checked={!excludedDays.has(day.id)}
                   onChange={() => toggleDay(day.id)}
                 />
-                {day.label}
+                {formatDayDate(day.date)}
               </label>
             ))}
           </div>

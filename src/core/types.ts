@@ -39,8 +39,12 @@ export interface Entry {
 
 export interface Day {
   id: string;
-  /** 自由ラベル or 日付。 */
-  label: string;
+  /**
+   * 日付（ISO YYYY-MM-DD）。#9 で全ての日が必ず持つ（識別・表示・並び順・重複判定・
+   * カレンダー出力(#11)の基準）。#9 以前の label ベースの保存データは、読み込み時に日付へ移行する
+   * （persistence.ts の v1→v2 マイグレーション。移行後 label は破棄）。
+   */
+  date: string;
   entries: Entry[];
 }
 

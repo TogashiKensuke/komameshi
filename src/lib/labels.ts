@@ -1,3 +1,4 @@
+import { parseIso, weekdayOf } from '../core';
 import type { BalanceStatus, Category, Meal, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
@@ -33,6 +34,25 @@ export const STATUS_LABELS: Record<BalanceStatus, string> = {
   ok: '適量',
   over: '過剰',
 };
+
+const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+
+/** ISO 日付（YYYY-MM-DD）を「7/1（火）」形式へ。日の見出し・日選択の表示に使う（#9）。 */
+export function formatDayDate(iso: string): string {
+  // 曜日は core の weekdayOf に一本化する（表示処理での再パースは無視できるコスト）。
+  const [, mo, d] = parseIso(iso);
+  return `${mo}/${d}（${WEEKDAYS_JA[weekdayOf(iso)]}）`;
+}
+
+// 食材メモ（買い物リストのもと）の UI 文言。目的（買い物用の食材メモ）が伝わるようにする（#10）。
+// ここに寄せるのは「意味を説明する見出し・補足文」だけ。フォームの placeholder/aria（"食材"/"単位"等）は
+// IngredientEditor 内にインライン保持する（DayEditor の "この日を削除" 等と同じ、単一箇所の一回きり文言の方針）。
+/** 折りたたみを開くトグルの文言。 */
+export const INGREDIENT_ADD_LABEL = '＋ 買う食材を追加';
+/** 開いた食材パネルの見出し（任意であることも伝える）。 */
+export const INGREDIENT_SECTION_LABEL = 'この料理に使う食材（任意）';
+/** 食材メモの目的を説明する補足文。 */
+export const INGREDIENT_HINT = 'メモすると「買い物リスト」に自動で合算されます。使わなければ空のままでOK。';
 
 /** 食材の単位入力の補完候補（datalist）。自由入力を妨げない目安リスト。 */
 export const UNIT_SUGGESTIONS = [

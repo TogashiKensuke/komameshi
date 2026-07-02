@@ -162,20 +162,23 @@
   gap: 0.5em;
   margin-bottom: 0.9em;
 }
-.day-label {
-  font-size: 1.1em;
-  font-weight: 700;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 0.25em 0.45em;
-  background: transparent;
+.day-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
   flex: 1 1 auto;
   min-width: 0;
 }
-.day-label:hover,
-.day-label:focus {
-  border-color: var(--color-border);
-  background: var(--color-page);
+.day-date-input {
+  font-size: 0.95em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.25em 0.45em;
+  background: var(--color-bg);
+}
+.day-heading-text {
+  font-size: 1.1em;
+  font-weight: 700;
 }
 
 /* --- 過不足バー（日単位で1つ） --- */
@@ -394,12 +397,27 @@
 .btn-add-day:hover {
   filter: brightness(1.06);
 }
-.btn-add-day {
-  margin-top: 1.2em;
-}
 .btn-add-day:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.add-day {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 1.2em;
+}
+.add-day-input {
+  font-size: 1rem;
+  padding: 0.5em 0.6em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+.add-day-note {
+  font-size: 0.82em;
+  color: var(--color-muted);
 }
 /* 地味なボタン。非破壊(.btn-quiet)と破壊的(.btn-danger)でベース共通・hover の意味づけだけ分ける。 */
 .btn-quiet,
@@ -519,6 +537,21 @@
 }
 .ingredient-toggle {
   font-size: 0.8em;
+}
+.ingredient-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.ingredient-section {
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.ingredient-hint {
+  margin: 0;
+  font-size: 0.78em;
+  color: var(--color-muted);
 }
 
 /* --- 買い物リスト / 同期は読み物幅で読みやすく・中央寄せ（広い .app 内で左貼り付きにしない） --- */

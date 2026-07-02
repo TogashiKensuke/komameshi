@@ -5,20 +5,20 @@ import { SyncView } from './SyncView';
 import type { Plan } from '../core';
 
 const localPlan: Plan = {
-  version: 1,
+  version: 2,
   targetTier: 'basic',
-  days: [{ id: 'd1', label: '1日目', entries: [] }],
+  days: [{ id: 'd1', date: '2026-07-01', entries: [] }],
 };
 const remotePlan: Plan = {
-  version: 1,
+  version: 2,
   targetTier: 'high',
-  days: [{ id: 'r1', label: '取り込み日', entries: [] }],
+  days: [{ id: 'r1', date: '2026-07-09', entries: [] }],
 };
 // 実データ入り（confirm が発火する条件）。
 const planWithContent: Plan = {
-  version: 1,
+  version: 2,
   targetTier: 'basic',
-  days: [{ id: 'd1', label: '1日目', entries: [{ id: 'e1', category: 'shushoku', sv: 1, dishName: 'ごはん' }] }],
+  days: [{ id: 'd1', date: '2026-07-01', entries: [{ id: 'e1', category: 'shushoku', sv: 1, dishName: 'ごはん' }] }],
 };
 const CODE = 'ABCD234567';
 
