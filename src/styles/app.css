@@ -642,6 +642,34 @@
   resize: vertical;
 }
 
+/* --- 外部出力（#11: CSV/TSV/.ics ダウンロード） --- */
+.exports {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2em;
+  margin-top: 1.2em;
+}
+.export-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.export-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.export-note {
+  margin: 0;
+  font-size: 0.78em;
+  color: var(--color-muted);
+}
+
 /* --- 同期（#6） --- */
 .sync-caution {
   margin-top: 0;

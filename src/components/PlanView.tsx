@@ -1,11 +1,22 @@
 import { useMemo, useState } from 'react';
-import { canAddDay, hasDayWithDate, isValidIsoDate, ISO_DATE_MAX, ISO_DATE_MIN, MAX_DAYS, nextDate } from '../core';
+import {
+  canAddDay,
+  hasDayWithDate,
+  isValidIsoDate,
+  ISO_DATE_MAX,
+  ISO_DATE_MIN,
+  MAX_DAYS,
+  nextDate,
+  toIcs,
+} from '../core';
 import type { Plan } from '../core';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
 import { ExamplesPanel } from './ExamplesPanel';
 import { newId } from '../lib/id';
-import { todayIso } from '../lib/clock';
+import { todayIso, nowIcsStamp } from '../lib/clock';
+import { planIcsEvents, planRows } from '../lib/exporters';
+import { downloadCsv, downloadIcs } from '../lib/download';
 import type { PlanAction } from '../lib/planReducer';
 
 // 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足バー。PC は本体＋料理例サイドバーの2カラム、
@@ -40,11 +51,46 @@ export function PlanView({
         </div>
 
         <AddDayControl plan={plan} dispatch={dispatch} />
+        <PlanExport plan={plan} />
       </div>
 
       <aside className="plan-aside">
         <ExamplesPanel />
       </aside>
+    </div>
+  );
+}
+
+// 献立（全日）を CSV / カレンダー(.ics) で書き出す。買い物リストの日絞り込みとは独立に全日を対象にする。
+function PlanExport({ plan }: { plan: Plan }) {
+  const hasEntries = plan.days.some((day) => day.entries.length > 0);
+  return (
+    <div className="exports">
+      <div className="export-group">
+        <h3 className="export-title">献立を書き出し</h3>
+        <div className="export-actions">
+          <button
+            type="button"
+            className="btn-quiet"
+            disabled={!hasEntries}
+            onClick={() => downloadCsv('komameshi-plan.csv', planRows(plan))}
+          >
+            CSV
+          </button>
+          <button
+            type="button"
+            className="btn-quiet"
+            disabled={!hasEntries}
+            onClick={() => downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()))}
+          >
+            カレンダー（.ics）
+          </button>
+        </div>
+        <p className="export-note">
+          CSV は Excel・スプレッドシートで開けます（日付・数値は取り込み先で書式が変わる場合があります）。.ics は
+          Google カレンダー等に取り込めます（入れ直す時は重複を避けるため既存の予定を消してください）。
+        </p>
+      </div>
     </div>
   );
 }

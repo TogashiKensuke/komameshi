@@ -7,3 +7,8 @@ export function todayIso(): string {
   const now = new Date();
   return formatIsoParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
+
+/** .ics の DTSTAMP 用に現在時刻を UTC の YYYYMMDDTHHMMSSZ で返す（toIcs へ注入する生成時刻）。 */
+export function nowIcsStamp(): string {
+  return new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}

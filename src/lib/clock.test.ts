@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isValidIsoDate } from '../core';
-import { todayIso } from './clock';
+import { nowIcsStamp, todayIso } from './clock';
 
 describe('todayIso', () => {
   it('妥当な YYYY-MM-DD を返す', () => {
@@ -13,5 +13,15 @@ describe('todayIso', () => {
       now.getMonth() + 1,
     ).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect(todayIso()).toBe(expected);
+  });
+});
+
+describe('nowIcsStamp', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('UTC の YYYYMMDDTHHMMSSZ を返す（ミリ秒除去・Z 保持）', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-01T12:34:56.789Z'));
+    expect(nowIcsStamp()).toBe('20260701T123456Z');
   });
 });

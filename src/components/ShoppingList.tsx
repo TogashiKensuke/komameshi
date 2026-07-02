@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
 import { formatDayDate } from '../lib/labels';
+import { shoppingRows } from '../lib/exporters';
+import { downloadCsv, downloadTsv } from '../lib/download';
 
 // 「買い物リスト」ビュー（#4 P2）: 選んだ日の全食材を同名・同単位で合算（core の aggregateShoppingList）。
 // 倍率で全体を scale し、結果を Markdown でコピーできる（core の toMarkdown）。
@@ -84,7 +86,31 @@ export function ShoppingList({ plan }: { plan: Plan }) {
         </ul>
       )}
 
-      <MarkdownExport markdown={markdown} />
+      <div className="exports">
+        <div className="export-group">
+          <h3 className="export-title">買い物リストを書き出し</h3>
+          <div className="export-actions">
+            <button
+              type="button"
+              className="btn-quiet"
+              disabled={items.length === 0}
+              onClick={() => downloadCsv('komameshi-shopping.csv', shoppingRows(items))}
+            >
+              CSV
+            </button>
+            <button
+              type="button"
+              className="btn-quiet"
+              disabled={items.length === 0}
+              onClick={() => downloadTsv('komameshi-shopping.tsv', shoppingRows(items))}
+            >
+              TSV
+            </button>
+          </div>
+          <p className="export-note">CSV は Excel・Google スプレッドシートで開けます。</p>
+          <MarkdownExport markdown={markdown} />
+        </div>
+      </div>
     </section>
   );
 }

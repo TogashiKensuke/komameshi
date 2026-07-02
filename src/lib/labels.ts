@@ -21,6 +21,11 @@ export const MEAL_LABELS: Record<Meal, string> = {
 };
 export const MEAL_UNSET_LABEL = 'その他';
 
+/** 食事の表示ラベル。未指定（区切りなし）は MEAL_UNSET_LABEL に倒す。見出し・書き出しで共用する。 */
+export function mealLabel(meal: Meal | undefined): string {
+  return meal ? MEAL_LABELS[meal] : MEAL_UNSET_LABEL;
+}
+
 /** 目標SVの3択ラベル（docs/glossary.md 目標SV）。 */
 export const TIER_LABELS: Record<TargetTier, string> = {
   low: '少なめ',

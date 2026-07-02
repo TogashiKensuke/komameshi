@@ -3,7 +3,7 @@ import { CATEGORIES, categoryTotalsOf } from '../core';
 import type { Entry, Meal } from '../core';
 import { EntryRow } from './EntryRow';
 import { EntryForm } from './EntryForm';
-import { CATEGORY_LABELS, MEAL_LABELS, MEAL_UNSET_LABEL } from '../lib/labels';
+import { CATEGORY_LABELS, mealLabel } from '../lib/labels';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
 
@@ -36,7 +36,7 @@ export function MealSection({
   return (
     <div className="meal-section">
       <div className="meal-heading-row">
-        <h4 className="meal-heading subheading">{meal ? MEAL_LABELS[meal] : MEAL_UNSET_LABEL}</h4>
+        <h4 className="meal-heading subheading">{mealLabel(meal)}</h4>
         {subtotal && <span className="meal-subtotal">{subtotal}</span>}
       </div>
 
