@@ -21,7 +21,7 @@ describe('IngredientEditor', () => {
     fireEvent.change(container.querySelector('.ingredient-name') as HTMLInputElement, { target: { value: '豚肉' } });
     fireEvent.change(container.querySelector('.ingredient-amount') as HTMLInputElement, { target: { value: '200' } });
     fireEvent.change(container.querySelector('.ingredient-unit') as HTMLInputElement, { target: { value: 'g' } });
-    fireEvent.submit(container.querySelector('.ingredient-form') as HTMLFormElement);
+    fireEvent.click(container.querySelector('.ingredient-add-btn') as HTMLElement);
     expect(dispatch).toHaveBeenCalledWith({
       type: 'addIngredient',
       dayId: 'd1',
@@ -39,7 +39,7 @@ describe('IngredientEditor', () => {
     fireEvent.change(container.querySelector('.ingredient-name') as HTMLInputElement, { target: { value: '塩' } });
     fireEvent.change(container.querySelector('.ingredient-amount') as HTMLInputElement, { target: { value: '0.0004' } });
     fireEvent.change(container.querySelector('.ingredient-unit') as HTMLInputElement, { target: { value: 'g' } });
-    fireEvent.submit(container.querySelector('.ingredient-form') as HTMLFormElement);
+    fireEvent.click(container.querySelector('.ingredient-add-btn') as HTMLElement);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -48,7 +48,7 @@ describe('IngredientEditor', () => {
     const { container } = render(<IngredientEditor dayId="d1" entry={entry} dispatch={dispatch} />);
     openForm(container);
     fireEvent.change(container.querySelector('.ingredient-unit') as HTMLInputElement, { target: { value: 'g' } });
-    fireEvent.submit(container.querySelector('.ingredient-form') as HTMLFormElement);
+    fireEvent.click(container.querySelector('.ingredient-add-btn') as HTMLElement);
     expect(dispatch).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { canAddDay, MAX_DAYS, nextDayLabel, toIcs } from '../core';
+import { canAddDay, MAX_DAYS, nextDayLabelForPlan, toIcs } from '../core';
 import type { Plan } from '../core';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
@@ -9,7 +9,7 @@ import { planIcsEvents, planRows } from '../lib/exporters';
 import { downloadCsv, downloadIcs } from '../lib/download';
 import type { PlanAction } from '../lib/planReducer';
 
-// 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足バー。PC は本体＋料理例サイドバーの2カラム、
+// 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足ゲージ。PC は本体＋料理例サイドバーの2カラム、
 // スマホは1カラム（料理例は下部に折りたたみ）。
 export function PlanView({
   plan,
@@ -27,13 +27,13 @@ export function PlanView({
         />
 
         <div className="days">
-          {plan.days.map((day) => (
+          {plan.days.map((day, index) => (
             <DayEditor
               key={day.id}
               day={day}
+              index={index}
               tier={plan.targetTier}
               dispatch={dispatch}
-              canArchive={plan.days.length > 1}
               // 他の日が使っている日付（重複入力の即時フィードバック用）。
               takenDates={plan.days.filter((d) => d.id !== day.id && d.date).map((d) => d.date!)}
             />
@@ -45,8 +45,9 @@ export function PlanView({
             type="button"
             className="btn-add-day"
             disabled={!canAddDay(plan)}
-            // ベース＝日付なしの日を足す（既定ラベル "N日目"）。日付は各日の日付入力で後から選べる。
-            onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabel(plan.days) })}
+            // ベース＝日付なしの日を足す（既定ラベル "N日目"。アーカイブ横断で採番し衝突を防ぐ）。
+            // 日付は各日の日付入力で後から選べる。
+            onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabelForPlan(plan) })}
           >
             ＋ 日を追加
           </button>

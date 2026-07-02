@@ -16,3 +16,11 @@ export function isValidHttpUrl(value: string): boolean {
     (url.protocol === 'http:' || url.protocol === 'https:') && url.username === '' && url.password === ''
   );
 }
+
+/** レシピ参考URL入力の最大長。EntryForm（追加）と EntryRow（編集）の maxLength で共有する。 */
+export const RECIPE_URL_MAX_LENGTH = 2000;
+
+/** レシピURL入力を保存値へ正規化: trim して空なら undefined（'' を残さず「未設定=undefined」に統一）。 */
+export function normalizeRecipeUrl(raw: string): string | undefined {
+  return raw.trim() || undefined;
+}

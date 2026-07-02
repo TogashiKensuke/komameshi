@@ -12,11 +12,17 @@
 }
 .app .lead {
   margin: 0 0 1em;
+  max-width: var(--maxw); /* 本文テキストは読み幅に留める（日グリッドだけ広げる） */
   color: var(--color-muted);
   font-size: 0.95em;
 }
+/* 「食事バランスガイドとは？」への導線。読み物トップの解説アンカーへ飛ばす。 */
+.lead-link {
+  white-space: nowrap;
+}
 .app-note {
   margin-top: 2em;
+  max-width: var(--maxw); /* 免責系テキストも読み幅に留める */
   color: var(--color-muted);
   font-size: 0.85em;
 }
@@ -27,64 +33,48 @@
   top: 0;
   z-index: 20;
   display: flex;
-  gap: 0.25em;
-  margin: 0 0 1.2em;
-  padding-top: 0.3em;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  margin: 0 0 1.3em;
+  padding: 0.5em 0;
   background: var(--color-page);
-  border-bottom: 1px solid var(--color-border);
 }
+/* hover/選択の見た目は global の .pill-tab に集約（サイトナビ .site-nav-link と共有）。ここは base のみ。 */
 .view-tab {
-  font-size: 1rem;
-  padding: 0.55em 0.9em;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.45em 1.05em;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
 }
-.view-tab:hover {
-  color: var(--color-text);
-}
-.view-tab.is-active {
-  color: var(--color-brand);
-  border-bottom-color: var(--color-brand);
-  font-weight: 600;
-}
 
 /* --- 献立ビューのレイアウト --- */
-/* 編集列(.plan-main)は読み物幅(720)を上限に固定し、画面を広げても縮まない（widening で作業域が
-   縮む逆転を防ぐ）。料理例の aside は「720 の編集列の隣に十分な余地がある」広さでのみ横に出す。 */
+/* 編集列(.plan-main)は画面幅いっぱいに使い、日カードを複数列（画面が許せば3列以上）で並べる。
+   料理例の aside は十分な余地がある広い画面でのみ右レールとして常設する（スマホは畳む）。 */
 .plan-layout {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5em;
-  justify-items: center;
 }
 .plan-main,
 .plan-aside {
-  width: 100%;
-  max-width: var(--maxw);
   min-width: 0;
 }
 @media (min-width: 1080px) {
   .plan-layout {
-    grid-template-columns: var(--maxw) 300px;
-    justify-content: center;
-    justify-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
   }
+  /* 料理例レールは日カードをスクロールしても見えるよう追従。長い時はレール内でスクロール。 */
   .plan-aside {
-    max-width: none;
-  }
-  /* PC は料理例を常に開いた表示に（details の折りたたみ UI は無効化）。スマホは既定折りたたみのまま。 */
-  .examples-body {
-    display: block;
-  }
-  .examples-summary {
-    pointer-events: none;
-  }
-  .examples-summary::marker,
-  .examples-summary::-webkit-details-marker {
-    display: none;
+    position: sticky;
+    top: 4.2em;
+    max-height: calc(100vh - 5em);
+    overflow: auto;
   }
 }
 
@@ -145,14 +135,15 @@
 
 /* --- 日カード --- */
 .days {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2em;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.1em;
+  align-items: start;
 }
 .day {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 1.1em 1.1em 1.2em;
+  padding: 0.9em 0.95em 1em;
   background: var(--color-bg);
   box-shadow: var(--shadow-card);
 }
@@ -160,7 +151,7 @@
   display: flex;
   align-items: center;
   gap: 0.5em;
-  margin-bottom: 0.9em;
+  margin-bottom: 0.7em;
 }
 .day-heading {
   display: flex;
@@ -169,124 +160,175 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-.day-date-input,
-.day-label-input {
+.day-date-input {
   font-size: 0.95em;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 0.25em 0.45em;
   background: var(--color-bg);
 }
-.day-label-input {
-  min-width: 0;
-  flex: 0 1 10em;
-}
 .day-heading-text {
-  font-size: 1.1em;
+  font-family: var(--font-display);
+  font-size: 1.15em;
   font-weight: 700;
 }
 
-/* --- 過不足バー（日単位で1つ） --- */
+/* --- 過不足ゲージ（日単位で1つ・シグネチャ。塗り=区分色 / 状態=行ティント＋目標帯＋バッジの3チャネル） --- */
 .balance {
+  /* ゲージ一覧の幅で行の段組みを切り替えるコンテナ（複数列の狭カードでもトラック幅を確保）。
+     包含はゲージ一覧に限定し、日カードは将来 positioned 子要素を受け入れ可能に保つ。 */
+  container-type: inline-size;
+  container-name: balance;
   list-style: none;
-  margin: 0 0 1.2em;
+  margin: 0 0 0.8em;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35em;
+  gap: 0.45em;
 }
 .balance-row {
   display: grid;
-  grid-template-columns: var(--col-label-w) 1fr 4.5em 2.4em;
+  grid-template-columns: var(--col-label-w) 1fr auto;
   align-items: center;
-  gap: 0.5em;
-  padding: 0.28em 0.5em;
+  gap: 0.6em;
+  padding: 0.35em 0.6em;
   border-radius: var(--radius-sm);
 }
-.status-under {
+/* 行全体を状態色で淡くティント（塗りは区分色のまま）。ok は静かな地・under/over を浮かせる非対称配色で、
+   不足・過剰の行だけを一目でスキャンできるようにする（色値は global.css の --status-*-bg）。 */
+.balance-row.status-under {
   background: var(--status-under-bg);
 }
-.status-ok {
+.balance-row.status-ok {
   background: var(--status-ok-bg);
 }
-.status-over {
+.balance-row.status-over {
   background: var(--status-over-bg);
 }
 .balance-label {
-  font-size: 0.9em;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.88em;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .balance-track {
   position: relative;
-  height: 15px;
+  height: 12px;
+  border-radius: 999px;
+  /* 行が状態色で淡くティントされるので、トラックはカード地色(白)にして凹んだ溝として読ませる。 */
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
   overflow: hidden;
+}
+/* 目標帯（min〜max）。破線の縁が目標の下限/上限を示す。単一値区分は幅ゼロの点になる。 */
+.balance-target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 目標帯はテキスト色(--color-text)を透過で重ね、区分色の塗りとぶつからない中立色にする。 */
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--color-text) 28%, transparent);
+  border-right: 1px dashed color-mix(in srgb, var(--color-text) 28%, transparent);
 }
 .balance-fill {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: 8px 0 0 8px;
-  transition: width 0.18s ease;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: balance-grow 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.balance-tick {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  background: var(--color-muted);
-  opacity: 0.5;
-  transform: translateX(-1px);
-}
-.balance-tick-goal {
-  background: var(--color-text);
-  opacity: 0.7;
+@keyframes balance-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 .balance-value {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 0.9em;
+  font-size: 0.8em;
+  white-space: nowrap;
   text-align: right;
+}
+.balance-now {
+  font-size: 1.3em;
+  font-weight: 700;
 }
 .balance-range {
-  color: var(--color-muted);
-  font-size: 0.85em;
+  /* 行ティント上でも AA 4.5:1 を満たす濃さ（--color-muted だと淡い地色の上で約 3.2:1 に落ちるため）。 */
+  color: var(--color-muted-strong);
+  font-weight: 500;
+  font-family: var(--font-sans);
 }
+/* 状態チップ（不足/適量/過剰）。行の淡いティント上で埋もれないよう、濃い状態色地＋白文字の実バッジにする
+   （白文字×濃い状態色で WCAG AA 4.5:1 を満たす）。 */
 .balance-status {
-  font-size: 0.85em;
+  display: inline-block;
+  font-size: 0.9em;
   font-weight: 700;
-  text-align: right;
-  /* 状態色は fill バーと行の地色で示す。テキストは淡地でコントラスト AA を割らないよう濃色にする。 */
-  color: var(--color-text);
+  padding: 0.1em 0.55em;
+  border-radius: 999px;
+  margin-left: 0.4em;
+  color: var(--status-ink);
 }
-.status-under .balance-fill {
+.status-under .balance-status {
   background: var(--status-under);
 }
-.status-ok .balance-fill {
+.status-ok .balance-status {
   background: var(--status-ok);
 }
-.status-over .balance-fill {
+.status-over .balance-status {
   background: var(--status-over);
+}
+@media (prefers-reduced-motion: reduce) {
+  .balance-fill {
+    animation: none;
+  }
+}
+/* カードが狭い（複数列時やスマホ）とトラックが 1fr の犠牲列になり潰れるので、ラベル＋値を上段・
+   全幅トラックを下段に2段化して、中核のゲージが常に読める幅を持つようにする（カード幅で判定）。 */
+@container balance (max-width: 420px) {
+  .balance-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label value'
+      'track track';
+    column-gap: 0.6em;
+    row-gap: 0.4em;
+  }
+  .balance-label {
+    grid-area: label;
+  }
+  .balance-value {
+    grid-area: value;
+  }
+  .balance-track {
+    grid-area: track;
+  }
 }
 
 /* --- 食事セクション --- */
 /* 区分/グループの小見出しの共通見た目（.meal-heading / .examples-cat-name が composition する）。 */
 .subheading {
-  font-size: 0.82rem;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--color-brand);
 }
 .meal-section {
-  margin-bottom: 0.8em;
+  margin-bottom: 0.6em;
 }
 .meal-heading-row {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.6em;
-  margin: 0.7em 0 0.35em;
+  margin: 0.5em 0 0.3em;
 }
 .meal-heading {
   margin: 0;
@@ -303,11 +345,11 @@
 /* --- エントリ一覧（インライン編集） --- */
 .entries {
   list-style: none;
-  margin: 0 0 0.4em;
+  margin: 0 0 0.3em;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35em;
+  gap: 0.3em;
 }
 .entry {
   display: flex;
@@ -324,7 +366,6 @@
   align-items: center;
   gap: 0.4em;
 }
-.entry-meal,
 .entry-cat,
 .entry-dish,
 .entry-sv {
@@ -333,9 +374,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
-}
-.entry-meal {
-  max-width: 6em;
 }
 .entry-cat {
   max-width: 8em;
@@ -367,6 +405,55 @@
 .entry-recipe-link {
   font-size: 0.82em;
   white-space: nowrap;
+}
+
+/* --- エントリの折りたたみ表示（既定はコンパクト・区分色チップで区分を明示、クリックで編集を開く） --- */
+.entry.entry-collapsed {
+  flex-direction: row;
+  align-items: center;
+  /* 折りたたみ行の高さは .entry-summary の min-height(44px) が担うので、li 側の縦 padding は詰める。 */
+  padding-block: 0.1em;
+}
+.entry.entry-editing {
+  /* 編集中の行は縁を強調して「開いている」ことを示す。 */
+  border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-border));
+}
+.entry-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px; /* スマホの最小タップ標的（行全体が編集を開くボタン）。 */
+  padding: 0.2em 0.1em;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* 区分色チップ/ドットは global.css の .cat-chip / .cat-dot を共有する。 */
+.entry-summary-dish {
+  flex: 1 1 auto;
+  min-width: 3.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.entry-summary-sv {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.entry-summary-chevron {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.entry-close {
+  align-self: flex-start;
 }
 
 /* --- 入力フォーム --- */
@@ -405,6 +492,17 @@
 }
 .field-dish input {
   width: 100%;
+}
+/* レシピURL は長いのでフォーム内で1行占有する。 */
+.field-recipe {
+  flex: 1 1 100%;
+}
+.field-recipe input {
+  width: 100%;
+}
+/* 追加フォーム内の食材ブロックは1行占有する（編集行と共用の IngredientListEditor）。 */
+.entry-form .ingredients {
+  flex: 1 1 100%;
 }
 
 /* --- ボタン --- */
@@ -473,11 +571,27 @@
   padding: 0.2em 1em 0.9em;
   font-size: 0.9em;
 }
-.examples-summary {
-  cursor: pointer;
+.examples-heading {
+  margin: 0;
+}
+.examples-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: 100%;
   padding: 0.6em 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 1em;
   font-weight: 700;
   color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.examples-caret {
+  color: var(--color-muted);
+  font-size: 0.85em;
 }
 .examples-cat {
   margin-top: 0.4em;

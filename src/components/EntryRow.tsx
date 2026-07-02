@@ -1,14 +1,15 @@
-import { isValidHttpUrl, normalizeSv, SV_MAX, SV_STEP } from '../core';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isValidHttpUrl, normalizeRecipeUrl, normalizeSv, RECIPE_URL_MAX_LENGTH, SV_MAX, SV_STEP } from '../core';
 import type { Category, Entry, EntryPatch } from '../core';
 import { CategoryOptions } from './CategoryOptions';
 import { IngredientEditor } from './IngredientEditor';
+import { CATEGORY_LABELS } from '../lib/labels';
 import type { PlanAction } from '../lib/planReducer';
 
-// 1エントリの行。区分/料理名/SV/レシピURL をインライン編集できる（updateEntry は ingredients を保持するので
-// 「SV 修正で食材が全消し」の破壊操作にならない）。SV は離れたとき（blur）に 0.5 グリッドへ寄せる。
-// 食事はこの行が属するセクション見出しで示すので、行内には持たない。
-// レシピURL・食材は「入力時点では不要な後付け情報」なので、クイック追加(EntryForm)ではなく行が確定してから
-// 行内で足す（EntryForm を最小に保つ方針。#14）。表示リンク化は isValidHttpUrl が唯一の門番。
+// 1エントリの行。既定は折りたたみ（区分色チップ＋料理名＋SV のコンパクト表示）で、区分が一目で分かる。
+// 行をクリックすると編集フォーム（区分/料理名/SV/レシピURL/食材）を開き、「閉じる」で畳む（殿 2026-07-02）。
+// 削除は破壊操作なので折りたたみ行には出さず、編集を開いた中だけに置く（コンパクトな行での誤タップを避ける）。
+// updateEntry は ingredients を保持するので「SV 修正で食材が全消し」にならない。SV は blur で 0.5 グリッドへ寄せる。
 export function EntryRow({
   dayId,
   entry,
@@ -18,16 +19,55 @@ export function EntryRow({
   entry: Entry;
   dispatch: (action: PlanAction) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const summaryRef = useRef<HTMLButtonElement>(null);
+  const firstFieldRef = useRef<HTMLSelectElement>(null);
+  const wasEditing = useRef(editing);
+
+  // 開閉でフォーカスを移し、キーボード/AT 利用者が文脈を失わないようにする（マウント時は動かさない）。
+  useEffect(() => {
+    if (editing && !wasEditing.current) firstFieldRef.current?.focus();
+    else if (!editing && wasEditing.current) summaryRef.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+
   function applyPatch(patch: EntryPatch) {
     dispatch({ type: 'updateEntry', dayId, entryId: entry.id, patch });
   }
 
+  // 折りたたみ表示: 区分色チップで区分を明示し、料理名（縮む唯一の列）と SV を1行で。
+  if (!editing) {
+    return (
+      <li className="entry entry-collapsed">
+        <button
+          type="button"
+          className="entry-summary"
+          ref={summaryRef}
+          onClick={() => setEditing(true)}
+          aria-label={`${entry.dishName || '料理'}（${CATEGORY_LABELS[entry.category]}・${entry.sv}つ）を編集`}
+        >
+          <span
+            className="cat-chip"
+            style={{ '--chip-color': `var(--cat-${entry.category})` } as CSSProperties}
+          >
+            <span className="cat-dot" />
+            {CATEGORY_LABELS[entry.category]}
+          </span>
+          <span className="entry-summary-dish">{entry.dishName || '（名称未入力）'}</span>
+          <span className="entry-summary-sv">{entry.sv}つ</span>
+          <span className="entry-summary-chevron" aria-hidden="true">›</span>
+        </button>
+      </li>
+    );
+  }
+
   return (
-    <li className="entry">
+    <li className="entry entry-editing">
       <div className="entry-main">
         <select
           className="entry-cat"
           aria-label="区分"
+          ref={firstFieldRef}
           value={entry.category}
           onChange={(e) => applyPatch({ category: e.target.value as Category })}
         >
@@ -57,7 +97,7 @@ export function EntryRow({
         <button
           type="button"
           className="btn-danger"
-          aria-label={`${entry.dishName} を削除`}
+          aria-label={`${entry.dishName || '料理'} を削除`}
           onClick={() => dispatch({ type: 'removeEntry', dayId, entryId: entry.id })}
         >
           削除
@@ -66,15 +106,15 @@ export function EntryRow({
 
       <div className="entry-recipe">
         <input
-          type="url"
+          type="text"
           className="entry-recipe-input"
           inputMode="url"
-          maxLength={2000}
+          maxLength={RECIPE_URL_MAX_LENGTH}
           placeholder="レシピの参考URL（任意）"
           aria-label="レシピの参考URL"
           value={entry.recipeUrl ?? ''}
-          // trim して空なら undefined（「未設定」を undefined に統一。'' を保存に残さない）。
-          onChange={(e) => applyPatch({ recipeUrl: e.target.value.trim() || undefined })}
+          // 未設定は undefined に統一（'' を保存に残さない）。表示側 isValidHttpUrl がリンク化の門番。
+          onChange={(e) => applyPatch({ recipeUrl: normalizeRecipeUrl(e.target.value) })}
         />
         {entry.recipeUrl && isValidHttpUrl(entry.recipeUrl) && (
           <a
@@ -89,6 +129,10 @@ export function EntryRow({
       </div>
 
       <IngredientEditor dayId={dayId} entry={entry} dispatch={dispatch} />
+
+      <button type="button" className="btn-quiet entry-close" onClick={() => setEditing(false)}>
+        閉じる
+      </button>
     </li>
   );
 }

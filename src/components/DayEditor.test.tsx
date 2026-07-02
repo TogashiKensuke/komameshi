@@ -14,7 +14,13 @@ function datedDay(): Day {
 describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付を type=date 入力に反映し、整形した見出しを表示する', () => {
     const { container, getByText } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={vi.fn()} canArchive={false} takenDates={[]} />,
+      <DayEditor
+        day={datedDay()}
+        index={0}
+        tier="basic"
+        dispatch={vi.fn()}
+        takenDates={[]}
+      />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input');
     expect(input?.value).toBe('2026-07-01');
@@ -24,7 +30,13 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
   it('日付変更で setDayDate を dispatch する', () => {
     const dispatch = vi.fn();
     const { container } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canArchive={false} takenDates={[]} />,
+      <DayEditor
+        day={datedDay()}
+        index={0}
+        tier="basic"
+        dispatch={dispatch}
+        takenDates={[]}
+      />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input')!;
     fireEvent.change(input, { target: { value: '2026-07-08' } });
@@ -36,9 +48,9 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
     const { container, getByText } = render(
       <DayEditor
         day={datedDay()}
+        index={0}
         tier="basic"
         dispatch={dispatch}
-        canArchive={false}
         takenDates={['2026-07-02']}
       />,
     );
@@ -48,23 +60,51 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
     expect(getByText('この日付は他の日にあります')).toBeTruthy();
   });
 
-  it('日付なしの日は label を見出しに出し、日付入力は空', () => {
-    const undated: Day = { id: 'u1', label: '買い出し日', entries: [] };
-    const { container, getByText } = render(
-      <DayEditor day={undated} tier="basic" dispatch={vi.fn()} canArchive={false} takenDates={[]} />,
+  it('日付なしの日は通し番号（index+1）を見出しに出し、日付入力は空・名前入力は無い', () => {
+    const undated: Day = { id: 'u1', label: '3日目', entries: [] };
+    const { container } = render(
+      <DayEditor
+        day={undated}
+        index={2}
+        tier="basic"
+        dispatch={vi.fn()}
+        takenDates={[]}
+      />,
     );
     expect(container.querySelector<HTMLInputElement>('.day-date-input')?.value).toBe('');
-    expect(container.querySelector<HTMLInputElement>('.day-label-input')?.value).toBe('買い出し日');
-    expect(getByText('買い出し日')).toBeTruthy();
+    // 見た目は数字のみ（index+1）。名前ラベル入力は廃止した。
+    expect(container.querySelector('.day-heading-text')?.textContent).toBe('3');
+    expect(container.querySelector('.day-label-input')).toBeNull();
   });
 
-  it('ラベル入力で setDayLabel を dispatch する', () => {
-    const dispatch = vi.fn();
+  it('未日付の見出しは SR 向けに aria-label="N日目"（位置ベース・保存 label に依らない）', () => {
+    const undated: Day = { id: 'u1', label: '任意ラベル', entries: [] };
     const { container } = render(
-      <DayEditor day={datedDay()} tier="basic" dispatch={dispatch} canArchive={false} takenDates={[]} />,
+      <DayEditor
+        day={undated}
+        index={2}
+        tier="basic"
+        dispatch={vi.fn()}
+        takenDates={[]}
+      />,
     );
-    const label = container.querySelector<HTMLInputElement>('.day-label-input')!;
-    fireEvent.change(label, { target: { value: '特別な日' } });
-    expect(dispatch).toHaveBeenCalledWith({ type: 'setDayLabel', dayId: 'd1', label: '特別な日' });
+    expect(container.querySelector('.day-heading-text')?.getAttribute('aria-label')).toBe('3日目');
+  });
+
+  it('空の日はアーカイブ不可（disabled）、料理があれば可', () => {
+    const archiveBtn = (c: HTMLElement) =>
+      [...c.querySelectorAll('button')].find((b) => b.textContent === 'アーカイブ');
+    const empty: Day = { id: 'e', label: '1日目', entries: [] };
+    const { container, rerender } = render(
+      <DayEditor day={empty} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} />,
+    );
+    expect(archiveBtn(container)?.disabled).toBe(true);
+
+    const filled: Day = {
+      ...empty,
+      entries: [{ id: 'x', category: 'shushoku', sv: 1, dishName: 'ごはん' }],
+    };
+    rerender(<DayEditor day={filled} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} />);
+    expect(archiveBtn(container)?.disabled).toBe(false);
   });
 });

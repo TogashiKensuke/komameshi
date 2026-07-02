@@ -95,15 +95,30 @@ export function normalizePlan(plan: Plan): Plan {
   return normalized;
 }
 
+// 任意フィールド（meal/recipeUrl）は createDay に倣い options オブジェクトで受ける
+// （positional の undefined 詰め・並べ替え事故を避ける）。undefined は entry にキーを作らない。
 export function createEntry(
   id: string,
-  category: Category,
-  sv: number,
-  dishName: string,
-  meal?: Meal,
+  {
+    category,
+    sv,
+    dishName,
+    meal,
+    recipeUrl,
+    ingredients,
+  }: {
+    category: Category;
+    sv: number;
+    dishName: string;
+    meal?: Meal;
+    recipeUrl?: string;
+    ingredients?: Ingredient[];
+  },
 ): Entry {
   const entry: Entry = { id, category, sv, dishName };
   if (meal) entry.meal = meal;
+  if (recipeUrl) entry.recipeUrl = recipeUrl;
+  if (ingredients?.length) entry.ingredients = ingredients;
   return entry;
 }
 
@@ -165,8 +180,9 @@ export function addDay(plan: Plan, day: Day): Plan {
 }
 
 // 空 plan（days: []）はドメイン上は正当な状態（createEmptyPlan も空を返す）。
-// 「常に1日以上」は UI の使い勝手のためのルールで、UI が canArchive(days>1) で担保する。
-// ここに下限ガードを置かないのは、#6 の同期復元などが空 plan を作れる自由を残すため。
+// 「常に1日以上」は UX ルールで、reducer の archiveDay が空になったら ensureAtLeastOneDay で補充し、
+// 起動時は resolveInitialPlan が空保存を fresh に載せ替えて担保する（UI は空日のアーカイブを disabled で禁じる）。
+// ここ core に下限ガードを置かないのは、#6 の同期復元などが空 plan を作れる自由を残すため。
 // #13 以降、UI からは archiveDay 経由でのみ呼ばれる内部ヘルパー（アクティブの日は消さず退避する方針）。
 export function removeDay(plan: Plan, dayId: string): Plan {
   return { ...plan, days: plan.days.filter((day) => day.id !== dayId) };
@@ -216,14 +232,6 @@ export function setDayDate(plan: Plan, dayId: string, date: string): Plan {
   return { ...updated, days: sortDays(updated.days) };
 }
 
-/**
- * 日のベース識別名（label）を設定する。日付が無い日を空 label にはできない（識別子を失わせない）ので、
- * その場合は据え置く。日付ありの日は日付で識別できるため空 label も許す。
- */
-export function setDayLabel(plan: Plan, dayId: string, label: string): Plan {
-  return mapDay(plan, dayId, (day) => (label === '' && day.date === undefined ? day : { ...day, label }));
-}
-
 export function addEntry(plan: Plan, dayId: string, entry: Entry): Plan {
   return mapDay(plan, dayId, (day) => ({ ...day, entries: [...day.entries, entry] }));
 }
@@ -271,15 +279,19 @@ export function removeIngredient(
 const DAY_LABEL_SUFFIX = '日目';
 const DAY_LABEL_PATTERN = new RegExp(`^(\\d+)${DAY_LABEL_SUFFIX}$`);
 
-/** N番目の日の既定ラベル "N日目"。採番の生成と、移行(v2→v3)の label 補完で共用し出所を1つにする。 */
+/**
+ * 序数 N から "N日目" を生成する（"日目" 表記の唯一の出所）。共用先:
+ * nextDayLabel の採番 / migrateToV3 の label 補完 / ライブの位置表示（DayEditor の aria・
+ * ShoppingList ピッカー・exporters の未日付日）。表記や語尾を変えるときはここだけ直せば全経路に効く。
+ */
 export function defaultDayLabel(n: number): string {
   return `${n}${DAY_LABEL_SUFFIX}`;
 }
 
 /**
- * 追加する日の既定ラベル "N日目"。全ての日の label を走査し、既存の "N日目" の最大 N + 1 で採番する。
+ * 渡した配列の label を走査し、既存の "N日目" の最大 N + 1 で採番する。
  * 途中の日を削除→再追加でも番号が重複しないよう、日数ではなく既存ラベルの番号から決める。
- * ユーザーが自由に改名したラベルはパターン外として無視する。
+ * アクティブ＋アーカイブ横断で一意にしたいときは nextDayLabelForPlan を使う。
  */
 export function nextDayLabel(days: Day[]): string {
   let max = 0;
@@ -288,4 +300,22 @@ export function nextDayLabel(days: Day[]): string {
     if (matched) max = Math.max(max, Number(matched[1]));
   }
   return defaultDayLabel(max + 1);
+}
+
+/**
+ * plan に日を追加するときの既定ラベル。アクティブ＋アーカイブ横断で採番し、アーカイブ済みの
+ * 未日付日と label が衝突しないようにする（未日付アーカイブ日は date が無く label が唯一の識別子のため）。
+ */
+export function nextDayLabelForPlan(plan: Plan): string {
+  return nextDayLabel([...plan.days, ...(plan.archive ?? [])]);
+}
+
+/**
+ * plan に日が1つも無ければ、まっさらな1日を補充して返す（1日以上あればそのまま）。
+ * 補充日の label は archive 横断で一意採番する（nextDayLabelForPlan）。id は採番副作用を避けるため引数で受ける。
+ * 「常に1日以上」を保つ単一の出所: reducer の archiveDay 補充と、起動時の resolveInitialPlan が共用する。
+ */
+export function ensureAtLeastOneDay(plan: Plan, id: string): Plan {
+  if (plan.days.length > 0) return plan;
+  return addDay(plan, createDay(id, { label: nextDayLabelForPlan(plan) }));
 }

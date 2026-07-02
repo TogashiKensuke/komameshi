@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
+import { aggregateShoppingList, defaultDayLabel, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
-import { dayDisplayLabel } from '../lib/labels';
+import { formatDayDate } from '../lib/labels';
 import { shoppingRows } from '../lib/exporters';
 import { downloadCsv, downloadTsv } from '../lib/download';
 
@@ -41,14 +41,15 @@ export function ShoppingList({ plan }: { plan: Plan }) {
         <fieldset className="day-picker">
           <legend>対象の日（指定日数ぶんを合算）</legend>
           <div className="day-picker-options">
-            {plan.days.map((day) => (
+            {plan.days.map((day, index) => (
               <label key={day.id} className="day-pick">
                 <input
                   type="checkbox"
                   checked={!excludedDays.has(day.id)}
                   onChange={() => toggleDay(day.id)}
                 />
-                {dayDisplayLabel(day)}
+                {/* 未日付は位置の通し番号("N日目")で示し、献立ビューの日番号と一致させる。 */}
+                {day.date ? formatDayDate(day.date) : defaultDayLabel(index + 1)}
               </label>
             ))}
           </div>

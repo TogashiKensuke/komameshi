@@ -8,7 +8,7 @@ export const TARGETS = targetsJson as TargetTable;
 /**
  * エントリ集合のカテゴリー別 SV 合計。5区分すべてを返し、該当エントリが無い区分は 0。
  * SV は 0.5 刻み（二進で厳密表現可）を前提とするため、ここでは丸めずに厳密値を返す。
- * 日単位の集計にも、食事ごとの小計（#redesign）にも使う。
+ * 日単位の集計にも、食事ごとの小計にも使う。
  */
 export function categoryTotalsOf(entries: Entry[]): Record<Category, number> {
   const totals = Object.fromEntries(CATEGORIES.map((category) => [category, 0])) as Record<
@@ -21,7 +21,7 @@ export function categoryTotalsOf(entries: Entry[]): Record<Category, number> {
   return totals;
 }
 
-/** その日のカテゴリー別 SV 合計（過不足バーが使う日単位の集計）。 */
+/** その日のカテゴリー別 SV 合計（過不足ゲージが使う日単位の集計）。 */
 export function categoryTotals(day: Day): Record<Category, number> {
   return categoryTotalsOf(day.entries);
 }

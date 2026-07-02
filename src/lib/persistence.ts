@@ -1,4 +1,15 @@
-import { CATEGORIES, defaultDayLabel, isValidIsoDate, MAX_DAYS, MEALS, normalizePlan, PLAN_VERSION, TIERS } from '../core';
+import {
+  CATEGORIES,
+  createEmptyPlan,
+  defaultDayLabel,
+  ensureAtLeastOneDay,
+  isValidIsoDate,
+  MAX_DAYS,
+  MEALS,
+  normalizePlan,
+  PLAN_VERSION,
+  TIERS,
+} from '../core';
 import type { Plan } from '../core';
 import { readLocal, removeLocal, writeLocal } from './storage';
 
@@ -137,6 +148,17 @@ function loadValidPlan(key: string): Plan | null {
 /** 保存済み plan を復元する。使えない/壊れている/版違いは null（呼び出し側が初期 plan にフォールバック）。 */
 export function loadPlan(): Plan | null {
   return loadValidPlan(STORAGE_KEY);
+}
+
+/**
+ * 起動時の初期 plan を決める（純粋・テスト可能。loadPlan の結果 + 補充日 id を渡す）。
+ * - 保存があり日が1つ以上 → それを復元。
+ * - 保存が無い/空 → まっさらな1日を持つ plan。空でも保存の targetTier・archive は捨てず引き継ぐ
+ *   （空保存→リロードで履歴/目標SVが消える事故を防ぐ）。補充日 label は archive 横断で一意採番する。
+ */
+export function resolveInitialPlan(saved: Plan | null, freshId: string): Plan {
+  const base = saved ?? createEmptyPlan('basic');
+  return base.days.length > 0 ? base : ensureAtLeastOneDay(base, freshId);
 }
 
 export function savePlan(plan: Plan): void {

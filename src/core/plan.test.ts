@@ -12,12 +12,14 @@ import {
   createEntry,
   createIngredient,
   deleteArchivedDay,
+  ensureAtLeastOneDay,
   groupEntriesByMeal,
   hasDayWithDate,
   MAX_ARCHIVE,
   MAX_DAYS,
   MEAL_ORDER,
   nextDayLabel,
+  nextDayLabelForPlan,
   normalizeAmount,
   normalizePlan,
   normalizeSv,
@@ -27,7 +29,6 @@ import {
   removeIngredient,
   restoreDay,
   setDayDate,
-  setDayLabel,
   setTargetTier,
   SV_MAX,
   SV_STEP,
@@ -147,23 +148,6 @@ describe('removeDay / setDayDate', () => {
     const after = setDayDate(plan, 'day-0', '');
     expect(after.days.find((d) => d.id === 'day-0')?.date).toBeUndefined();
     expect(after.days.map((d) => d.id)).toEqual(['day-1', 'day-0']); // 日付なしは末尾
-  });
-});
-
-describe('setDayLabel', () => {
-  it('ラベルを設定・変更する', () => {
-    const plan = addDay(createEmptyPlan('basic'), createDay('u1', { label: '1日目' }));
-    expect(setDayLabel(plan, 'u1', '買い出し日').days[0].label).toBe('買い出し日');
-  });
-
-  it('日付なしの日は空 label に据え置く（識別子を失わせない）', () => {
-    const plan = addDay(createEmptyPlan('basic'), createDay('u1', { label: '1日目' }));
-    expect(setDayLabel(plan, 'u1', '').days[0].label).toBe('1日目'); // 据え置き
-  });
-
-  it('日付ありの日は空 label を許す（日付で識別できる）', () => {
-    const plan = addDay(createEmptyPlan('basic'), createDay('d1', { label: '1日目', date: '2026-07-01' }));
-    expect(setDayLabel(plan, 'd1', '').days[0].label).toBe('');
   });
 });
 
@@ -287,6 +271,41 @@ describe('nextDayLabel', () => {
   });
 });
 
+describe('nextDayLabelForPlan（アクティブ＋アーカイブ横断で採番）', () => {
+  it('アーカイブ済みの未日付日と label が衝突しない（archive も走査する）', () => {
+    const active = addDay(createEmptyPlan('basic'), createDay('a1', { label: '1日目' }));
+    const plan: Plan = { ...active, archive: [createDay('r1', { label: '2日目' })] };
+    // archive の "2日目" を見ずに採番すると "2日目" が再発行され衝突する。横断採番なら "3日目"。
+    expect(nextDayLabelForPlan(plan)).toBe('3日目');
+  });
+
+  it('archive が無くてもアクティブのみで採番する', () => {
+    const plan = addDay(createEmptyPlan('basic'), createDay('a1', { label: '1日目' }));
+    expect(nextDayLabelForPlan(plan)).toBe('2日目');
+  });
+});
+
+describe('ensureAtLeastOneDay（空 plan にまっさらな1日を補充）', () => {
+  it('日が0なら archive 横断で一意な label の1日を補充し、targetTier/archive を保つ', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('high'),
+      days: [],
+      archive: [createDay('r1', { label: '1日目' })],
+    };
+    const after = ensureAtLeastOneDay(plan, 'fresh1');
+    expect(after.days.map((d) => d.id)).toEqual(['fresh1']);
+    expect(after.days[0].label).toBe('2日目'); // archive の "1日目" と衝突しない
+    expect(after.days[0].entries).toEqual([]);
+    expect(after.targetTier).toBe('high');
+    expect(after.archive?.map((d) => d.id)).toEqual(['r1']);
+  });
+
+  it('日が1つ以上あればそのまま（補充しない・同一参照）', () => {
+    const plan = addDay(createEmptyPlan('basic'), createDay('d1', { label: '1日目' }));
+    expect(ensureAtLeastOneDay(plan, 'fresh1')).toBe(plan);
+  });
+});
+
 describe('normalizeSv', () => {
   it('0.5 刻みへ丸める', () => {
     expect(normalizeSv(1.3)).toBe(1.5);
@@ -323,16 +342,33 @@ describe('normalizeAmount', () => {
 });
 
 describe('createEntry / groupEntriesByMeal（食事の区切り）', () => {
-  it('createEntry は meal を渡した時だけ meal を持つ', () => {
-    expect(createEntry('e1', 'shushoku', 1, 'ごはん')).not.toHaveProperty('meal');
-    expect(createEntry('e2', 'shushoku', 1, 'ごはん', 'dinner').meal).toBe('dinner');
+  it('createEntry は任意フィールド（meal/recipeUrl）を渡した時だけ持つ', () => {
+    const e = createEntry('e1', { category: 'shushoku', sv: 1, dishName: 'ごはん', ingredients: [] });
+    expect(e).not.toHaveProperty('meal');
+    expect(e).not.toHaveProperty('recipeUrl');
+    expect(e).not.toHaveProperty('ingredients'); // 空配列はキーを作らない
+    expect(createEntry('e2', { category: 'shushoku', sv: 1, dishName: 'ごはん', meal: 'dinner' }).meal).toBe(
+      'dinner',
+    );
+    expect(
+      createEntry('e3', { category: 'shusai', sv: 2, dishName: 'カレー', recipeUrl: 'https://ex.com/r' })
+        .recipeUrl,
+    ).toBe('https://ex.com/r');
+    expect(
+      createEntry('e4', {
+        category: 'shusai',
+        sv: 3,
+        dishName: '生姜焼き',
+        ingredients: [{ name: '豚肉', amount: 200, unit: 'g' }],
+      }).ingredients,
+    ).toEqual([{ name: '豚肉', amount: 200, unit: 'g' }]);
   });
 
   it('朝・昼・夜・その他(undefined) の順で、全エントリをちょうど1グループに割り当てる', () => {
     const entries = [
-      createEntry('a', 'shushoku', 1, '朝ごはん', 'breakfast'),
-      createEntry('b', 'shusai', 2, '焼き魚', 'dinner'),
-      createEntry('c', 'fruit', 1, 'みかん'), // meal 未指定
+      createEntry('a', { category: 'shushoku', sv: 1, dishName: '朝ごはん', meal: 'breakfast' }),
+      createEntry('b', { category: 'shusai', sv: 2, dishName: '焼き魚', meal: 'dinner' }),
+      createEntry('c', { category: 'fruit', sv: 1, dishName: 'みかん' }), // meal 未指定
     ];
     const groups = groupEntriesByMeal(entries);
     expect(groups.map((g) => g.meal)).toEqual(MEAL_ORDER);
@@ -346,7 +382,7 @@ describe('createEntry / groupEntriesByMeal（食事の区切り）', () => {
 
 describe('updateEntry', () => {
   it('sv/dishName を差し替え、id と ingredients は保持する', () => {
-    let plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    let plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', { category: 'shusai', sv: 3, dishName: '生姜焼き' }));
     plan = addIngredient(plan, 'day-0', 'e1', createIngredient('豚肉', 200, 'g'));
     const after = updateEntry(plan, 'day-0', 'e1', { sv: 2.5, dishName: '豚のしょうが焼き' });
     expect(after.days[0].entries[0]).toEqual({
@@ -359,7 +395,7 @@ describe('updateEntry', () => {
   });
 
   it('recipeUrl を差し替える（#14）', () => {
-    const plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    const plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', { category: 'shusai', sv: 3, dishName: '生姜焼き' }));
     const after = updateEntry(plan, 'day-0', 'e1', { recipeUrl: 'https://ex.com/r' });
     expect(after.days[0].entries[0].recipeUrl).toBe('https://ex.com/r');
   });
@@ -369,7 +405,7 @@ describe('addEntry / removeEntry', () => {
   const base = planWithDays(1);
 
   it('エントリを対象の日に追加する', () => {
-    const after = addEntry(base, 'day-0', createEntry('e1', 'shushoku', 1.5, 'ごはん中盛り'));
+    const after = addEntry(base, 'day-0', createEntry('e1', { category: 'shushoku', sv: 1.5, dishName: 'ごはん中盛り' }));
     expect(after.days[0].entries).toHaveLength(1);
     expect(after.days[0].entries[0]).toEqual({
       id: 'e1',
@@ -380,13 +416,13 @@ describe('addEntry / removeEntry', () => {
   });
 
   it('エントリを除去する', () => {
-    const withEntry = addEntry(base, 'day-0', createEntry('e1', 'fruit', 1, 'みかん'));
+    const withEntry = addEntry(base, 'day-0', createEntry('e1', { category: 'fruit', sv: 1, dishName: 'みかん' }));
     const after = removeEntry(withEntry, 'day-0', 'e1');
     expect(after.days[0].entries).toHaveLength(0);
   });
 
   it('エントリに食材を追加/除去する（位置指定）', () => {
-    let plan = addEntry(base, 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    let plan = addEntry(base, 'day-0', createEntry('e1', { category: 'shusai', sv: 3, dishName: '生姜焼き' }));
     plan = addIngredient(plan, 'day-0', 'e1', createIngredient('豚肉', 200, 'g'));
     plan = addIngredient(plan, 'day-0', 'e1', createIngredient('生姜', 1, 'かけ'));
     expect(plan.days[0].entries[0].ingredients).toEqual([
@@ -398,7 +434,7 @@ describe('addEntry / removeEntry', () => {
   });
 
   it('元 plan / 元 day を破壊しない（不変更新）', () => {
-    const after = addEntry(base, 'day-0', createEntry('e1', 'milk', 1, '牛乳'));
+    const after = addEntry(base, 'day-0', createEntry('e1', { category: 'milk', sv: 1, dishName: '牛乳' }));
     expect(base.days[0].entries).toHaveLength(0);
     expect(after).not.toBe(base);
     expect(after.days[0]).not.toBe(base.days[0]);

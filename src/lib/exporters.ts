@@ -1,6 +1,6 @@
-import { groupEntriesByMeal } from '../core';
+import { defaultDayLabel, groupEntriesByMeal } from '../core';
 import type { Day, Entry, IcsEvent, Plan, ShoppingItem } from '../core';
-import { CATEGORY_LABELS, formatDayDate, mealLabel, UNTITLED_DAY_LABEL } from './labels';
+import { CATEGORY_LABELS, formatDayDate, mealLabel } from './labels';
 
 // plan/買い物リストから「表の行」「カレンダー予定」を組み立てる（#11）。日本語ラベルを使うので core ではなく lib。
 // 形式化（CSV/TSV/.ics 文字列化）は core/export.ts の純粋関数が担当。
@@ -10,12 +10,12 @@ export function shoppingRows(items: ShoppingItem[]): string[][] {
   return [['品目', '数量', '単位'], ...items.map((item) => [item.name, String(item.amount), item.unit])];
 }
 
-/** 献立の表（ヘッダ＋行）。1エントリ1行、食事（朝昼夜/その他）の順で並べる。日付なしの日は識別に label を出す。 */
+/** 献立の表（ヘッダ＋行）。1エントリ1行、食事（朝昼夜/その他）の順で並べる。日付なしの日は位置の通し番号を出す。 */
 export function planRows(plan: Plan): string[][] {
   const rows: string[][] = [['日付', '食事', '区分', '料理', 'SV(つ)', '参考URL']];
-  for (const day of plan.days) {
-    // 日付ありは ISO 日付、日付なしはベースの label を「日付」列の識別子にする（空 label は防御的に既定文言）。
-    const dayKey = day.date ?? (day.label || UNTITLED_DAY_LABEL);
+  for (const [index, day] of plan.days.entries()) {
+    // 日付ありは ISO 日付、日付なしは位置の通し番号("N日目")を「日付」列の識別子にする（ライブ画面と一致）。
+    const dayKey = day.date ?? defaultDayLabel(index + 1);
     for (const group of groupEntriesByMeal(day.entries)) {
       for (const entry of group.entries) {
         rows.push([

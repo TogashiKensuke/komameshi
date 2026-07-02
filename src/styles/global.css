@@ -1,43 +1,60 @@
-/* 全ページ共通のベーススタイルとデザイントークン。
-   区分別/過不足(under/ok/over)の色設計は P1(#3) で確定して追加する。 */
+/* 全ページ共通のベーススタイルとデザイントークン（色・フォントの正本）。
+   区分別カラーと過不足(under/ok/over)の状態色はこの :root で一元管理する。 */
 :root {
-  --color-page: #f4f6f2; /* ページ地色（やわらかいオフホワイト。目に優しく） */
+  --color-page: #f4f3ee; /* ページ地色（温かいペーパー） */
   --color-bg: #ffffff; /* カード・入力の地色 */
-  --color-surface: #eef2ec; /* チップ・淡い塗り */
-  --color-text: #1f2620;
-  --color-muted: #616d64;
-  --color-border: #e3e8df;
+  --color-surface: #f6f4ee; /* チップ・淡い塗り */
+  --color-text: #2a251f; /* 温かい黒 */
+  --color-muted: #8c8578;
+  --color-muted-strong: #625b52; /* 淡い地色（行ティント）の上でも AA 4.5:1 を満たす補助文字色 */
+  --color-border: #ebe8e0;
   /* ブランド色（正準）。astro.config manifest.theme_color / BaseLayout theme-color meta /
      public/favicon.svg（アイコン生成元）は CSS 変数を参照できないので、変更時は手動で同期する。 */
-  --color-brand: #4a7c59;
+  --color-brand: #3f7a52;
   --color-brand-ink: #ffffff;
-  --color-brand-soft: #e7f3ec; /* ブランドの淡いティント */
+  --color-brand-soft: #eaf2ec; /* ブランドの淡いティント */
 
   /* 過不足の状態色（#3 P1・殿確定: 非対称・穏やか。over でも医療的断定を避け純赤は使わない）。
-     色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。 */
-  --status-under: #3b82a6; /* 不足=落ち着いた寒色 */
-  --status-ok: #3f9d5a; /* 適量=緑 */
-  --status-over: #d98a3d; /* 過剰=琥珀のソフト警告 */
-  --status-under-bg: #e8f1f5;
-  --status-ok-bg: #e7f3ec;
-  --status-over-bg: #faf0e2;
+     色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。
+     濃い版は状態バッジの地色（白文字で AA 4.5:1）や白地上の文字色に、-bg の淡い版は
+     過不足ゲージの行ティントに使う。 */
+  --status-under: #2a7387; /* 不足=落ち着いた寒色 */
+  --status-ok: #2d7841; /* 適量=緑 */
+  --status-over: #9a5b12; /* 過剰=琥珀のソフト警告（純赤は避ける） */
+  --status-ink: #ffffff; /* 状態バッジ（濃い状態色地）の上に載せる文字色 */
+  /* 行ティントは「非対称」に設計する: ok は最も淡く無彩色寄りで静かな地とし、under/over は
+     明度・彩度を一段落として静かな地から浮かせる（不足・過剰の行だけを前注意的に拾えるように）。
+     この淡い地の上でも .balance-range 等の補助文字が AA を満たすよう --color-muted-strong を使う。 */
+  --status-under-bg: #d3e6ee; /* 不足=やや濃い寒色 */
+  --status-ok-bg: #edf4ee; /* 適量=最も淡い静かな地 */
+  --status-over-bg: #f5e2bd; /* 過剰=やや濃い暖色 */
 
-  /* 状態(過不足)とは無関係な「ポジティブ/選択」系の淡いアクセント地色。
-     過不足バーの --status-ok-bg とは別トークンにして、状態色を触っても連動しないようにする。 */
-  --accent-bg: #e7f3ec;
+  /* 5区分＝食材由来の色。この製品のアイデンティティ。CSS 変数名は core の
+     Category コード名に合わせ、`var(--cat-<category>)` で引けるようにする（BalanceBars / 区分ドット）。 */
+  --cat-shushoku: #e0a12c; /* 主食: 金（米・穀） */
+  --cat-fukusai: #6aa042; /* 副菜: 緑（野菜） */
+  --cat-shusai: #d06a4c; /* 主菜: テラコッタ（魚・肉） */
+  --cat-milk: #4f97cf; /* 牛乳・乳製品: 空色 */
+  --cat-fruit: #b65c8c; /* 果物: ベリー */
 
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow-card: 0 1px 2px rgba(22, 30, 24, 0.05), 0 2px 8px rgba(22, 30, 24, 0.05);
-  --shadow-pop: 0 8px 28px rgba(22, 30, 24, 0.14);
+  /* 状態(過不足)とは無関係な「ポジティブ/選択」系の淡いアクセント地色。 */
+  --accent-bg: #eaf2ec;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow-card: 0 1px 2px rgba(30, 26, 20, 0.04), 0 6px 20px rgba(30, 26, 20, 0.06);
+  --shadow-pop: 0 10px 30px rgba(30, 26, 20, 0.16);
   --space: 16px;
   --maxw: 720px; /* 読み物ページ幅 */
-  --maxw-app: 1080px; /* ツール幅（PC で余白を無駄にしない） */
-  /* 区分ラベル列の幅。過不足バー(.balance-row)の1列目に使う。 */
-  --col-label-w: 5.5em;
+  --maxw-app: min(100%, 1760px); /* ツール幅（広い画面で日カードを複数列に。スマホは全幅＝余白は container の padding に委ねる） */
+  /* 区分ラベル列の幅。過不足ゲージ(.balance-row)の1列目に使う（最長ラベル「牛乳・乳製品」が
+     折り返さず収まる幅）。 */
+  --col-label-w: 7em;
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'Hiragino Kaku Gothic ProN',
     'Noto Sans JP', Meiryo, sans-serif;
+  /* 表示用の丸ゴシック（見出し・ワードマーク・SVの数字）。未読込時は --font-sans にフォールバック。 */
+  --font-display: 'Zen Maru Gothic', var(--font-sans);
 }
 
 * {
@@ -74,6 +91,81 @@ h1,
 h2,
 h3 {
   line-height: 1.3;
+  font-family: var(--font-display);
+}
+
+/* --- サイト共通ヘッダ（全ページ。BaseLayout が描画。読み物(/) ↔ ツール(/app) の行き来） --- */
+.site-header {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.site-header-inner {
+  max-width: var(--maxw-app);
+  margin: 0 auto;
+  padding: 0.55em var(--space);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.site-wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+  color: var(--color-brand);
+  text-decoration: none;
+}
+.site-nav {
+  display: flex;
+  gap: 0.3em;
+}
+.site-nav-link {
+  padding: 0.35em 0.85em;
+  border-radius: 999px;
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+/* 選択ピルの hover/選択状態（サイトナビ .site-nav-link とツール内タブ .view-tab で共有する）。
+   base（padding/フォント/サイズ）は各所が文脈に合わせて別に持ち、ここは状態表現だけを一元化する。 */
+.pill-tab:hover {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.pill-tab.is-active {
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+  font-weight: 700;
+}
+
+/* 区分色チップ（区分色の淡いティント pill＋全彩度ドット＋ラベル）。区分色を扱う視覚 primitive を
+   1箇所に集約する（過不足ゲージ・献立エントリ・読み物トップで共有）。使う側は要素に
+   `--chip-color: var(--cat-<category>)` を指定する。.cat-chip-lg は landing 用の大きめ版。 */
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip-color) 15%, var(--color-bg));
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cat-chip-lg {
+  padding: 0.35em 0.9em;
+  font-size: 0.98rem;
+  --dot-size: 11px;
+}
+.cat-dot {
+  flex: none;
+  width: var(--dot-size, 9px);
+  height: var(--dot-size, 9px);
+  border-radius: 3px;
+  background: var(--chip-color);
 }
 
 /* 法的ページ（プライバシーポリシー等） */

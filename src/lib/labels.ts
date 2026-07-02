@@ -57,10 +57,14 @@ export function formatDayDate(iso: string): string {
   return `${mo}/${d}（${WEEKDAYS_JA[weekdayOf(iso)]}）`;
 }
 
-/** date も label も無い日の既定表示。通常は setDayLabel のガードで到達しないが、表示・出力の防御に使う。 */
-export const UNTITLED_DAY_LABEL = '（無題の日）';
+/** date も label も無い日の既定表示（防御的フォールバック。この module 内でのみ使う）。 */
+const UNTITLED_DAY_LABEL = '（無題の日）';
 
-/** 日の見出し表示。日付があれば「7/1（火）」を優先、無ければベースの label（空なら既定文言）。 */
+/**
+ * アーカイブ（凍結スナップショット）の日表示。日付があれば「7/1（火）」、無ければ保存 label。
+ * ライブ画面（献立/買い物/書き出し）は配列位置(index+1)で日番号を出すので、そこでは使わない
+ * （DayEditor / ShoppingList / exporters を参照）。現在の唯一の呼び出し元は ArchiveView。
+ */
 export function dayDisplayLabel(day: Pick<Day, 'date' | 'label'>): string {
   if (day.date) return formatDayDate(day.date);
   return day.label || UNTITLED_DAY_LABEL;
@@ -68,7 +72,7 @@ export function dayDisplayLabel(day: Pick<Day, 'date' | 'label'>): string {
 
 // 食材メモ（買い物リストのもと）の UI 文言。目的（買い物用の食材メモ）が伝わるようにする（#10）。
 // ここに寄せるのは「意味を説明する見出し・補足文」だけ。フォームの placeholder/aria（"食材"/"単位"等）は
-// IngredientEditor 内にインライン保持する（DayEditor の "この日を削除" 等と同じ、単一箇所の一回きり文言の方針）。
+// IngredientListEditor 内にインライン保持する（DayEditor の "この日を削除" 等と同じ、単一箇所の一回きり文言の方針）。
 /** 折りたたみを開くトグルの文言。 */
 export const INGREDIENT_ADD_LABEL = '＋ 買う食材を追加';
 /** 開いた食材パネルの見出し（任意であることも伝える）。 */

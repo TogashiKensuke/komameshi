@@ -59,17 +59,42 @@ describe('planReducer', () => {
   });
 
   it('archiveDay → deleteArchivedDay で退避・完全削除を橋渡しする（#13）', () => {
-    const archived = planReducer(planWith1Day(), { type: 'archiveDay', dayId: 'd1' });
-    expect(archived.days).toHaveLength(0);
+    // 最後の1日をアーカイブ → 空にせずまっさらな1日(refill1)を補充。d1 はアーカイブへ。
+    const archived = planReducer(planWith1Day(), {
+      type: 'archiveDay',
+      dayId: 'd1',
+      refillId: 'refill1',
+    });
+    expect(archived.days.map((d) => d.id)).toEqual(['refill1']);
+    expect(archived.days[0].label).toBe('2日目'); // archive の "1日目" と衝突しない一意採番
+    expect(archived.days[0].entries).toEqual([]);
     expect(archived.archive?.map((d) => d.id)).toEqual(['d1']);
     const purged = planReducer(archived, { type: 'deleteArchivedDay', dayId: 'd1' });
     expect(purged.archive).toEqual([]);
   });
 
+  it('複数日のうち1日をアーカイブしても補充しない（空にならないため）', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [
+        createDay('d1', { label: '1日目', date: '2026-07-01' }),
+        createDay('d2', { label: '2日目', date: '2026-07-02' }),
+      ],
+    };
+    const after = planReducer(plan, { type: 'archiveDay', dayId: 'd1', refillId: 'refill1' });
+    expect(after.days.map((d) => d.id)).toEqual(['d2']); // d2 が残り補充なし
+    expect(after.archive?.map((d) => d.id)).toEqual(['d1']);
+  });
+
   it('restoreDay でアーカイブの日をアクティブへ戻す（#13）', () => {
-    const archived = planReducer(planWith1Day(), { type: 'archiveDay', dayId: 'd1' });
+    const archived = planReducer(planWith1Day(), {
+      type: 'archiveDay',
+      dayId: 'd1',
+      refillId: 'refill1',
+    });
     const restored = planReducer(archived, { type: 'restoreDay', dayId: 'd1' });
-    expect(restored.days.map((d) => d.id)).toEqual(['d1']);
+    // d1(日付あり) が先頭へ戻り、補充した refill1(日付なし) と共存する。
+    expect(restored.days.map((d) => d.id)).toEqual(['d1', 'refill1']);
     expect(restored.archive).toEqual([]);
   });
 
@@ -80,11 +105,6 @@ describe('planReducer', () => {
       date: '2026-07-08',
     });
     expect(after.days[0].date).toBe('2026-07-08');
-  });
-
-  it('setDayLabel でラベルを更新する', () => {
-    const after = planReducer(planWith1Day(), { type: 'setDayLabel', dayId: 'd1', label: '特別な日' });
-    expect(after.days[0].label).toBe('特別な日');
   });
 
   it('addEntry → removeEntry の往復でエントリが増減する', () => {
@@ -99,6 +119,32 @@ describe('planReducer', () => {
     expect(added.days[0].entries).toHaveLength(1);
     const removed = planReducer(added, { type: 'removeEntry', dayId: 'd1', entryId: 'e1' });
     expect(removed.days[0].entries).toHaveLength(0);
+  });
+
+  it('addEntry で recipeUrl を渡すと entry に透過する', () => {
+    const added = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shusai',
+      sv: 2,
+      dishName: 'カレー',
+      recipeUrl: 'https://ex.com/r',
+    });
+    expect(added.days[0].entries[0].recipeUrl).toBe('https://ex.com/r');
+  });
+
+  it('addEntry で ingredients を渡すと entry に透過する', () => {
+    const added = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shusai',
+      sv: 2,
+      dishName: 'カレー',
+      ingredients: [{ name: 'じゃがいも', amount: 2, unit: '個' }],
+    });
+    expect(added.days[0].entries[0].ingredients).toEqual([{ name: 'じゃがいも', amount: 2, unit: '個' }]);
   });
 
   it('addEntry は meal を通し、updateEntry で meal を変更できる', () => {

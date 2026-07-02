@@ -7,16 +7,16 @@ import {
   createEntry,
   createIngredient,
   deleteArchivedDay,
+  ensureAtLeastOneDay,
   normalizePlan,
   removeEntry,
   removeIngredient,
   restoreDay,
   setDayDate,
-  setDayLabel,
   setTargetTier,
   updateEntry,
 } from '../core';
-import type { Category, EntryPatch, Meal, Plan, TargetTier } from '../core';
+import type { Category, EntryPatch, Ingredient, Meal, Plan, TargetTier } from '../core';
 
 // plan 状態の React reducer。core/plan.ts の純粋関数へ委譲するだけの薄いアダプタ。
 // id は副作用（採番）なので dispatch 側で作って action に載せる（reducer 自体は副作用なし）。
@@ -25,9 +25,9 @@ export type PlanAction =
   | { type: 'setTier'; tier: TargetTier }
   | { type: 'addDay'; id: string; label: string; date?: string }
   | { type: 'setDayDate'; dayId: string; date: string }
-  | { type: 'setDayLabel'; dayId: string; label: string }
   // アーカイブ（#13）: アクティブな日は「アーカイブ」で退避し、完全削除はアーカイブ画面（deleteArchivedDay）から。
-  | { type: 'archiveDay'; dayId: string }
+  // refillId: 最後の1日をアーカイブして空になったとき補充する新しい日の id（採番は副作用なので dispatch 側で作る）。
+  | { type: 'archiveDay'; dayId: string; refillId: string }
   | { type: 'restoreDay'; dayId: string }
   | { type: 'deleteArchivedDay'; dayId: string }
   | {
@@ -38,6 +38,8 @@ export type PlanAction =
       sv: number;
       dishName: string;
       meal?: Meal;
+      recipeUrl?: string;
+      ingredients?: Ingredient[];
     }
   | { type: 'updateEntry'; dayId: string; entryId: string; patch: EntryPatch }
   | { type: 'removeEntry'; dayId: string; entryId: string }
@@ -58,10 +60,12 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
       return addDay(plan, createDay(action.id, { label: action.label, date: action.date }));
     case 'setDayDate':
       return setDayDate(plan, action.dayId, action.date);
-    case 'setDayLabel':
-      return setDayLabel(plan, action.dayId, action.label);
-    case 'archiveDay':
-      return archiveDay(plan, action.dayId);
+    case 'archiveDay': {
+      const after = archiveDay(plan, action.dayId);
+      // 退避が実際に起きて空になった時だけ補充（no-op/元から空には幻の日を足さない）。
+      // ≥1日の担保と label 一意採番は core の ensureAtLeastOneDay に集約（起動時 resolveInitialPlan と同一）。
+      return after === plan ? after : ensureAtLeastOneDay(after, action.refillId);
+    }
     case 'restoreDay':
       return restoreDay(plan, action.dayId);
     case 'deleteArchivedDay':
@@ -70,7 +74,14 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
       return addEntry(
         plan,
         action.dayId,
-        createEntry(action.id, action.category, action.sv, action.dishName, action.meal),
+        createEntry(action.id, {
+          category: action.category,
+          sv: action.sv,
+          dishName: action.dishName,
+          meal: action.meal,
+          recipeUrl: action.recipeUrl,
+          ingredients: action.ingredients,
+        }),
       );
     case 'updateEntry':
       return updateEntry(plan, action.dayId, action.entryId, action.patch);

@@ -1,25 +1,28 @@
 import { useState } from 'react';
-import { groupEntriesByMeal, ISO_DATE_MAX, ISO_DATE_MIN } from '../core';
+import { defaultDayLabel, groupEntriesByMeal, ISO_DATE_MAX, ISO_DATE_MIN } from '../core';
 import type { Day, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
 import { MealSection } from './MealSection';
-import { dayDisplayLabel } from '../lib/labels';
+import { formatDayDate } from '../lib/labels';
+import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
 
-// 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ名前）・名前入力・日付入力（任意で選ぶ）・
-// 過不足バー・食事ごとのセクション。ベースは名前で識別し、日付は各日で後から選べる。
+// 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ通し番号）・日付入力（任意で選ぶ）・
+// 過不足ゲージ・食事ごとのセクション。日の識別は「通し番号 or 日付」だけを見せ、名前ラベルは
+// UI に出さない（番号で十分）。data 上の label はアーカイブ表示用の自動値として保持する
+// （ライブ画面＝献立/買い物/書き出しは位置の通し番号 index+1 を使う）。
 export function DayEditor({
   day,
+  index,
   tier,
   dispatch,
-  canArchive,
   takenDates,
 }: {
   day: Day;
+  /** plan.days 内の位置（0 始まり）。見出しの通し番号（index+1）に使う。 */
+  index: number;
   tier: TargetTier;
   dispatch: (action: PlanAction) => void;
-  /** アーカイブできるか（最後の1日は退避させない＝常に1日以上を残す）。 */
-  canArchive: boolean;
   /** 他の日が使っている日付。重複入力を無反応にせずメッセージで返すために受け取る。 */
   takenDates: string[];
 }) {
@@ -40,7 +43,13 @@ export function DayEditor({
     <section className="day">
       <header className="day-header">
         <div className="day-heading">
-          <span className="day-heading-text">{dayDisplayLabel(day)}</span>
+          <span
+            className="day-heading-text"
+            // 見た目は数字のみ。SR には文脈が要るので未日付時は「N日目」を読ませる（"N日目" の生成元は core に一本化）。
+            aria-label={day.date ? undefined : defaultDayLabel(index + 1)}
+          >
+            {day.date ? formatDayDate(day.date) : index + 1}
+          </span>
           <input
             type="date"
             className="day-date-input"
@@ -50,26 +59,19 @@ export function DayEditor({
             aria-label="日付"
             onChange={(e) => changeDate(e.target.value)}
           />
-          <input
-            type="text"
-            className="day-label-input"
-            value={day.label}
-            placeholder="名前（例: 1日目）"
-            aria-label="日の名前"
-            onChange={(e) => dispatch({ type: 'setDayLabel', dayId: day.id, label: e.target.value })}
-          />
           {duplicate && <span className="day-date-note">この日付は他の日にあります</span>}
         </div>
-        {canArchive && (
-          <button
-            type="button"
-            className="btn-quiet"
-            // 消さずにアーカイブへ退避（完全削除はアーカイブ画面から）。#13
-            onClick={() => dispatch({ type: 'archiveDay', dayId: day.id })}
-          >
-            アーカイブ
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn-quiet"
+          // 消さずにアーカイブへ退避（完全削除はアーカイブ画面から）。#13。最後の1日でも可＝空になる場合は
+          // reducer がまっさらな1日を補充する（refillId を渡す）。空の日は退避しても無意味＋履歴を汚すので不可。
+          disabled={day.entries.length === 0}
+          title={day.entries.length === 0 ? '料理を追加すると退避できます' : undefined}
+          onClick={() => dispatch({ type: 'archiveDay', dayId: day.id, refillId: newId() })}
+        >
+          アーカイブ
+        </button>
       </header>
 
       <BalanceBars day={day} tier={tier} />

@@ -26,7 +26,7 @@ export default defineConfig({
         lang: 'ja',
         // ブランド色。global.css の --color-brand / BaseLayout の theme-color meta /
         // public/favicon.svg と同期させること（Web プラットフォーム制約で一元参照できない）。
-        theme_color: '#4a7c59',
+        theme_color: '#3f7a52',
         background_color: '#ffffff',
         display: 'standalone',
         // インストール後はツール画面を開く。読み物(/)ではなくツールが主動線。

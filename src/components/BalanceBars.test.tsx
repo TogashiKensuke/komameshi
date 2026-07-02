@@ -46,20 +46,34 @@ describe('BalanceBars（P1 受け入れ基準: 判定がバー表示に反映さ
     expect(parseFloat(fill.style.width)).toBeLessThanOrEqual(100);
   });
 
-  it('目標ティックはトラック内（0〜100%）に収まる', () => {
+  it('目標帯はトラック内（left が 0〜100%）に収まる', () => {
     const { container } = render(<BalanceBars day={dayWithShushoku(6)} tier="basic" />);
-    for (const tick of container.querySelectorAll<HTMLElement>('.balance-tick')) {
-      const left = parseFloat(tick.style.left);
+    for (const band of container.querySelectorAll<HTMLElement>('.balance-target')) {
+      const left = parseFloat(band.style.left);
       expect(left).toBeGreaterThanOrEqual(0);
       expect(left).toBeLessThan(100);
     }
   });
 
-  it('単一値区分（basic 牛乳=2-2）は目標ティックを1本だけ描く', () => {
+  it('単一値区分（basic 牛乳=2-2）は目標帯が幅ゼロの点になる', () => {
     const { container } = render(<BalanceBars day={dayWithShushoku(0)} tier="basic" />);
     // CATEGORIES 順: shushoku, fukusai, shusai, milk(index 3), fruit
-    const milkRow = container.querySelectorAll('.balance-row')[3];
-    expect(milkRow.querySelectorAll('.balance-tick')).toHaveLength(1);
-    expect(milkRow.querySelector('.balance-tick-goal')).not.toBeNull();
+    const band = container.querySelectorAll('.balance-row')[3].querySelector<HTMLElement>('.balance-target')!;
+    // min===max → left === 100 - right（幅ゼロ）。
+    expect(parseFloat(band.style.left)).toBe(100 - parseFloat(band.style.right));
+  });
+
+  it('トラックは role=img で状態を読み上げ（区分名は含めない）・可視の値は aria-hidden（SR 二重読み上げ回避）', () => {
+    const { container } = render(<BalanceBars day={dayWithShushoku(6)} tier="basic" />);
+    const track = container.querySelectorAll('.balance-track')[0];
+    expect(track.getAttribute('role')).toBe('img');
+    const label = track.getAttribute('aria-label') ?? '';
+    // 区分名は隣の .balance-label が読むので aria-label には含めない（重複回避）。
+    expect(label).not.toContain(CATEGORY_LABELS.shushoku);
+    // 状態語はトラックが読み上げ担当なので含む。
+    expect(label).toContain(STATUS_LABELS.ok);
+    // 可視の数値ブロックは同内容ゆえ SR からは隠す。
+    const value = container.querySelectorAll('.balance-value')[0];
+    expect(value.getAttribute('aria-hidden')).toBe('true');
   });
 });

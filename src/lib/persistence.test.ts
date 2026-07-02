@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDay, createEmptyPlan, PLAN_VERSION } from '../core';
 import type { Plan } from '../core';
-import { loadPlan, savePlan } from './persistence';
+import { loadPlan, resolveInitialPlan, savePlan } from './persistence';
 
 const KEY = 'komameshi:plan';
 
@@ -185,5 +185,33 @@ describe('persistence（localStorage 保存/復元）', () => {
       }),
     );
     expect(loadPlan()).toBeNull();
+  });
+});
+
+describe('resolveInitialPlan（起動時の初期 plan 決定・純粋）', () => {
+  it('保存が無ければ まっさらな1日("1日目")の plan を返す', () => {
+    const plan = resolveInitialPlan(null, 'fresh1');
+    expect(plan.days.map((d) => d.id)).toEqual(['fresh1']);
+    expect(plan.days[0].label).toBe('1日目');
+    expect(plan.targetTier).toBe('basic');
+    expect(plan.archive).toBeUndefined();
+  });
+
+  it('保存に日が1つ以上あればそのまま復元する（同一参照）', () => {
+    const saved = samplePlan();
+    expect(resolveInitialPlan(saved, 'fresh1')).toBe(saved);
+  });
+
+  it('日が空でも targetTier・archive は捨てず、archive 横断で一意 label の1日を補充する', () => {
+    const saved: Plan = {
+      ...createEmptyPlan('high'),
+      days: [],
+      archive: [createDay('r1', { label: '1日目' })],
+    };
+    const plan = resolveInitialPlan(saved, 'fresh1');
+    expect(plan.days.map((d) => d.id)).toEqual(['fresh1']);
+    expect(plan.days[0].label).toBe('2日目'); // archive の "1日目" と衝突しない
+    expect(plan.targetTier).toBe('high'); // 目標SV を握り潰さない
+    expect(plan.archive?.map((d) => d.id)).toEqual(['r1']); // 履歴を守る
   });
 });

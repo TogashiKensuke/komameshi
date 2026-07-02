@@ -84,4 +84,19 @@ describe('ShoppingList（P2 受け入れ基準: 合算とMarkdown反映）', () 
     // effectiveScale=1 のまま 米1.5合。
     expect(items.some((t) => t?.includes('米') && t.includes('1.5合'))).toBe(true);
   });
+
+  it('未日付の日はピッカーで位置の通し番号("N日目")を出す（保存 label ではなく献立と一致）', () => {
+    const plan: Plan = {
+      version: 3,
+      targetTier: 'basic',
+      days: [
+        { id: 'd1', label: '1日目', date: '2026-07-01', entries: [] },
+        { id: 'u1', label: '任意ラベル', entries: [] }, // 日付なし → 配列2番目=位置2
+      ],
+    };
+    const { container } = render(<ShoppingList plan={plan} />);
+    const picks = [...container.querySelectorAll('.day-pick')].map((el) => el.textContent ?? '');
+    expect(picks[1]).toContain('2日目'); // 位置2 の通し番号（DayEditor/exporters と一致）
+    expect(picks[1]).not.toContain('任意ラベル'); // 保存 label は出さない
+  });
 });
