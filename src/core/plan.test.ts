@@ -307,6 +307,12 @@ describe('updateEntry', () => {
       ingredients: [{ name: '豚肉', amount: 200, unit: 'g' }],
     });
   });
+
+  it('recipeUrl を差し替える（#14）', () => {
+    const plan = addEntry(planWithDays(1), 'day-0', createEntry('e1', 'shusai', 3, '生姜焼き'));
+    const after = updateEntry(plan, 'day-0', 'e1', { recipeUrl: 'https://ex.com/r' });
+    expect(after.days[0].entries[0].recipeUrl).toBe('https://ex.com/r');
+  });
 });
 
 describe('addEntry / removeEntry', () => {

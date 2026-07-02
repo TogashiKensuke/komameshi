@@ -114,6 +114,31 @@ describe('persistence（localStorage 保存/復元）', () => {
     expect(loadPlan()).toBeNull();
   });
 
+  it('recipeUrl 付きエントリを往復復元し、非文字列 recipeUrl は復元しない（#14）', () => {
+    const withUrl: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [
+        {
+          id: 'd1',
+          label: '1日目',
+          entries: [{ id: 'e1', category: 'shusai', sv: 2, dishName: '生姜焼き', recipeUrl: 'https://ex.com/r' }],
+        },
+      ],
+    };
+    savePlan(withUrl);
+    expect(loadPlan()).toEqual(withUrl);
+
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        version: PLAN_VERSION,
+        targetTier: 'basic',
+        days: [{ id: 'd', label: '1日目', entries: [{ id: 'e', category: 'shusai', sv: 2, dishName: 'x', recipeUrl: 123 }] }],
+      }),
+    );
+    expect(loadPlan()).toBeNull(); // recipeUrl が非文字列 → poison として弾く
+  });
+
   it('日付なしの日（label のみ・date 無し）も往復復元できる', () => {
     const plan: Plan = {
       ...createEmptyPlan('basic'),

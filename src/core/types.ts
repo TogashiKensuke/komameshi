@@ -35,6 +35,8 @@ export interface Entry {
   dishName: string;
   /** 任意。入れた人だけ買い物リストに反映される。 */
   ingredients?: Ingredient[];
+  /** 任意。レシピの参考URL（http/https のみ表示リンク化）。#14。 */
+  recipeUrl?: string;
 }
 
 export interface Day {

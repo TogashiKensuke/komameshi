@@ -348,6 +348,26 @@
   width: 5em;
   font-variant-numeric: tabular-nums;
 }
+/* --- レシピ参考URL（#14） --- */
+.entry-recipe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.6em;
+}
+.entry-recipe-input {
+  flex: 1 1 12em;
+  min-width: 8em;
+  font-size: 0.85rem;
+  padding: 0.3em 0.45em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+.entry-recipe-link {
+  font-size: 0.82em;
+  white-space: nowrap;
+}
 
 /* --- 入力フォーム --- */
 .entry-form {

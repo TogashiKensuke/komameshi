@@ -123,6 +123,26 @@ describe('pullEnvelope', () => {
     expect(env?.plan.days[0]).toEqual({ id: 'a', label: '旅行前', entries: [] }); // 日付なし・label 保持
   });
 
+  it('recipeUrl 付きエントリを含む v3 plan をそのまま取り込む（#14 同期相乗り）', async () => {
+    const remote = {
+      version: 3,
+      targetTier: 'basic',
+      days: [
+        {
+          id: 'd1',
+          label: '1日目',
+          entries: [{ id: 'e1', category: 'shusai', sv: 2, dishName: '生姜焼き', recipeUrl: 'https://ex.com/r' }],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ plan: remote, updatedAt: 9 }) }),
+    );
+    const env = await pullEnvelope(CODE);
+    expect(env?.plan.days[0].entries[0].recipeUrl).toBe('https://ex.com/r');
+  });
+
   it('オフライン等の fetch 失敗は例外（catch で日本語表示に落ちる）', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(pullEnvelope(CODE)).rejects.toThrow();

@@ -197,9 +197,9 @@ export function removeEntry(plan: Plan, dayId: string, entryId: string): Plan {
 }
 
 /** updateEntry で差し替え可能なフィールド（id・ingredients は対象外）。reducer/UI と型を共用する。 */
-export type EntryPatch = Partial<Pick<Entry, 'category' | 'sv' | 'dishName' | 'meal'>>;
+export type EntryPatch = Partial<Pick<Entry, 'category' | 'sv' | 'dishName' | 'meal' | 'recipeUrl'>>;
 
-/** エントリの EntryPatch のフィールド（category/sv/dishName/meal）を差し替える。id と ingredients は保持する。 */
+/** エントリの EntryPatch のフィールド（category/sv/dishName/meal/recipeUrl）を差し替える。id と ingredients は保持する。 */
 export function updateEntry(plan: Plan, dayId: string, entryId: string, patch: EntryPatch): Plan {
   return mapEntry(plan, dayId, entryId, (entry) => ({ ...entry, ...patch }));
 }

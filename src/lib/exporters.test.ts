@@ -13,7 +13,7 @@ function samplePlan(): Plan {
         label: '1日目',
         date: '2026-07-01',
         entries: [
-          { id: 'e1', meal: 'breakfast', category: 'shushoku', sv: 1, dishName: 'ごはん' },
+          { id: 'e1', meal: 'breakfast', category: 'shushoku', sv: 1, dishName: 'ごはん', recipeUrl: 'https://ex.com/r' },
           { id: 'e2', category: 'fruit', sv: 1, dishName: 'みかん' }, // meal 未指定 → その他
         ],
       },
@@ -38,12 +38,12 @@ describe('shoppingRows', () => {
 });
 
 describe('planRows', () => {
-  it('ヘッダ＋エントリ行（食事順・日本語ラベル）。空の日は行なし、日付なしの日は日付列に label', () => {
+  it('ヘッダ＋エントリ行（食事順・日本語ラベル・参考URL）。空の日は行なし、日付なしの日は日付列に label', () => {
     expect(planRows(samplePlan())).toEqual([
-      ['日付', '食事', '区分', '料理', 'SV(つ)'],
-      ['2026-07-01', '朝食', '主食', 'ごはん', '1'],
-      ['2026-07-01', 'その他', '果物', 'みかん', '1'],
-      ['買い出し日', '夕食', '主菜', 'カレー', '2'], // 日付なしの日は label で識別
+      ['日付', '食事', '区分', '料理', 'SV(つ)', '参考URL'],
+      ['2026-07-01', '朝食', '主食', 'ごはん', '1', 'https://ex.com/r'],
+      ['2026-07-01', 'その他', '果物', 'みかん', '1', ''], // recipeUrl 無しは空
+      ['買い出し日', '夕食', '主菜', 'カレー', '2', ''], // 日付なしの日は label で識別
     ]);
   });
 });

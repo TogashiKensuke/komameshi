@@ -61,6 +61,9 @@ export function migrateToV3(parsed: unknown): unknown {
   return { ...(parsed as object), version: PLAN_VERSION, days };
 }
 
+// 既知フィールドだけを検査する allowlist 方式。未知キーは意図的に許容する（追加専用フィールドを
+// 版据え置きで前方互換にする前提＝旧クライアントが新フィールド付き plan を弾かない）。
+// 未知キーを reject する strict 化に変えるなら、必ず PLAN_VERSION を上げること。
 function isValidEntry(entry: unknown): boolean {
   if (typeof entry !== 'object' || entry === null) return false;
   const e = entry as {
@@ -70,6 +73,7 @@ function isValidEntry(entry: unknown): boolean {
     dishName?: unknown;
     meal?: unknown;
     ingredients?: unknown;
+    recipeUrl?: unknown;
   };
   return (
     typeof e.id === 'string' &&
@@ -82,7 +86,9 @@ function isValidEntry(entry: unknown): boolean {
     (e.meal === undefined || (MEALS as readonly string[]).includes(e.meal as string)) &&
     // ingredients は任意（未定義は可）。あるなら配列で各要素が妥当なこと（NaN合 等の poison を弾く）。
     (e.ingredients === undefined ||
-      (Array.isArray(e.ingredients) && e.ingredients.every(isValidIngredient)))
+      (Array.isArray(e.ingredients) && e.ingredients.every(isValidIngredient))) &&
+    // recipeUrl は任意（未定義は可）。あるなら文字列（表示側で http/https のみリンク化）。
+    (e.recipeUrl === undefined || typeof e.recipeUrl === 'string')
   );
 }
 

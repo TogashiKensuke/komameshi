@@ -12,13 +12,20 @@ export function shoppingRows(items: ShoppingItem[]): string[][] {
 
 /** 献立の表（ヘッダ＋行）。1エントリ1行、食事（朝昼夜/その他）の順で並べる。日付なしの日は識別に label を出す。 */
 export function planRows(plan: Plan): string[][] {
-  const rows: string[][] = [['日付', '食事', '区分', '料理', 'SV(つ)']];
+  const rows: string[][] = [['日付', '食事', '区分', '料理', 'SV(つ)', '参考URL']];
   for (const day of plan.days) {
     // 日付ありは ISO 日付、日付なしはベースの label を「日付」列の識別子にする（空 label は防御的に既定文言）。
     const dayKey = day.date ?? (day.label || UNTITLED_DAY_LABEL);
     for (const group of groupEntriesByMeal(day.entries)) {
       for (const entry of group.entries) {
-        rows.push([dayKey, mealLabel(group.meal), CATEGORY_LABELS[entry.category], entry.dishName, String(entry.sv)]);
+        rows.push([
+          dayKey,
+          mealLabel(group.meal),
+          CATEGORY_LABELS[entry.category],
+          entry.dishName,
+          String(entry.sv),
+          entry.recipeUrl ?? '',
+        ]);
       }
     }
   }
