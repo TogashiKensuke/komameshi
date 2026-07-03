@@ -1,0 +1,120 @@
+---
+// 読み物: 調理器具特集（#1・spec §10）。Amazonアソシエイト（調理器具）アフィリの主戦場になる記事。
+// 現段階は「実質性のある編集コンテンツ」までを用意する。実際の商品リンク（アフィリタグ）と開示表記は、
+// リンクが載って初めて開示義務が生じるため #12（CMP・運営者情報・近傍表記の主文確定・アソシエイト承認確認）の
+// 完了後に本記事へ同時投入する。リンクが1本も無い今の段階では開示表記（AMAZON_ASSOCIATE_NOTICE）を出さない
+// （虚偽・工事中判定の回避。devil FUNDAMENTAL 指摘 2026-07-03）。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import { PAGES } from '../lib/nav';
+import { articleJsonLd } from '../lib/seo';
+
+// 道具カテゴリの編集コンテンツ（作り置き副菜を「1つ」増やす観点で選ぶ）。商品名・リンクはここには持たせない
+// （実リンクは #12 後に、開示表記とセットで各項目へ差し込む）。「なぜ／選び方」の実質コンテンツで低価値判定を避ける（spec §10）。
+const TOOLS = [
+  {
+    name: '保存容器（作り置きの主役）',
+    why: '副菜は一度に数品まとめて作ると続きます。中身が見える・重ねられる・そのまま食卓に出せる容器があると、作り置きのハードルが下がります。',
+    pick: '電子レンジと食洗機に対応しているか、フタが密閉できるか、同じ形で重ねてしまえるかを基準に選ぶと使い回しが利きます。',
+  },
+  {
+    name: 'ピーラー・スライサー',
+    why: '副菜が不足しがちなのは「野菜の下ごしらえが面倒」だから。皮むきと薄切りが速くなるだけで、あと一品（副菜1つ）が現実的になります。',
+    pick: '刃の切れ味と持ちやすさ、洗いやすさで選びます。指ガードの付いたスライサーは薄切りの安全性が上がります。',
+  },
+  {
+    name: '電子レンジ調理器（蒸し・下ゆで用）',
+    why: 'ほうれん草のお浸しや温野菜など、副菜1つぶんは電子レンジで完結できます。火を使わないぶん、もう一品を足す心理的コストが下がります。',
+    pick: '容量と耐熱温度、水切りしやすい構造かを確認します。ひとり分〜二人分なら小ぶりなものが扱いやすいです。',
+  },
+  {
+    name: 'まな板・包丁',
+    why: '毎日使う道具ほど、使い勝手が献立の続けやすさを左右します。切りやすさは副菜づくりの回数に直結します。',
+    pick: 'まな板は乾きやすさと大きさ、包丁は手になじむ重さで選びます。無理に高価なものを揃える必要はありません。',
+  },
+];
+
+const description =
+  '不足しがちな副菜をあと1つ増やすための調理器具の選び方。保存容器・ピーラー・電子レンジ調理器など、作り置きが続く道具えらびのポイントを紹介します。';
+
+// 構造化データ（Article）。骨組み・運営者・日付は lib/seo に集約（#1）。
+const jsonLd = articleJsonLd(PAGES.kitchen.title, description);
+---
+
+<ArticleLayout
+  title={PAGES.kitchen.title}
+  description={description}
+  lead="5区分のうち、実際に不足しやすいのが副菜です。『あと1つ』を無理なく足すための道具を、選び方の観点から紹介します。"
+  jsonLd={jsonLd}
+>
+  <section>
+    <h2>なぜ「副菜の作り置き」なのか</h2>
+    <p>
+      献立を記録してみると、主食や主菜は足りていても<strong>副菜だけが不足</strong>——という日が意外と多いものです。
+      副菜（野菜・きのこ・海藻・いもの料理）は目標の「つ」が多めに設定されている一方、下ごしらえが面倒で
+      後回しになりがちだからです。ここで効くのが<strong>作り置き</strong>。まとめて作って冷蔵しておけば、
+      忙しい日でも副菜を1つ足せます。道具えらびは、その「続けやすさ」を底上げしてくれます。
+    </p>
+    <p>
+      どの料理が副菜「1つ」にあたるかは<a href={PAGES.examples.href}>料理例のページ</a>にまとめています。
+    </p>
+  </section>
+
+  <section>
+    <h2>そろえておきたい道具</h2>
+    {/* #12 後、各 <dd> に Amazon 商品リンクを足し、開示表記は AmazonNotice コンポーネントを本節へマウントする。 */}
+    <dl class="tool-list">
+      {
+        TOOLS.map((tool) => (
+          <div class="tool-item">
+            <dt>{tool.name}</dt>
+            <dd>
+              <p>{tool.why}</p>
+              <p class="tool-pick"><strong>選び方：</strong>{tool.pick}</p>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section>
+    <h2>道具がそろったら</h2>
+    <p>
+      作り置きした副菜も、<a href={PAGES.app.href}>ツール</a>に「つ」で記録すれば、その日の過不足がひと目でわかります。
+      副菜が足りているか、まずは今日の献立から確認してみてください。
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  .tool-list {
+    margin: 0;
+    display: grid;
+    gap: 1em;
+  }
+  .tool-item {
+    margin: 0;
+    padding: 1em 1.1em;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-card);
+  }
+  .tool-item dt {
+    margin: 0 0 0.3em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--color-brand);
+  }
+  .tool-item dd {
+    margin: 0;
+  }
+  .tool-item dd p {
+    margin: 0.3em 0 0;
+  }
+  .tool-pick {
+    color: var(--color-muted-strong);
+    font-size: 0.95rem;
+  }
+</style>

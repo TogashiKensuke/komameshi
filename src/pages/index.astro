@@ -2,14 +2,11 @@
 // 読み物サイトのトップ（SEO/アフィリの土台。本格的なコンテンツは #1 で拡充）。
 // 現段階は「このサイトで何ができるか」「食事バランスガイドとは何か」を説明し、ツールへ誘導するランディング。
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORIES } from '../core';
-import { CATEGORY_LABELS } from '../lib/labels';
-import { GUIDE_ANCHOR_ID, MAFF_BALANCE_GUIDE_URL } from '../lib/links';
+import { READING_PAGES } from '../lib/nav';
 
-// 5区分は正本を参照（順序=core の CATEGORIES、ラベル=lib/labels の CATEGORY_LABELS）。ここで再定義しない。
-// 色トークンは --cat-<key>（key は CATEGORIES の綴りと一致）。
-const categories = CATEGORIES.map((key) => ({ key, label: CATEGORY_LABELS[key] }));
-
+// 5区分は正本（core の CATEGORIES）を参照して並べる。チップの見た目・区分名は CategoryChip に委ねる。
 const features = [
   { title: '記録する', body: '朝・昼・晩の献立を料理名で入力するだけ。細かい栄養素の計算はしません。' },
   { title: '過不足がわかる', body: '5区分ごとに「不足・適量・過剰」を色で即確認。その日のバランスが一目で分かります。' },
@@ -54,36 +51,38 @@ const features = [
         足りているか・多すぎないかを色分けで示します。
       </p>
       <ul class="home-cats">
+        {CATEGORIES.map((key) => <li><CategoryChip category={key} /></li>)}
+      </ul>
+    </section>
+
+    <section class="home-section home-guide">
+      <h2>食事バランスガイドとは</h2>
+      {/* トップはティーザーに徹する。詳しい解説・非公式の断り書き・公式リンクは /guide に集約し、
+          同一プロズの二重持ち（＝ドリフト源／重複コンテンツ）を避ける。「コマ型のイラスト」は言及のみで図版は転載しない。 */}
+      <p>
+        農林水産省などが示す「1日に何をどれだけ食べるとよいか」の目安を、5区分と「つ（SV）」でとらえる考え方です。
+        komameshi はこれに沿った<strong>非公式</strong>の記録ツールです。
+      </p>
+      <p>
+        <a href="/guide" class="home-official">くわしい解説を読む →</a>
+      </p>
+    </section>
+
+    <section class="home-section">
+      <h2>読み物</h2>
+      <p>使い方の背景や、献立づくりのヒントをまとめています。</p>
+      <ul class="home-features">
         {
-          categories.map((c) => (
-            <li class="cat-chip cat-chip-lg" style={`--chip-color: var(--cat-${c.key})`}>
-              <span class="cat-dot"></span>
-              {c.label}
+          READING_PAGES.map((page) => (
+            <li class="home-feature">
+              <h3 class="home-feature-title">
+                <a href={page.href}>{page.title}</a>
+              </h3>
+              <p>{page.blurb}</p>
             </li>
           ))
         }
       </ul>
-    </section>
-
-    <section id={GUIDE_ANCHOR_ID} class="home-section home-guide">
-      <h2>食事バランスガイドとは</h2>
-      {/* 「コマ型のイラスト」は“言及”のみ（図版は転載しない）。この解説文は読み物ページ専用で、
-          /app の島コピーへ流用しないこと（CLAUDE.md Don't: 公式コマのイラスト・名称をツール内で使わない）。 */}
-      <p>
-        「食事バランスガイド」は、農林水産省と厚生労働省が策定した、1日に「何を」「どれだけ」
-        食べたらよいかの目安です。上の5区分を「つ（SV＝サービング）」という単位で数える考え方で、
-        コマ型のイラストで知られています。
-      </p>
-      <p>
-        komameshi は、このガイドの区分と「つ」の考え方に沿った<strong>非公式</strong>の記録ツールです
-        （政府公認・公式のものではありません）。区分・数値・料理例は農林水産省の公表情報を参考にしています。
-        医師・管理栄養士の指導がある場合はそちらが優先です。
-      </p>
-      <p>
-        <a href={MAFF_BALANCE_GUIDE_URL} target="_blank" rel="noopener noreferrer" class="home-official">
-          農林水産省「食事バランスガイド」（公式・外部サイト）↗
-        </a>
-      </p>
     </section>
 
     <section class="home-section home-cta-foot">

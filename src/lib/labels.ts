@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryTotalsOf, parseIso, weekdayOf } from '../core';
-import type { BalanceStatus, Category, Day, Entry, Meal, TargetTier } from '../core';
+import type { BalanceStatus, Category, Day, Entry, Meal, SvRange, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
 // src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
@@ -47,6 +47,21 @@ export const STATUS_LABELS: Record<BalanceStatus, string> = {
   ok: '適量',
   over: '過剰',
 };
+
+/**
+ * 目標SVレンジ（つ）の表示テキストの唯一の出所。単位「つ」は文脈で付け方が違うため呼び出し側で足す。
+ * 表記ゆれ（区切り文字・単一値の畳み込み）をここに集約する:
+ * - separator: 区切り文字。既定は全角「〜」。ツールの可視ゲージだけ省スペースのため半角「–」を渡す。
+ * - collapseSingle: min===max を1値に畳むか（例 2〜2 → 2）。読み物の目標SV表で使う。
+ * 消費者: BalanceBars（aria=既定・可視=separator '–'）／guide.astro（collapseSingle）。
+ */
+export function formatSvRange(
+  range: SvRange,
+  { separator = '〜', collapseSingle = false }: { separator?: string; collapseSingle?: boolean } = {},
+): string {
+  if (collapseSingle && range.min === range.max) return `${range.min}`;
+  return `${range.min}${separator}${range.max}`;
+}
 
 const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
 

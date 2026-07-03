@@ -1,0 +1,6 @@
+# komameshi（サブドメインは親と別ホストなので独自の robots.txt が要る・#1 SEO 土台）。
+# 全ページのクロールを許可し、sitemap（@astrojs/sitemap 生成）を案内する。
+User-agent: *
+Allow: /
+
+Sitemap: https://komameshi.gatowostudio.com/sitemap-index.xml

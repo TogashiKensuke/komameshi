@@ -1,0 +1,29 @@
+---
+// Amazonアソシエイトの開示表記ブロック（正本は src/lib/legal.ts）。商品リンクを載せる読み物ページで、
+// リンク近傍に置く（spec §10 の必須表記・ステマ規制対応）。文言はここで持たず legal.ts を参照する。
+//
+// 【現状は未使用（どのページにも未マウント）】。リンクが1本も無い段階で開示表記だけ出すと虚偽・工事中判定に
+// なりうるため（devil FUNDAMENTAL 指摘 2026-07-03）、実アフィリンクと同時に #12 で投入する。その際に legal.ts の
+// 指定主文「Amazonのアソシエイトとして…適格販売により収入を得ています。」へ切り替える前提のスキャフォルド。
+import { AMAZON_ASSOCIATE_NOTICE } from '../lib/legal';
+---
+
+<aside class="amazon-notice" aria-label="広告・アフィリエイトの表示">
+  <p>{AMAZON_ASSOCIATE_NOTICE}</p>
+</aside>
+
+<style>
+  .amazon-notice {
+    margin: 1.6em 0;
+    padding: 0.8em 1em;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-muted-strong);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+  .amazon-notice p {
+    margin: 0;
+  }
+</style>

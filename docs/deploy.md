@@ -34,6 +34,13 @@
 - [ ] Android Chrome で `beforeinstallprompt` 由来のバナー表示・追加・オフライン動作。
 - [ ] `/app` が本番で **200**（`/app/` へ 301 しない）。301 する場合は navigateFallback の precache が
       redirect を掴むため、`netlify.toml` にリライトを追加して 200 配信にする。
+      （ローカル preview では `/app`・`/app/` とも 200・301なしを確認：2026-07-03。本番 Netlify で要再確認。）
+
+### 読み物・SEO（#1・2026-07-03 追加）
+- [x] 読み物3ページ（`/guide`・`/examples`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
+- [x] `public/robots.txt` と `sitemap-index.xml` が配信。sitemap は読み物＋トップ＋`/privacy` を列挙し、空シェルの `/app` を除外。
+- [ ] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。
+- [ ] AdSense / Amazon アフィリの実設置は #12（CMP・近傍主文）完了後（下記「法的」参照）。
 
 ### 同期コード（#6 の残・実往復）
 - [ ] `pnpm dlx netlify-cli dev`（または本番）で「発行 → 別ブラウザで取得 → 編集 → LWW（後勝ち）」を実走
@@ -46,7 +53,7 @@
 - [ ] AdSense を設置する P5 で **Google 認定 CMP** を導入 → **Google 純正「プライバシーとメッセージ」**を採用（ADR-0003）。
       読み物＋ツール画面（/app）の両方に適用。AdSense 有効化と同時に有効化する（未対応は EEA 配信停止）。
 - [ ] Amazon アフィリンクを載せる P5 ページで、規約の指定文言をリンク近傍に主文で置く＋ステマ規制の PR 明示（文言は ADR-0003・#1/P5）。
-- [ ] 出典の外部リンク（`src/lib/links.ts` の `MAFF_BALANCE_GUIDE_URL`）の生存確認。MAFF は URL 再編歴があり、切れると出典の信頼性が落ちる。
+- [x] 出典の外部リンク（`src/lib/links.ts` の `MAFF_BALANCE_GUIDE_URL`）の生存確認（2026-07-03 WebFetch で 200・公式ページ在存を確認）。MAFF は URL 再編歴があり、切れると出典の信頼性が落ちる。
 
 ## 収益化の前提（P5・#1 で実施）
 - AdSense: 親ドメイン `gatowostudio.com` の承認を継承（個別審査不要・同一パブリッシャーコード）。

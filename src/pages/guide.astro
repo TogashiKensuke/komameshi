@@ -1,0 +1,170 @@
+---
+// 読み物: 食事バランスガイドの解説（#1・spec §9/§11）。トップの要約より詳しい「正典」の解説ページ。
+// ツール(/app)の「食事バランスガイドとは？」リンクの着地先でもある（nav.PAGES.guide.href）。
+// 区分・SV・目標SVの数値は既存の正本（core/lib）から引き、ここで再定義しない。公式コマの図版は転載せず言及＋公式リンクに留める。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import CategoryChip from '../components/CategoryChip.astro';
+import { CATEGORIES, TARGETS, TIERS } from '../core';
+import { CATEGORY_LABELS, TIER_LABELS, formatSvRange } from '../lib/labels';
+import { PAGES } from '../lib/nav';
+import { MAFF_BALANCE_GUIDE_URL } from '../lib/links';
+import { articleJsonLd } from '../lib/seo';
+
+// 区分ごとの1行説明（読み物用の補足。区分名の正本は CATEGORY_LABELS）。
+const CATEGORY_NOTES: Record<(typeof CATEGORIES)[number], string> = {
+  shushoku: 'ごはん・パン・麺など、主に炭水化物のエネルギー源。',
+  fukusai: '野菜・きのこ・海藻・いもの料理。ビタミンやミネラル、食物繊維の供給源。',
+  shusai: '肉・魚・卵・大豆の料理。たんぱく質のメインおかず。',
+  milk: '牛乳・ヨーグルト・チーズなどの乳製品。',
+  fruit: 'みかん・りんごなどの果物。',
+};
+
+const description =
+  '食事バランスガイドの5区分と「つ（SV）」の数え方、少なめ・基本形・多めの目標SVの目安をやさしく解説します。komameshi は非公式の記録ツールです。';
+
+// 構造化データ（Article）。骨組み・運営者・日付は lib/seo に集約（#1）。
+const jsonLd = articleJsonLd(PAGES.guide.title, description);
+---
+
+<ArticleLayout
+  title={PAGES.guide.title}
+  description={description}
+  lead="「何を」「どれだけ」食べるとよいかの目安を、5つの区分と『つ（SV）』という単位でとらえる考え方を、はじめての方向けに整理しました。"
+  jsonLd={jsonLd}
+>
+  <section>
+    <h2>食事バランスガイドとは</h2>
+    <p>
+      「食事バランスガイド」は、農林水産省と厚生労働省が策定した、1日に「何を」「どれだけ」
+      食べたらよいかの目安です。5つの区分を「つ（SV＝サービング）」という単位で数える考え方で、
+      回転する<strong>コマ型のイラスト</strong>で知られています。
+    </p>
+    <p>
+      komameshi は、このガイドの区分と「つ」の考え方に沿った<strong>非公式</strong>の記録ツールです
+      （政府公認・公式のものではありません）。区分・数値・料理例は農林水産省の公表情報を参考にしています。
+      医師・管理栄養士から食事指導を受けている方は、その指導を優先してください。
+    </p>
+    <p>
+      <a href={MAFF_BALANCE_GUIDE_URL} target="_blank" rel="noopener noreferrer">
+        農林水産省「食事バランスガイド」（公式・外部サイト）↗
+      </a>
+    </p>
+  </section>
+
+  <section>
+    <h2>「つ（SV）」で数える</h2>
+    <p>
+      SV（サービング）は、料理の提供量を「1つ」「2つ」と数える単位です。栄養素の量（カロリーや塩分）
+      ではなく、区分ごとの<strong>皿数の目安</strong>だと考えるとわかりやすいです。たとえば主食なら
+      「おにぎり1個＝1つ」「ごはん中盛り1杯＝1.5つ」といった具合です。komameshi では、この「つ」を
+      料理ごとに直接入力していきます。細かい栄養素の計算はしません。
+    </p>
+    <p>
+      区分ごとに1日の目安（目標SV）があり、その日の合計が目安に対して足りているか・多すぎないかを、
+      komameshi は<strong>色分け</strong>で示します。
+      具体的な料理と「つ」の対応は<a href={PAGES.examples.href}>料理例のページ</a>にまとめています。
+    </p>
+  </section>
+
+  <section>
+    <h2>5つの区分</h2>
+    <p>1日の食事を、次の5区分に分けて数えます。</p>
+    <ul class="guide-cats">
+      {
+        CATEGORIES.map((key) => (
+          <li>
+            <CategoryChip category={key} />
+            <span class="guide-cat-note">{CATEGORY_NOTES[key]}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>目標SVの目安（3択）</h2>
+    <p>
+      1日にどれくらい食べるとよいかは、体格や活動量によって変わります。komameshi では
+      <strong>少なめ・基本形・多め</strong>の3つから選べるようにしています。下表は各区分の1日の目安
+      （単位は「つ」）です。幅がある区分は「最小〜最大」で示し、komameshi は最小値を目標ラインとして扱います。
+    </p>
+    <div class="table-scroll">
+      <table class="guide-targets">
+        <thead>
+          <tr>
+            <th scope="col">区分</th>
+            {TIERS.map((tier) => <th scope="col">{TIER_LABELS[tier]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            CATEGORIES.map((category) => (
+              <tr>
+                <th scope="row">{CATEGORY_LABELS[category]}</th>
+                {TIERS.map((tier) => (
+                  <td>{formatSvRange(TARGETS[tier][category], { collapseSingle: true })}</td>
+                ))}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="guide-targets-note">
+      ※ 妊娠・授乳中の方や成長期のお子さまは適量が異なります。数値はあくまで目安です。
+    </p>
+  </section>
+
+  <section>
+    <h2>komameshi でできること</h2>
+    <p>
+      その日の献立を料理名と「つ」で記録すると、5区分の過不足がその場で色でわかります。指定した日数ぶんの
+      買い物リストもまとめて作れます。<a href={PAGES.app.href}>ツールを開く →</a>
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  .guide-cats {
+    list-style: none;
+    margin: 0.6em 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.7em;
+  }
+  .guide-cats li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5em 0.7em;
+  }
+  .guide-cat-note {
+    color: var(--color-muted-strong);
+    font-size: 0.95rem;
+  }
+  /* 目標SV表（このページ固有。読み物横断の .article / .table-scroll は global.css）。 */
+  .guide-targets {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 20em;
+    font-size: 0.95rem;
+  }
+  .guide-targets th,
+  .guide-targets td {
+    border: 1px solid var(--color-border);
+    padding: 0.45em 0.7em;
+    text-align: center;
+  }
+  .guide-targets thead th,
+  .guide-targets tbody th {
+    background: var(--color-surface);
+  }
+  .guide-targets tbody th {
+    text-align: left;
+    white-space: nowrap;
+  }
+  .guide-targets-note {
+    color: var(--color-muted-strong);
+    font-size: 0.9rem;
+  }
+</style>

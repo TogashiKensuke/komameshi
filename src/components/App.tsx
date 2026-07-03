@@ -9,7 +9,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { planReducer } from '../lib/planReducer';
 import { clearPlan, loadPlan, resolveInitialPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
-import { GUIDE_ANCHOR_ID } from '../lib/links';
+import { PAGES } from '../lib/nav';
 import '../styles/app.css';
 
 type View = 'plan' | 'shopping' | 'archive' | 'sync';
@@ -44,7 +44,7 @@ function AppInner() {
       <h1>komameshi</h1>
       <p className="lead">
         食事バランスガイドの5区分（つ／SV）で、その日の献立を記録し、過不足と買い物リストを確認します。{' '}
-        <a className="lead-link" href={`/#${GUIDE_ANCHOR_ID}`}>
+        <a className="lead-link" href={PAGES.guide.href}>
           食事バランスガイドとは？
         </a>
       </p>

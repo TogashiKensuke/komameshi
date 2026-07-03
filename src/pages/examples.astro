@@ -1,0 +1,128 @@
+---
+// 読み物: 料理例（#1・spec §5）。examples.json（＝ツールの入力補完の裏付け）を区分×SV で一覧化する。
+// 数値・料理名は事実なので利用可（spec §11）。区分の順序は core の CATEGORIES を正準にする。
+// データ表だけだと薄い（AdSense の品質観点）ため、数え方のコツの編集コンテンツを添える。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import CategoryChip from '../components/CategoryChip.astro';
+import { CATEGORIES, EXAMPLES } from '../core';
+import { CATEGORY_LABELS } from '../lib/labels';
+import { PAGES } from '../lib/nav';
+
+// 区分ごとに { sv, examples[] } を SV 昇順で並べる（読み物として「少ない→多い」の順で読ませる）。
+const byCategory = CATEGORIES.map((category) => ({
+  category,
+  rows: EXAMPLES.filter((example) => example.category === category).sort((a, b) => a.sv - b.sv),
+}));
+
+const description =
+  '食事バランスガイドの5区分（主食・副菜・主菜・牛乳乳製品・果物）ごとに「1つ＝この料理」の目安を一覧に。おにぎり1個は主食1つ、野菜サラダは副菜1つなど、つ（SV）の数え方の具体例です。';
+
+// 構造化データ（ItemList）。区分ごとの料理例のまとまりを検索エンジンに伝える（#1）。
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: PAGES.examples.title,
+  description,
+  itemListElement: byCategory.map(({ category, rows }, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: CATEGORY_LABELS[category],
+    description: rows.map((row) => `${row.sv}つ＝${row.examples.join('、')}`).join('／'),
+  })),
+};
+---
+
+<ArticleLayout
+  title={PAGES.examples.title}
+  description={description}
+  lead="「この料理は何つ？」の目安を、5区分ごとにまとめました。ふだんの献立を『つ（SV）』に置きかえるときの手がかりにどうぞ。"
+  jsonLd={jsonLd}
+>
+  <p>
+    数え方の考え方は<a href={PAGES.guide.href}>食事バランスガイドの解説</a>をご覧ください。
+    ここでは区分ごとに「◯つ＝どんな料理か」の例を並べています。同じ料理でも量によって「つ」は変わるため、
+    あくまで目安です。
+  </p>
+
+  {
+    byCategory.map(({ category, rows }) => (
+      <section class="ex-cat">
+        <h2><CategoryChip category={category} /></h2>
+        <dl class="ex-list">
+          {rows.map((row) => (
+            <div class="ex-row">
+              <dt>{row.sv}つ</dt>
+              <dd>{row.examples.join('、')}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))
+  }
+
+  <section>
+    <h2>数え方のコツ</h2>
+    <ul class="ex-tips">
+      <li>
+        <strong>主食は「ごはんの量」で見当をつける。</strong>
+        小盛り1杯・おにぎり1個がおよそ1つ、中盛り1杯で1.5つ。麺類1食は2つが目安です。
+      </li>
+      <li>
+        <strong>副菜は「小鉢1つ＝およそ1つ」。</strong>
+        野菜・きのこ・海藻・いもの小鉢を1皿で1つと数えます。1日にいちばん多く必要なのが副菜です。
+      </li>
+      <li>
+        <strong>主菜は量が増えると「つ」も増える。</strong>
+        卵1個や納豆1パックで1つ、焼き魚1切れで2つ、肉のメインおかず1皿で3つが目安です。
+      </li>
+      <li>
+        <strong>迷ったら少なめに数える。</strong>
+        きっちり合わせる必要はありません。過不足の傾向をつかむのが目的なので、ざっくりで十分です。
+      </li>
+    </ul>
+  </section>
+
+  <p>
+    献立を記録して過不足を見るには<a href={PAGES.app.href}>ツール</a>をお使いください。料理名を入れて「つ」を選ぶだけで、
+    その日の5区分の過不足が色でわかります。
+  </p>
+</ArticleLayout>
+
+<style>
+  .ex-cat {
+    margin-top: 2em;
+  }
+  .ex-cat h2 {
+    margin-bottom: 0.4em;
+  }
+  .ex-list {
+    margin: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .ex-row {
+    display: grid;
+    grid-template-columns: 4.5em 1fr;
+    gap: 0.6em;
+    padding: 0.65em 0.9em;
+  }
+  .ex-row + .ex-row {
+    border-top: 1px solid var(--color-border);
+  }
+  .ex-row dt {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-brand);
+  }
+  .ex-row dd {
+    margin: 0;
+  }
+  .ex-tips {
+    padding-left: 1.2em;
+  }
+  .ex-tips li {
+    margin: 0.5em 0;
+  }
+</style>

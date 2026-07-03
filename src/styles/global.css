@@ -118,6 +118,8 @@ h3 {
 }
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.3em;
 }
 .site-nav-link {
@@ -175,4 +177,61 @@ h3 {
 }
 .legal-page li {
   margin: 0.3em 0;
+}
+
+/* --- 読み物ページ（解説 / 料理例 / 調理器具特集。ArticleLayout が枠を描く） --- */
+.article h1 {
+  margin: 0.6em 0 0.3em;
+  font-size: 1.7rem;
+  color: var(--color-brand);
+}
+.article-lead {
+  margin: 0 0 1.4em;
+  font-size: 1.05rem;
+  color: var(--color-text);
+}
+.article section {
+  margin-top: 1.8em;
+}
+.article h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.5em;
+}
+.article p {
+  margin: 0.6em 0;
+}
+/* 横スクロールを許す表ラッパ（目標SV表など。狭幅で本文がはみ出さないように内側だけスクロール）。 */
+.table-scroll {
+  overflow-x: auto;
+}
+
+/* 末尾の相互リンク（ほかの読み物へ） */
+.article-more {
+  margin-top: 2.6em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--color-border);
+}
+.article-more h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.6em;
+}
+.article-more ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6em;
+}
+.article-more li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3em 0.7em;
+}
+.article-more a {
+  font-weight: 700;
+}
+.article-more-blurb {
+  color: var(--color-muted-strong);
+  font-size: 0.92rem;
 }

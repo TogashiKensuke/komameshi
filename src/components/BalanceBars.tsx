@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { dayBalance } from '../core';
 import type { Day, TargetTier } from '../core';
-import { CATEGORY_LABELS, STATUS_LABELS } from '../lib/labels';
+import { CATEGORY_LABELS, STATUS_LABELS, formatSvRange } from '../lib/labels';
 
 // トラックの目盛り上限に足す固定ヘッドルーム（つ）。目標上限の少し先まで見せて over を可視化する。
 const HEADROOM = 2;
@@ -36,7 +36,7 @@ export function BalanceBars({ day, tier }: { day: Day; tier: TargetTier }) {
             <div
               className="balance-track"
               role="img"
-              aria-label={`合計${row.total}つ、目標${row.range.min}〜${row.range.max}つ、${STATUS_LABELS[row.status]}`}
+              aria-label={`合計${row.total}つ、目標${formatSvRange(row.range)}つ、${STATUS_LABELS[row.status]}`}
             >
               <span className="balance-target" style={{ left: `${bandLeft}%`, right: `${bandRight}%` }} />
               <span
@@ -46,9 +46,7 @@ export function BalanceBars({ day, tier }: { day: Day; tier: TargetTier }) {
             </div>
             <span className="balance-value" aria-hidden="true">
               <span className="balance-now">{row.total}</span>
-              <span className="balance-range">
-                /{row.range.min}–{row.range.max}
-              </span>
+              <span className="balance-range">/{formatSvRange(row.range, { separator: '–' })}</span>
               <span className="balance-status">{STATUS_LABELS[row.status]}</span>
             </span>
           </li>

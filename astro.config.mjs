@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import sitemap from '@astrojs/sitemap';
 import AstroPWA from '@vite-pwa/astro';
 
 // ADR-0002: 読み物(Astro 静的) と ツール(React island) を単一プロジェクトに同居させる。
@@ -13,6 +14,10 @@ export default defineConfig({
   site: 'https://komameshi.gatowostudio.com',
   integrations: [
     react(),
+    // 読み物の SEO 土台（#1）。site 基準で sitemap-index.xml を自動生成し、public/robots.txt から参照する。
+    // ツール(/app)は client:only の空シェルで本文が無い。検索対象ではないので sitemap から外す
+    // （空シェルを「インデックス対象コンテンツ」と申告しない。devil 指摘 2026-07-03）。読み物/トップ/プラポリは残す。
+    sitemap({ filter: (page) => !page.startsWith('https://komameshi.gatowostudio.com/app') }),
     AstroPWA({
       registerType: 'autoUpdate',
       // manifest はビルド出力（dist/manifest.webmanifest）に生成させる（ソースの public/ には書かない）。

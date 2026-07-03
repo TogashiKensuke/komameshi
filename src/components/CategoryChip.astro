@@ -1,0 +1,18 @@
+---
+// 区分色チップ（淡いティント pill＋区分色ドット＋区分名）の .astro 版。読み物ページ（トップ/解説/料理例）で共有し、
+// `--chip-color: var(--cat-<category>)` というトークン命名規約の手組みを1箇所に閉じる（規約変更時のドリフト防止）。
+// 見た目 primitive の CSS は global.css の .cat-chip / .cat-chip-lg / .cat-dot（React 側 BalanceBars/EntryRow と共通）。
+import { CATEGORY_LABELS } from '../lib/labels';
+import type { Category } from '../core';
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+---
+
+<span class="cat-chip cat-chip-lg" style={`--chip-color: var(--cat-${category})`}>
+  <span class="cat-dot"></span>
+  {CATEGORY_LABELS[category]}
+</span>

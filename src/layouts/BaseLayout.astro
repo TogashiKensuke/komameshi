@@ -6,18 +6,33 @@ import '../styles/global.css';
 import { pwaInfo } from 'virtual:pwa-info';
 import Disclaimer from '../components/Disclaimer.astro';
 import DisclaimerNotice from '../components/DisclaimerNotice.astro';
+import { SITE_NAV, isNavActive } from '../lib/nav';
 
 interface Props {
   title: string;
   description?: string;
+  /** OGP の og:type。読み物記事は 'article'、それ以外（トップ/ツール）は既定の 'website'。 */
+  ogType?: 'website' | 'article';
+  /** 構造化データ（JSON-LD）。渡された場合のみ <script type=ld+json> を出す。SEO 用（#1）。 */
+  jsonLd?: object;
 }
 
-const { title, description } = Astro.props;
+const { title, description, ogType = 'website', jsonLd } = Astro.props;
 const siteName = 'komameshi';
-// アクティブなナビを出し分けるための現在パス。/app 配下は「ツール」を active に。
-// SSG なのでこの判定は各 HTML にビルド時に焼き込まれる（ホームとツールのパスは互いに素）。
+// JSON-LD を <script> raw text へ安全に埋める。set:html も JSON.stringify も HTML エスケープしないため、
+// データに </script が紛れても script を破らないよう < > & を \uXXXX へ逃がす（JSON の値としては不変）。
+const jsonLdText = jsonLd
+  ? JSON.stringify(jsonLd)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+  : null;
+// ヘッダの active 判定に使う現在パス。判定ロジックは lib/nav の isNavActive に一任する（末尾スラッシュ吸収もそちら）。
 const path = Astro.url.pathname;
-const isAppRoute = path === '/app' || path.startsWith('/app/');
+const pageTitle = title === siteName ? siteName : `${title} | ${siteName}`;
+// canonical / OGP の絶対 URL。site（astro.config の 'https://komameshi.gatowostudio.com'）基準で組む。
+// SEO/シェアの土台（#1）: 検索エンジンに正規 URL を、SNS に見出し・説明を渡す。og:image は素材が揃うまで載せない。
+const canonical = Astro.site ? new URL(path, Astro.site).href : path;
 ---
 
 <!doctype html>
@@ -43,8 +58,21 @@ const isAppRoute = path === '/app' || path.startsWith('/app/');
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="komameshi" />
-    <title>{title === siteName ? siteName : `${title} | ${siteName}`}</title>
+    <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+    {/* OGP / Twitter カード。SNS 共有・検索プレビューで見出しと説明を出す（SEO/アフィリの土台・#1）。 */}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={pageTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    {description && <meta name="twitter:description" content={description} />}
+    {/* 構造化データ（渡されたページのみ）。検索のリッチリザルト用（#1）。危険文字は jsonLdText で逃がし済み。 */}
+    {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
     <script>
       // SW 登録。virtual:pwa-register は dev(devOptions 無効)では no-op になるため dev で 404 を出さない。
@@ -59,12 +87,16 @@ const isAppRoute = path === '/app' || path.startsWith('/app/');
       <div class="site-header-inner">
         <a class="site-wordmark" href="/">komameshi</a>
         <nav class="site-nav" aria-label="サイト内ナビ">
-          <a href="/" class:list={['site-nav-link', 'pill-tab', { 'is-active': path === '/' }]}>
-            ホーム
-          </a>
-          <a href="/app" class:list={['site-nav-link', 'pill-tab', { 'is-active': isAppRoute }]}>
-            ツール
-          </a>
+          {
+            SITE_NAV.map((item) => (
+              <a
+                href={item.href}
+                class:list={['site-nav-link', 'pill-tab', { 'is-active': isNavActive(item.href, path) }]}
+              >
+                {item.nav}
+              </a>
+            ))
+          }
         </nav>
       </div>
     </header>
