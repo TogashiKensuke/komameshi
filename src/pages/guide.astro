@@ -3,6 +3,8 @@
 // ツール(/app)の「食事バランスガイドとは？」リンクの着地先でもある（nav.PAGES.guide.href）。
 // 区分・SV・目標SVの数値は既存の正本（core/lib）から引き、ここで再定義しない。公式コマの図版は転載せず言及＋公式リンクに留める。
 import ArticleLayout from '../layouts/ArticleLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORIES, TARGETS, TIERS } from '../core';
 import { CATEGORY_LABELS, TIER_LABELS, formatSvRange } from '../lib/labels';
@@ -50,6 +52,9 @@ const jsonLd = articleJsonLd(PAGES.guide.title, description);
       </a>
     </p>
   </section>
+
+  {/* 最初のまとまり（「食事バランスガイドとは」）直後の in-content 枠（#17）。 */}
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
 
   <section>
     <h2>「つ（SV）」で数える</h2>

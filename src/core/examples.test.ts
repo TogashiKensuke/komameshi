@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES, examplesFor } from './examples';
+import { EXAMPLES, examplesByCategory, examplesFor } from './examples';
 import { CATEGORIES } from './types';
 
 describe('EXAMPLES シード', () => {
@@ -31,5 +31,21 @@ describe('examplesFor', () => {
 
   it('該当が無ければ空配列', () => {
     expect(examplesFor('milk', 99)).toEqual([]);
+  });
+});
+
+describe('examplesByCategory', () => {
+  it('指定区分のみを SV 昇順で返す', () => {
+    const rows = examplesByCategory('shushoku');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.category === 'shushoku')).toBe(true);
+    const svs = rows.map((row) => row.sv);
+    expect(svs).toEqual([...svs].sort((a, b) => a - b));
+  });
+
+  it('全区分で非空（/app 抜粋・料理例一覧の前提）', () => {
+    for (const category of CATEGORIES) {
+      expect(examplesByCategory(category).length).toBeGreaterThan(0);
+    }
   });
 });

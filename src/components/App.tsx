@@ -9,7 +9,6 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { planReducer } from '../lib/planReducer';
 import { clearPlan, loadPlan, resolveInitialPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
-import { PAGES } from '../lib/nav';
 import '../styles/app.css';
 
 type View = 'plan' | 'shopping' | 'archive' | 'sync';
@@ -40,14 +39,9 @@ function AppInner() {
 
   return (
     <main className="container app">
+      {/* ページ見出し(h1)とリードは app.astro に静的(SSR)で置く（初期 HTML に本文を出し、低価値判定を避ける・#15）。
+          ここは島＝ツール本体に専念する。 */}
       <InstallPrompt engaged={engaged} />
-      <h1>komameshi</h1>
-      <p className="lead">
-        食事バランスガイドの5区分（つ／SV）で、その日の献立を記録し、過不足と買い物リストを確認します。{' '}
-        <a className="lead-link" href={PAGES.guide.href}>
-          食事バランスガイドとは？
-        </a>
-      </p>
 
       <nav className="views" aria-label="画面切替">
         {VIEWS.map((v) => (

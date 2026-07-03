@@ -28,7 +28,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <div className="container app-error" role="alert">
-          <h1>ツールを表示できませんでした</h1>
+          {/* h2: ページの h1 は app.astro の静的 .app-intro が持つため、エラー UI では h2 にして二重 h1 を避ける。 */}
+          <h2>ツールを表示できませんでした</h2>
           <p>
             エラーが発生しました。まず「再読み込み」をお試しください（多くの場合これで直ります）。
             それでも直らないときの最終手段として、保存データを消して開き直せます。

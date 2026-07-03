@@ -1,6 +1,18 @@
 /// <reference path="../.astro/types.d.ts" />
 /// <reference types="astro/client" />
 
+// ビルド時に埋め込む公開 env（AdSense。#17/#15・lib/ads）。未設定を許すため optional。
+// pub は固定・公開値のため lib/ads で定数化し、env に置くのは変動する slot のみ。
+interface ImportMetaEnv {
+  /** 読み物本文の広告ユニット slot ID（#17）。ダッシュボードで発行。未設定なら広告を出さない。 */
+  readonly PUBLIC_ADSENSE_SLOT_ARTICLE?: string;
+  /** ツール画面(/app)の広告ユニット slot ID（#15）。読み物とは別ユニット。未設定なら広告を出さない。 */
+  readonly PUBLIC_ADSENSE_SLOT_APP?: string;
+}
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 // Android/Chrome の「ホーム画面に追加」イベント。標準 lib には無いので宣言する（#5 P3）。
 interface BeforeInstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;

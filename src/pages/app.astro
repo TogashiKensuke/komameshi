@@ -3,20 +3,82 @@
 // （ローカル先行・クライアント状態のみで、SSR は不要）。ADR-0002 参照。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import App from '../components/App.tsx';
+import AdSlot from '../components/AdSlot.astro';
+import CategoryChip from '../components/CategoryChip.astro';
+import { adsEnabledApp, ADSENSE_LOADER_SRC, ADSENSE_SLOT_APP } from '../lib/ads';
+import { PAGES } from '../lib/nav';
+import { CATEGORIES, examplesByCategory } from '../core';
+
+// 料理例の抜粋（各区分の最小 SV の代表 1 つ）。/app の初期 HTML に静的な独自本文を持たせ、低価値判定を避ける（#15）。
+// 並べ替えは core の examplesByCategory に集約（examples.astro と共用）。データの無い区分は抜粋に出さない。
+const exampleHighlights = CATEGORIES.map((category) => ({
+  category,
+  row: examplesByCategory(category)[0],
+})).filter((h) => h.row);
 ---
 
 <BaseLayout
   title="ツール"
   description="その日の献立の過不足バランスと、指定日数ぶんの買い物リストを作る。"
 >
+  {/* AdSense loader を head に 1 回（#15）。/app 用 slot が env にあるときだけ。下の広告枠 <AdSlot> と同じ
+      slot 判定（adsEnabledApp ＝ hasAdSlot(ADSENSE_SLOT_APP)）を真実源に一体で配線する。 */}
+  {adsEnabledApp && <script slot="head" async is:inline src={ADSENSE_LOADER_SRC} crossorigin="anonymous" />}
+
+  {/* ページ見出し・リードを静的（SSR）で置く。client:only 島は初期 HTML に本文が出ないため、見出しと導入をここで
+      持たせて低価値判定を避ける（#15）。ツール本体（島）はこの下に続く。 */}
+  <section class="container app-intro">
+    <h1>komameshi ― 5区分で献立バランスを記録</h1>
+    <p class="lead">
+      食事バランスガイドの5区分（つ／SV）で、その日の献立を記録し、過不足と買い物リストを確認します。{' '}
+      <a class="lead-link" href={PAGES.guide.href}>食事バランスガイドとは？</a>
+    </p>
+  </section>
+
   <App client:only="react">
     <p slot="fallback" class="container">読み込み中…</p>
   </App>
   {/* JS 無効環境では island がハイドレートされず fallback が残り続けるため、状況を明示する。
-      島のロード/実行失敗（stale チャンク等）を捕捉する ErrorBoundary は P1(#3) の本 UI 実装で入れる。 */}
+      島の init/render 失敗（stale チャンク等）は App.tsx の ErrorBoundary が担う。 */}
   <noscript>
     <p class="container">
       このツールは JavaScript を有効にすると動作します。ブラウザの設定を確認してください。
     </p>
   </noscript>
+
+  {/* 「使い方」を静的（島の外）に置く。client:only の島は初期 HTML に本文が出ないため、AdSense の低価値判定を
+      避ける実質コンテンツをここで静的に載せる（#15）。広告 <AdSlot> はこの実質の後・免責の上に 1 枠。 */}
+  <section class="container app-usage">
+    <h2>このツールの使い方</h2>
+    <ul>
+      <li>
+        <strong>ゲージの読み方</strong>：区分ごとに、その日の合計が目標に対して「不足・適量・過剰」のどれかを
+        色で示します。色だけに頼らずラベルでも状態がわかります。
+      </li>
+      <li>
+        <strong>「つ（SV）」とは</strong>：料理の量を「1つ・2つ」と数える単位です。栄養素の量ではなく皿数の
+        目安として使います。数え方の具体例は<a href={PAGES.examples.href}>料理例</a>にまとめています。
+      </li>
+      <li>
+        <strong>5つの区分</strong>：主食・副菜・主菜・牛乳乳製品・果物で数えます。考え方は
+        <a href={PAGES.guide.href}>食事バランスガイドの解説</a>をご覧ください。
+      </li>
+    </ul>
+
+    <h2>「1つ（SV）」の目安</h2>
+    <p>各区分で「1つ」にあたる料理の例です。入力の見当をつける手がかりにどうぞ。</p>
+    <ul class="app-examples">
+      {
+        exampleHighlights.map((h) => (
+          <li>
+            <CategoryChip category={h.category} />
+            <span class="app-examples-note">{h.row.sv}つ＝{h.row.examples.slice(0, 2).join('、')}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p>もっと見るには<a href={PAGES.examples.href}>料理例のページ</a>へ。</p>
+  </section>
+
+  <AdSlot unit={ADSENSE_SLOT_APP} />
 </BaseLayout>

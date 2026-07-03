@@ -4,6 +4,7 @@
 // 本文は <slot />。タイトル/導入は各ページが lib/nav の PAGES から渡す（文言はページ側で二重持ちしない）。
 import BaseLayout from './BaseLayout.astro';
 import { READING_PAGES, isNavActive } from '../lib/nav';
+import { adsEnabled, ADSENSE_LOADER_SRC } from '../lib/ads';
 
 interface Props {
   /** 見出し（h1）兼ページタイトル。読み物ページは PAGES.<key>.title を渡す。 */
@@ -24,6 +25,10 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
 ---
 
 <BaseLayout title={title} description={description} ogType="article" jsonLd={jsonLd}>
+  {/* AdSense loader を head に 1 回。読み物レイアウトの責務として、広告枠(AdSlot)を出すページと loader を
+      ここで一体に配線する（枠だけ出て loader が無い/その逆を防ぐ）。env に slot が無ければ何も出ない。#17
+      新しい読み物ページを足すときは、本文の最初の区切りに <AdSlot/> を 1 枠置くこと（loader はここが自動で出す）。 */}
+  {adsEnabled && <script slot="head" async is:inline src={ADSENSE_LOADER_SRC} crossorigin="anonymous" />}
   <main class="container article">
     <h1>{title}</h1>
     {lead && <p class="article-lead">{lead}</p>}

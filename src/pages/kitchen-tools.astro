@@ -5,6 +5,8 @@
 // 完了後に本記事へ同時投入する。リンクが1本も無い今の段階では開示表記（AMAZON_ASSOCIATE_NOTICE）を出さない
 // （虚偽・工事中判定の回避。devil FUNDAMENTAL 指摘 2026-07-03）。
 import ArticleLayout from '../layouts/ArticleLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
 import { PAGES } from '../lib/nav';
 import { articleJsonLd } from '../lib/seo';
 
@@ -58,6 +60,9 @@ const jsonLd = articleJsonLd(PAGES.kitchen.title, description);
       どの料理が副菜「1つ」にあたるかは<a href={PAGES.examples.href}>料理例のページ</a>にまとめています。
     </p>
   </section>
+
+  {/* 最初のまとまり（「なぜ副菜の作り置きなのか」）直後の in-content 枠（#17）。 */}
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
 
   <section>
     <h2>そろえておきたい道具</h2>

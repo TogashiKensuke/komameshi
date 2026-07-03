@@ -52,6 +52,40 @@
 - [x] **特商法**の要否を判定（直接販売が無いため原則不要。判定は #12 に記録）。
 - [ ] AdSense を設置する P5 で **Google 認定 CMP** を導入 → **Google 純正「プライバシーとメッセージ」**を採用（ADR-0003）。
       読み物＋ツール画面（/app）の両方に適用。AdSense 有効化と同時に有効化する（未対応は EEA 配信停止）。
+      - コード側の足場は用意済み: 広告枠は読み物・/app 共通の `src/components/AdSlot.astro`（slot を props で受ける・設定は
+        `src/lib/ads.ts`）。**読み物（#17）** はレイアウトが loader を head に、各ページの最初のまとまり直後に in-content 枠。
+        **ツール画面 /app（#15）** は `app.astro` が loader を head に、**島の外**（ツールの下・静的な「使い方」テキストの後・
+        免責の上）に静的な枠を 1 つ。/app の「使い方」テキストも静的に追加済み（client:only 島は初期 HTML に本文が出ず薄いため）。
+        **pub は固定・公開値のため定数直書き**、env に置くのは変動する **slot 2 種**（読み物 `PUBLIC_ADSENSE_SLOT_ARTICLE`・
+        /app `PUBLIC_ADSENSE_SLOT_APP`）**のみ**。未設定の側は loader も広告枠も出ない（両者独立に on/off できる）。
+      - ★殿（ダッシュボード＋env・**この順序で**）: (1)「プライバシーとメッセージ」で European regulations message を作成・**公開**
+        （＝先に CMP を用意。env セットが先行すると EEA で同意ゲート無し配信になり得る。CMP は Google 純正でドメイン全体に効くため
+        読み物・/app 共通）、(2) 広告ユニットを**読み物用・/app 用の 2 つ**発行して slot を取得、(3) Netlify のビルド環境変数に
+        `PUBLIC_ADSENSE_SLOT_ARTICLE`・`PUBLIC_ADSENSE_SLOT_APP`＝各発行 slot を設定して再デプロイ。
+      - [ ] **/app の実質性ゲート（低価値判定の回避・#15。`PUBLIC_ADSENSE_SLOT_APP` を入れる直前の必須確認）**:
+            /app は client:only の空シェルで、初期 HTML にアプリ本文が出ない（h1 も島の中でハイドレート後にのみ出る）。
+            現状の静的コンテンツは「使い方」3 項目（うち 2 項目は読み物への外部リンク）のみで、AdSense の低価値/doorway 判定には**弱い**。
+            **pub `ca-pub-3511287061760981` は本家/ikezu/solotask と共有**のため、/app の薄コンテンツ配信が措置対象になると**共有アカウント全体**に波及する（devil FUNDAMENTAL 2026-07-03）。
+            → 実質性を満たす静的コンテンツを実装済み（殿判断 2026-07-03「実質本文を足してから解禁」）:
+        - [x] /app の**初期 HTML に h1 が静的（SSR）で 1 本**出る（`app.astro` の `.app-intro`。島の外）。
+        - [x] /app の初期 HTML に**独自本文**（使い方＋「1つの目安」の料理例抜粋＝`core` の EXAMPLES から静的描画）。
+        - [ ] それでも配信後は、本番 /app の初期 HTML（View source）に h1 と本文・料理例が出ていること、広告が本文を割らないことを実機確認。
+              薄いままだと共有 pub 全体に波及するため、内容が痩せていないかは配信前に一度目視する。
+      - [ ] `ads.txt`: 同一 pub のため subdomain 宣言は原則不要（ikezu ADR-0001）。ただし**親 `gatowostudio.com/ads.txt` が
+            当該 pub（ca-pub-3511287061760981）を宣言済み**であることを確認（欠けると「未認証」で配信停止）。
+      - [ ] **Auto ads（自動広告）を無効化し、手動 ins のみで配信する**（devil FUNDAMENTAL 2026-07-03）。Auto ads が on だと
+            Google が in-content の手動配置を無視して anchor/vignette を任意挿入し、今回の配置制御（viewability・ナビ非隣接）が
+            無効化される。**親アカウント側で on だと loader を出していない `/app` にも vignette が差し込まれ**「核心動線を邪魔しない」
+            （殿判断 2026-07-02）に抵触するため、親 `gatowostudio.com`（本家/ikezu/solotask 共通 pub）の Auto ads 設定も確認する。
+      - [ ] **正の検証**（「静かに無広告」の検知。slot 綴りミス・`PUBLIC_` 接頭辞漏れ・Netlify の deploy context 取り違えは
+            すべて無音で無広告に落ちる）: 本番の読み物ページを View source し `data-ad-slot` が実値で入り、広告が実際に配信されること。
+      - [ ] **（ダッシュボードを触るたび再確認）** EEA で同意前は（パーソナライズ）広告が出ないこと。CMP は後から無効化・
+            誤設定され得るがコード側にシグナルは出ないため、一度きりにしない。確認手段（EEA 外＝日本から）: AdSense「プライバシーと
+            メッセージ」のプレビュー、または Chrome DevTools > Sensors の地域オーバーライドで EEA を擬似し同意ゲート発火を見る。
+      - [ ] 自作の初回バナー `DisclaimerNotice` と Google の同意モーダルが**重ならない**こと・広告枠が本文を割らないことを実機確認。
+      - スコープ注記: 読み物は #17、/app は #15 の担当だが、**両者ともコードの loader/枠は配線済み**（loader は読み物=ArticleLayout・
+        /app=app.astro がそれぞれ head に出す）。CMP は Google 純正でドメイン全体に効くため 1 度の公開で両方に適用される。
+        残りの #15 要件（/app の「使い方」テキストによる実質性）は上のチェック項目のとおり、/app 配信を有効化する前に満たす。
 - [ ] Amazon アフィリンクを載せる P5 ページで、規約の指定文言をリンク近傍に主文で置く＋ステマ規制の PR 明示（文言は ADR-0003・#1/P5）。
 - [x] 出典の外部リンク（`src/lib/links.ts` の `MAFF_BALANCE_GUIDE_URL`）の生存確認（2026-07-03 WebFetch で 200・公式ページ在存を確認）。MAFF は URL 再編歴があり、切れると出典の信頼性が落ちる。
 

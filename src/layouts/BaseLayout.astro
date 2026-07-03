@@ -80,6 +80,9 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
       import { registerSW } from 'virtual:pwa-register';
       registerSW({ immediate: true });
     </script>
+    {/* 子レイアウトが追加の head タグを注入する汎用口（現在の利用者は読み物の AdSense loader・#17）。広告固有の
+        in/out 判断は BaseLayout に持ち込まず、loader と広告枠を一体で配線する ArticleLayout 側に閉じる。 */}
+    <slot name="head" />
   </head>
   <body>
     {/* サイト共通ヘッダ。読み物(/) とツール(/app) をどのページからも行き来できるようにする。 */}

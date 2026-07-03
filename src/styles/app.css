@@ -5,17 +5,6 @@
 .app.container {
   max-width: var(--maxw-app);
 }
-.app h1 {
-  margin: 0 0 0.1em;
-  font-size: 1.5rem;
-  letter-spacing: 0.01em;
-}
-.app .lead {
-  margin: 0 0 1em;
-  max-width: var(--maxw); /* 本文テキストは読み幅に留める（日グリッドだけ広げる） */
-  color: var(--color-muted);
-  font-size: 0.95em;
-}
 /* 「食事バランスガイドとは？」への導線。読み物トップの解説アンカーへ飛ばす。 */
 .lead-link {
   white-space: nowrap;
@@ -899,4 +888,57 @@
 }
 .sync-status.is-error {
   color: var(--status-over);
+}
+
+/* --- /app の静的（島の外・SSR）コンテンツ（#15）。client:only 島は初期 HTML に本文が出ないため、見出し・導入・
+   使い方・料理例抜粋をここで静的に持たせ、AdSense の低価値判定を避ける。広告枠はこの後に共通 AdSlot.astro を置く。 */
+.app-intro {
+  margin-bottom: 1.2em;
+}
+.app-intro h1 {
+  margin: 0 0 0.15em;
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
+}
+/* リード文（旧 .app .lead から移設。読み幅に留め、島の前で導入を述べる）。 */
+.app-intro .lead {
+  margin: 0 0 1em;
+  max-width: var(--maxw);
+  color: var(--color-muted);
+  font-size: 0.95em;
+}
+/* 「使い方」「1つの目安」ブロック。読み幅で、ツールの下に静的に続く。 */
+.app-usage {
+  margin-top: 2.5em;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--color-border);
+}
+.app-usage h2 {
+  font-size: 1.15rem;
+  margin: 1.2em 0 0.6em;
+}
+.app-usage h2:first-child {
+  margin-top: 0;
+}
+.app-usage ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.app-usage li {
+  margin: 0.5em 0;
+}
+/* 料理例の抜粋（区分チップ＋「◯つ＝…」）。list-style なしでチップを主役にする。 */
+.app-examples {
+  list-style: none;
+  padding-left: 0;
+}
+.app-examples li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 0.7em;
+}
+.app-examples-note {
+  color: var(--color-muted-strong);
+  font-size: 0.95rem;
 }

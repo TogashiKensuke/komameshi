@@ -10,3 +10,8 @@ export function examplesFor(category: Category, sv: number): string[] {
     (example) => example.examples,
   );
 }
+
+/** ある区分の料理例を SV 昇順で返す（読み物の料理例一覧・/app の抜粋で共用）。 */
+export function examplesByCategory(category: Category): DishExample[] {
+  return EXAMPLES.filter((example) => example.category === category).sort((a, b) => a.sv - b.sv);
+}
