@@ -9,6 +9,13 @@
   # Astro/PWA ビルドに使う Node。開発機は v24 系だが LTS で固定しておく。
   NODE_VERSION = "20"
 
+# AdSense 配信 slot（#17/#15）。pub は定数直書き、slot は公開情報（HTML に出る）なので git 管理でよい。
+# **production context 限定**＝本番デプロイでのみ広告を出し、Deploy Preview には出さない。
+# 値を空にして再デプロイすれば dormant（広告なし）に戻せる。lib/ads が env 未設定なら loader も枠も出さない。
+[context.production.environment]
+  PUBLIC_ADSENSE_SLOT_ARTICLE = "9243017466"
+  PUBLIC_ADSENSE_SLOT_APP = "7338873464"
+
 # Functions v2（sync.mts は export const config.path = '/api/sync' で自ルーティング。コードはヘッダで受ける）。
 [functions]
   directory = "netlify/functions"

@@ -58,10 +58,12 @@
         免責の上）に静的な枠を 1 つ。/app の「使い方」テキストも静的に追加済み（client:only 島は初期 HTML に本文が出ず薄いため）。
         **pub は固定・公開値のため定数直書き**、env に置くのは変動する **slot 2 種**（読み物 `PUBLIC_ADSENSE_SLOT_ARTICLE`・
         /app `PUBLIC_ADSENSE_SLOT_APP`）**のみ**。未設定の側は loader も広告枠も出ない（両者独立に on/off できる）。
-      - ★殿（ダッシュボード＋env・**この順序で**）: (1)「プライバシーとメッセージ」で European regulations message を作成・**公開**
-        （＝先に CMP を用意。env セットが先行すると EEA で同意ゲート無し配信になり得る。CMP は Google 純正でドメイン全体に効くため
-        読み物・/app 共通）、(2) 広告ユニットを**読み物用・/app 用の 2 つ**発行して slot を取得、(3) Netlify のビルド環境変数に
-        `PUBLIC_ADSENSE_SLOT_ARTICLE`・`PUBLIC_ADSENSE_SLOT_APP`＝各発行 slot を設定して再デプロイ。
+      - ★殿（ダッシュボード・**この順序で**）: (1)「プライバシーとメッセージ」で European regulations message を作成・**公開**
+        （＝先に CMP を用意。slot 反映が先行すると EEA で同意ゲート無し配信になり得る。CMP は Google 純正でドメイン全体に効くため
+        読み物・/app 共通）、(2) 広告ユニットを**読み物用・/app 用の 2 つ**発行して slot を取得。
+      - slot の本番設定は **`netlify.toml` の `[context.production.environment]`**（`PUBLIC_ADSENSE_SLOT_ARTICLE` / `PUBLIC_ADSENSE_SLOT_APP`）に
+        git 管理で置き、main へ push すると Netlify の自動デプロイで本番反映される（2026-07-04 設定: article=9243017466 / app=7338873464）。
+        dormant に戻すときは値を空にして再デプロイ。
       - [ ] **/app の実質性ゲート（低価値判定の回避・#15。`PUBLIC_ADSENSE_SLOT_APP` を入れる直前の必須確認）**:
             /app は client:only の空シェルで、初期 HTML にアプリ本文が出ない（h1 も島の中でハイドレート後にのみ出る）。
             現状の静的コンテンツは「使い方」3 項目（うち 2 項目は読み物への外部リンク）のみで、AdSense の低価値/doorway 判定には**弱い**。
