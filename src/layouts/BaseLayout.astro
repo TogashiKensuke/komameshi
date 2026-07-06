@@ -51,6 +51,10 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
       href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"
       rel="stylesheet"
     />
+    {/* raster フォールバック(favicon.ico): 検索結果・旧ブラウザ・SVG 非対応の bot 向け。
+        sizes は .ico の実内容(16/32/48・generate-icons.mjs の icoSizes と対応)を明示。固定解像度と
+        分かるため SVG 対応ブラウザは下の scalable な .svg を優先しやすい。両者とも `pnpm icons` 生成物。 */}
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
     {/* iOS/Android のホーム画面追加（standalone 起動・タイトル）を補助する（manifest と併用） */}

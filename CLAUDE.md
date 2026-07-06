@@ -112,7 +112,7 @@ ADR-0002 = 単一 Astro プロジェクト（React islands）で確定（#2 完�
 - ビルド: `pnpm build`（`dist/`、SW/manifest 生成）/ 配信確認: `pnpm preview`（SW は preview のみ有効）
 - テスト: `pnpm test`（vitest）/ 監視: `pnpm test:watch`
 - 型チェック: `pnpm typecheck`（`astro check`）
-- アイコン再生成: `pnpm icons`（`public/favicon.svg` → `public/icons/`）
+- アイコン再生成: `pnpm icons`（`public/favicon.svg` → `public/icons/` PNG ＋ `public/favicon.ico`）
 
 ## Notes
 - **Netlify 運用注意**（→ #7）: 1プロジェクト超過で同一アカウント全サイトが一時停止する。

@@ -40,6 +40,7 @@
 - [x] 読み物3ページ（`/guide`・`/examples`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
 - [x] `public/robots.txt` と `sitemap-index.xml` が配信。sitemap は読み物＋トップ＋`/privacy` を列挙し、空シェルの `/app` を除外。
 - [ ] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。
+- [ ] `/favicon.ico` が本番で **200**（`public/favicon.ico` をコミットし損ねると 404 のまま。build は `pnpm icons` を呼ばないので生成物のコミットが唯一の配信経路）。あわせて GSC でトップページの再クロールを依頼する。検索結果の favicon はサイト再クロール後に反映され、新規サブドメインでは数日〜数週間かかる（コード側の設定だけでは即時に出ない）。
 - [ ] AdSense / Amazon アフィリの実設置は #12（CMP・近傍主文）完了後（下記「法的」参照）。
 
 ### 同期コード（#6 の残・実往復）

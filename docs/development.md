@@ -15,7 +15,7 @@
 - `pnpm build` … 本番ビルド（`dist/`）。@vite-pwa/astro が SW（`dist/sw.js`）と manifest を生成
 - `pnpm preview` … ビルド成果物をローカル配信（PWA / SW の挙動確認はこの preview で行う。
   `pnpm dev` では SW は無効＝`devOptions.enabled: false`）
-- `pnpm icons` … `public/favicon.svg` から PWA アイコン(PNG)を再生成（出力は `public/icons/` にコミット）
+- `pnpm icons` … `public/favicon.svg` から PWA アイコン(PNG, `public/icons/`) と raster フォールバック favicon(`public/favicon.ico`) を再生成（いずれもコミット）
 
 ## テスト / 型チェック
 計算ロジック（SV合計・過不足判定・買い物リスト合算）は単体テスト必須。
@@ -39,7 +39,7 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/core/` … ドメイン型と純粋ロジック（`types` / `balance` 過不足判定 / `shopping` 買い物リスト / `examples` 補完 / `index` 集約）。フレームワーク非依存
 - `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2）
 - `src/env.d.ts` … Astro / PWA 仮想モジュールの型
-- `public/` … 静的配信物（`favicon.svg` / `icons/`）
+- `public/` … 静的配信物（`favicon.svg` / `favicon.ico` raster フォールバック / `icons/`）
 - `scripts/generate-icons.mjs` … アイコン生成（`pnpm icons`）
 - `astro.config.mjs` … Astro + React + PWA(@vite-pwa/astro) 設定
 - `src/core/*.test.ts` … vitest 単体テスト
