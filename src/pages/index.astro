@@ -4,7 +4,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORIES } from '../core';
-import { READING_PAGES } from '../lib/nav';
+import { PAGES, READING_PAGES } from '../lib/nav';
 
 // 5区分は正本（core の CATEGORIES）を参照して並べる。チップの見た目・区分名は CategoryChip に委ねる。
 const features = [
@@ -27,7 +27,7 @@ const features = [
         その日の過不足を色で確認できます。指定日数ぶんの買い物リストもまとめて作れる、
         栄養素計算をしない「区分の過不足」に絞ったシンプルな道具です。
       </p>
-      <a class="home-cta" href="/app">ツールを開く →</a>
+      <a class="home-cta" href={PAGES.app.href}>ツールを開く →</a>
     </section>
 
     <section class="home-section">
@@ -64,7 +64,7 @@ const features = [
         komameshi はこれに沿った<strong>非公式</strong>の記録ツールです。
       </p>
       <p>
-        <a href="/guide" class="home-official">くわしい解説を読む →</a>
+        <a href={PAGES.guide.href} class="home-official">くわしい解説を読む →</a>
       </p>
     </section>
 
@@ -86,7 +86,7 @@ const features = [
     </section>
 
     <section class="home-section home-cta-foot">
-      <a class="home-cta" href="/app">ツールを開く →</a>
+      <a class="home-cta" href={PAGES.app.href}>ツールを開く →</a>
     </section>
   </main>
 </BaseLayout>

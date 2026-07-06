@@ -3,11 +3,12 @@
 // 読み物 SEO を害さないよう本文を覆わない下部バーにする（Cookie 同意ゲートは廃止。実 Cookie 同意は
 // AdSense 導入時 P5 に Google 認定 CMP へ委ねる）。React ではなく素の script で静的ページでも動かす。#8
 import { DISCLAIMER_ITEMS } from '../lib/legal';
+import { PAGES } from '../lib/nav';
 ---
 
 <div id="disclaimer-notice" class="disclaimer-notice" hidden role="region" aria-label="ご利用上の注意">
   <p class="notice-text">
-    {DISCLAIMER_ITEMS[0]} <a href="/privacy">注意事項の詳細</a>
+    {DISCLAIMER_ITEMS[0]} <a href={PAGES.privacy.href}>注意事項の詳細</a>
   </p>
   <button id="notice-close" type="button" class="notice-close">閉じる</button>
 </div>

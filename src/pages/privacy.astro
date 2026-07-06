@@ -3,6 +3,7 @@
 // 運営者名・連絡先は実値（gatowostudio / 親ドメインの問い合わせ導線）。殿指定 2026-07-02（#12）。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { AMAZON_ASSOCIATE_NOTICE } from '../lib/legal';
+import { PAGES } from '../lib/nav';
 
 const updated = '2026-07-02';
 const CONTACT_URL = 'https://gatowostudio.com/contact';
@@ -53,6 +54,6 @@ const CONTACT_URL = 'https://gatowostudio.com/contact';
     <h2>6. 改定</h2>
     <p>本ポリシーは必要に応じて改定することがあります。改定時は本ページに最新版を掲載します。</p>
 
-    <p><a href="/">← トップへ</a> / <a href="/app">ツールを開く</a></p>
+    <p><a href={PAGES.home.href}>← トップへ</a> / <a href={PAGES.app.href}>ツールを開く</a></p>
   </main>
 </BaseLayout>

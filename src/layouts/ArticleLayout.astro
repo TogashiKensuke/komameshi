@@ -3,7 +3,7 @@
 // 末尾の相互リンク（ほかの読み物へ）を足す。SEO の内部リンクとページ間の一貫した体裁をここに集約する。
 // 本文は <slot />。タイトル/導入は各ページが lib/nav の PAGES から渡す（文言はページ側で二重持ちしない）。
 import BaseLayout from './BaseLayout.astro';
-import { READING_PAGES, isNavActive } from '../lib/nav';
+import { PAGES, READING_PAGES, isNavActive } from '../lib/nav';
 import { adsEnabled, ADSENSE_LOADER_SRC } from '../lib/ads';
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
 const { title, description, lead, jsonLd } = Astro.props;
 const path = Astro.url.pathname;
 // 末尾の「ほかのページ」には自分以外の読み物を出す。自ページ判定は isNavActive に一任し、
-// directory ビルドの末尾スラッシュ（path=/guide/ vs href=/guide）でも正しく自己除外する。
+// href・path の末尾スラッシュの有無は isNavActive が正規化するので、どの表記でも正しく自己除外する。
 const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
 ---
 
@@ -46,7 +46,7 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
           ))
         }
         <li>
-          <a href="/app">ツールを開く</a>
+          <a href={PAGES.app.href}>ツールを開く</a>
           <span class="article-more-blurb">その日の献立を記録して過不足を確認できます。</span>
         </li>
       </ul>

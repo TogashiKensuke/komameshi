@@ -6,7 +6,7 @@ import '../styles/global.css';
 import { pwaInfo } from 'virtual:pwa-info';
 import Disclaimer from '../components/Disclaimer.astro';
 import DisclaimerNotice from '../components/DisclaimerNotice.astro';
-import { SITE_NAV, isNavActive } from '../lib/nav';
+import { PAGES, SITE_NAV, isNavActive } from '../lib/nav';
 
 interface Props {
   title: string;
@@ -88,7 +88,7 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
     {/* サイト共通ヘッダ。読み物(/) とツール(/app) をどのページからも行き来できるようにする。 */}
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-wordmark" href="/">komameshi</a>
+        <a class="site-wordmark" href={PAGES.home.href}>komameshi</a>
         <nav class="site-nav" aria-label="サイト内ナビ">
           {
             SITE_NAV.map((item) => (

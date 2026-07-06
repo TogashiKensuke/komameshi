@@ -3,6 +3,7 @@
 // 初回バナー（DisclaimerNotice）と文言を共有する。Amazon 表記はリンクを載せるページ（P5）に置くため
 // フッター先出しはしない（プラポリには記載）。#8。
 import { DISCLAIMER_ITEMS } from '../lib/legal';
+import { PAGES } from '../lib/nav';
 ---
 
 <footer class="site-disclaimer">
@@ -10,7 +11,7 @@ import { DISCLAIMER_ITEMS } from '../lib/legal';
     {DISCLAIMER_ITEMS.map((item) => <li>{item}</li>)}
   </ul>
   <p class="disclaimer-meta">
-    <a href="/privacy">プライバシーポリシー</a>
+    <a href={PAGES.privacy.href}>{PAGES.privacy.nav}</a>
   </p>
 </footer>
 
