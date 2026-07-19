@@ -56,8 +56,13 @@ export function normalizeSyncCode(input: string): string {
 export function getSyncCode(): string | null {
   return readLocal(CODE_KEY);
 }
-export function setSyncCode(code: string): void {
-  writeLocal(CODE_KEY, code);
+/**
+ * 同期コードを端末に保持する。保存できたら true。
+ * 成否を返すのは、コードが失われるとサーバ上のデータへ到達する手段が永久に無くなるため
+ * （コード一覧も再発行もない設計）。false のときは呼び出し側が「控えてください」と伝えること。
+ */
+export function setSyncCode(code: string): boolean {
+  return writeLocal(CODE_KEY, code);
 }
 export function clearSyncCode(): void {
   removeLocal(CODE_KEY);

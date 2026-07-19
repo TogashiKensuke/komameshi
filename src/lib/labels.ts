@@ -1,4 +1,4 @@
-import { CATEGORIES, categoryTotalsOf, parseIso, weekdayOf } from '../core';
+import { CATEGORIES, categoryTotalsOf, defaultDayLabel, MAX_ARCHIVE, parseIso, weekdayOf } from '../core';
 import type { BalanceStatus, Category, Day, Entry, Meal, SvRange, TargetTier } from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
@@ -26,12 +26,31 @@ export function mealLabel(meal: Meal | undefined): string {
   return meal ? MEAL_LABELS[meal] : MEAL_UNSET_LABEL;
 }
 
-/** 区分ごとの SV 小計テキスト（例「主食2・副菜1」）。0 の区分は出さない。食事見出し・アーカイブ要約で共用。 */
+/**
+ * 区分ごとの SV 小計テキスト（例「主食2、副菜1」）。0 の区分は出さない。食事見出し・日の要約で共用。
+ * 区切りに「・」を使わないのは、区分名そのものが「牛乳・乳製品」と中黒を含むため
+ * （「主菜2・牛乳・乳製品1」が2区分か3区分か読めなくなる）。
+ */
 export function categorySummary(entries: Entry[]): string {
   const totals = categoryTotalsOf(entries);
   return CATEGORIES.filter((category) => totals[category] > 0)
     .map((category) => `${CATEGORY_LABELS[category]}${totals[category]}`)
-    .join('・');
+    .join('、');
+}
+
+/** 料理の品数表示（例「3品」）。単位「品」の唯一の出所（defaultDayLabel の「日目」と同じ方針）。 */
+export function dishCountLabel(count: number): string {
+  return `${count}品`;
+}
+
+/**
+ * 1日の要約（例「3品 / 主食2、副菜1」）。料理が無い日は「0品」だけになる。
+ * 履歴を一覧で眺める画面の共通表記: アーカイブ一覧とカレンダーの日詳細が共用する
+ * （区切り文字を変えるときはここだけ直せば両方に効く）。
+ */
+export function daySummary(entries: Entry[]): string {
+  const summary = categorySummary(entries);
+  return summary ? `${dishCountLabel(entries.length)} / ${summary}` : dishCountLabel(entries.length);
 }
 
 /** 目標SVの3択ラベル（docs/glossary.md 目標SV）。 */
@@ -63,26 +82,64 @@ export function formatSvRange(
   return `${range.min}${separator}${range.max}`;
 }
 
-const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+/** 曜日ラベル。添字は core の weekdayOf と同じ 0=日〜6=土（カレンダーの見出し行とも共用する）。 */
+export const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'];
 
 /** ISO 日付（YYYY-MM-DD）を「7/1（火）」形式へ。日の見出し・日選択の表示に使う（#9）。 */
 export function formatDayDate(iso: string): string {
   // 曜日は core の weekdayOf に一本化する（表示処理での再パースは無視できるコスト）。
   const [, mo, d] = parseIso(iso);
-  return `${mo}/${d}（${WEEKDAYS_JA[weekdayOf(iso)]}）`;
+  return `${mo}/${d}（${WEEKDAY_LABELS[weekdayOf(iso)]}）`;
 }
 
 /** date も label も無い日の既定表示（防御的フォールバック。この module 内でのみ使う）。 */
 const UNTITLED_DAY_LABEL = '（無題の日）';
 
-/**
- * アーカイブ（凍結スナップショット）の日表示。日付があれば「7/1（火）」、無ければ保存 label。
- * ライブ画面（献立/買い物/書き出し）は配列位置(index+1)で日番号を出すので、そこでは使わない
- * （DayEditor / ShoppingList / exporters を参照）。現在の唯一の呼び出し元は ArchiveView。
- */
-export function dayDisplayLabel(day: Pick<Day, 'date' | 'label'>): string {
+// 日の表示名は「どちらの集合の日か」で規約が違うので、2つに分けて対にしてある（types.ts DaySource 参照）:
+// - archivedDayLabel … 退避済み（凍結スナップショット）。日付が無ければ**保存 label** を出す
+// - activeDayLabel   … 編集中。日付が無ければ**配列位置**の通し番号を出す（保存 label は使わない）
+
+/** 退避済みの日の表示。日付があれば「7/1（火）」、無ければ保存 label（types.ts Day.label 参照）。 */
+export function archivedDayLabel(day: Pick<Day, 'date' | 'label'>): string {
   if (day.date) return formatDayDate(day.date);
   return day.label || UNTITLED_DAY_LABEL;
+}
+
+/**
+ * 編集中の日の表示。日付があれば「7/1（火）」、無ければ**配列位置**の通し番号「N日目」。
+ * 消費者: ShoppingList の日選択／CalendarView のコピー先選択。
+ */
+export function activeDayLabel(day: Pick<Day, 'date'>, index: number): string {
+  return day.date ? formatDayDate(day.date) : defaultDayLabel(index + 1);
+}
+
+// アーカイブの「消える／同期されない／控えを取る」まわりの文言。同じ事実を複数画面で述べるので、
+// 表現をここで1つにする。消費者: ArchiveView（一覧の告知・書き出しの注記）／DayEditor（ボタン脇・確認ダイアログ）／
+// App（保存失敗バナー）。
+// 「古い記録」と書かないのは、それだと日付が古い記録が消えると読めてしまい、実挙動と食い違うため
+// （core/plan.ts の archiveDay は退避順の先頭を落とす）。
+
+/** アーカイブが端末内だけに在ることの注意。保存失敗バナーと書き出しの注記で共有する。 */
+export const ARCHIVE_NOT_SYNCED_HINT =
+  'アーカイブした過去の記録は別端末と同期されません（この端末にだけあります）。';
+
+/** アーカイブ一覧の上部に出す上限の告知（消える前の控え手段まで案内する）。 */
+export const ARCHIVE_LIMIT_NOTICE = `アーカイブは上限（${MAX_ARCHIVE}件）です。これ以上アーカイブすると、先に退避したものから順に消えます。残したい記録は「アーカイブを書き出し」で控えてください。`;
+
+/** 書き出しブロックの注記。2形式の役割の違い（CSV は欠落あり）を明記する。 */
+export const ARCHIVE_EXPORT_NOTE = `${ARCHIVE_NOT_SYNCED_HINT}上限を超えると先に退避したものから消えるので、残したい記録は消える前に控えてください。CSV は表計算で開ける形ですが食材メモは含まれません。まるごと控えるなら JSON をお使いください。`;
+
+/** 退避ボタンの脇に出す予告（何が消えるかを名指しする）。 */
+export function archiveEvictHint(evictedLabel: string): string {
+  return `退避すると「${evictedLabel}」が消えます`;
+}
+
+/** 退避の確認ダイアログ本文（不可逆なので、消える記録を名指しして同意を取る）。 */
+export function archiveEvictConfirm(evictedLabel: string): string {
+  return (
+    `アーカイブは上限${MAX_ARCHIVE}件です。この日を退避すると、最も先に退避した「${evictedLabel}」が完全に消えます（元に戻せません）。\n` +
+    `控えが必要なら、いったん取りやめて「アーカイブ」タブで書き出してください。続けますか？`
+  );
 }
 
 // 食材メモ（買い物リストのもと）の UI 文言。目的（買い物用の食材メモ）が伝わるようにする（#10）。

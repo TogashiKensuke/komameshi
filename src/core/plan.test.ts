@@ -6,7 +6,10 @@ import {
   addIngredient,
   AMOUNT_MAX,
   archiveDay,
+  archivedDaysNewestFirst,
+  archiveSnapshot,
   canAddDay,
+  copyDayEntries,
   createDay,
   createEmptyPlan,
   createEntry,
@@ -15,11 +18,13 @@ import {
   ensureAtLeastOneDay,
   groupEntriesByMeal,
   hasDayWithDate,
+  isArchiveFull,
   MAX_ARCHIVE,
   MAX_DAYS,
   MEAL_ORDER,
   nextDayLabel,
   nextDayLabelForPlan,
+  nextEvictedArchiveDay,
   normalizeAmount,
   normalizePlan,
   normalizeSv,
@@ -187,6 +192,65 @@ describe('archiveDay / restoreDay / deleteArchivedDay（#13）', () => {
     expect(restoreDay(clash, 'arc')).toBe(clash); // 日付が day-0 と衝突
   });
 
+  it('上限未満なら退避しても溢れない（先頭が残る）', () => {
+    let plan: Plan = {
+      ...createEmptyPlan('basic'),
+      archive: Array.from({ length: MAX_ARCHIVE - 1 }, (_, i) => createDay(`old-${i}`, { label: `${i}` })),
+      days: [createDay('active', { label: '新規' })],
+    };
+    expect(nextEvictedArchiveDay(plan)).toBeUndefined();
+    expect(isArchiveFull(plan)).toBe(false);
+    plan = archiveDay(plan, 'active');
+    expect(plan.archive).toHaveLength(MAX_ARCHIVE);
+    expect(plan.archive?.[0].id).toBe('old-0'); // 何も落ちていない
+  });
+
+  it('上限に達したら、次に溢れる日を名指しできる（消えるのは退避順の先頭）', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      // 退避順（配列順）と日付順をわざとずらす: 先頭 old-0 の日付が一番新しい。
+      archive: Array.from({ length: MAX_ARCHIVE }, (_, i) =>
+        createDay(`old-${i}`, { label: `${i}`, date: addDaysIso('2026-01-01', MAX_ARCHIVE - i) }),
+      ),
+      days: [createDay('active', { label: '新規' })],
+    };
+    expect(isArchiveFull(plan)).toBe(true);
+    // 日付が最も古い old-89 ではなく、最も先に退避した old-0 が消える。
+    expect(nextEvictedArchiveDay(plan)?.id).toBe('old-0');
+    expect(archiveDay(plan, 'active').archive?.some((d) => d.id === 'old-0')).toBe(false);
+  });
+
+  it('archiveSnapshot は plan 形式で履歴だけを取り出す（食材・id も保つ無損失の控え）', () => {
+    const archived = {
+      ...createDay('a1', { label: '先週', date: '2026-06-30' }),
+      entries: [
+        createEntry('e1', {
+          category: 'shusai',
+          sv: 2,
+          dishName: '生姜焼き',
+          ingredients: [createIngredient('豚肉', 200, 'g')],
+        }),
+      ],
+    };
+    const plan: Plan = { ...planWithDays(1), archive: [archived] };
+    const snapshot = archiveSnapshot(plan);
+    expect(snapshot.version).toBe(plan.version);
+    expect(snapshot.targetTier).toBe(plan.targetTier);
+    expect(snapshot.days).toEqual([]); // アクティブは含めない（履歴の控えなので）
+    expect(snapshot.archive?.[0].entries[0].ingredients).toEqual([{ name: '豚肉', amount: 200, unit: 'g' }]);
+    // 配列は複製して返す（書き出し前に並べ替え等をしても plan 本体を壊さない）。
+    expect(snapshot.archive).not.toBe(plan.archive);
+  });
+
+  it('archivedDaysNewestFirst は元配列を破壊しない', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      archive: [createDay('a', { label: 'a' }), createDay('b', { label: 'b' })],
+    };
+    expect(archivedDaysNewestFirst(plan).map((d) => d.id)).toEqual(['b', 'a']);
+    expect(plan.archive?.map((d) => d.id)).toEqual(['a', 'b']); // 呼び出し後も元のまま
+  });
+
   it('アーカイブの日を完全に削除する', () => {
     const plan: Plan = {
       ...createEmptyPlan('basic'),
@@ -194,6 +258,129 @@ describe('archiveDay / restoreDay / deleteArchivedDay（#13）', () => {
       archive: [createDay('a', { label: 'a' }), createDay('b', { label: 'b' })],
     };
     expect(deleteArchivedDay(plan, 'a').archive?.map((d) => d.id)).toEqual(['b']);
+  });
+});
+
+describe('copyDayEntries（カレンダーの「この日をコピー」）', () => {
+  /** day-0 に2品（うち1品は食材つき）を入れた2日ぶんの plan。 */
+  function planWithMeal(): Plan {
+    let plan = planWithDays(2);
+    plan = addEntry(
+      plan,
+      'day-0',
+      createEntry('e1', { category: 'shushoku', sv: 1, dishName: 'ごはん', meal: 'breakfast' }),
+    );
+    plan = addEntry(plan, 'day-0', createEntry('e2', { category: 'shusai', sv: 2, dishName: '焼き鮭' }));
+    return addIngredient(plan, 'day-0', 'e1', createIngredient('米', 1, '合'));
+  }
+
+  const from = (id: string, source: 'active' | 'archive' = 'active') => ({ id, source });
+
+  it('献立を丸ごと別のアクティブな日へ追記する（新しい id で複製）', () => {
+    const before = planWithMeal();
+    const after = copyDayEntries(before, from('day-0'), 'day-1', ['new-1', 'new-2']);
+    const copied = after.days.find((d) => d.id === 'day-1')!.entries;
+    expect(copied.map((e) => [e.id, e.dishName])).toEqual([
+      ['new-1', 'ごはん'],
+      ['new-2', '焼き鮭'],
+    ]);
+    expect(copied[0].meal).toBe('breakfast');
+    expect(copied[0].ingredients).toEqual([{ name: '米', amount: 1, unit: '合' }]);
+    // コピー元は変わらない。
+    expect(before.days.find((d) => d.id === 'day-0')!.entries.map((e) => e.id)).toEqual(['e1', 'e2']);
+  });
+
+  it('既存の献立に「追記」する（置き換えない）', () => {
+    let plan = planWithMeal();
+    plan = addEntry(plan, 'day-1', createEntry('keep', { category: 'fruit', sv: 1, dishName: 'みかん' }));
+    const after = copyDayEntries(plan, from('day-0'), 'day-1', ['n1', 'n2']);
+    expect(after.days.find((d) => d.id === 'day-1')!.entries.map((e) => e.id)).toEqual([
+      'keep',
+      'n1',
+      'n2',
+    ]);
+  });
+
+  it('食材はコピー元と参照を共有しない', () => {
+    const after = copyDayEntries(planWithMeal(), from('day-0'), 'day-1', ['n1', 'n2']);
+    const source = after.days.find((d) => d.id === 'day-0')!.entries[0];
+    const copy = after.days.find((d) => d.id === 'day-1')!.entries[0];
+    expect(copy.ingredients).toEqual(source.ingredients);
+    expect(copy.ingredients![0]).not.toBe(source.ingredients![0]);
+  });
+
+  it('アーカイブの日からもコピーできる（過去の献立を今の日へ）', () => {
+    const archived = {
+      ...createDay('arc', { label: '先週', date: '2026-06-01' }),
+      entries: [createEntry('a1', { category: 'fukusai', sv: 1, dishName: 'ひじき煮' })],
+    };
+    const plan: Plan = { ...planWithDays(1), archive: [archived] };
+    const after = copyDayEntries(plan, from('arc', 'archive'), 'day-0', ['n1']);
+    expect(after.days[0].entries.map((e) => [e.id, e.dishName])).toEqual([['n1', 'ひじき煮']]);
+    // アーカイブ側は元のまま残る（コピーであって復元ではない）。
+    expect(after.archive).toEqual(plan.archive);
+  });
+
+  it('id が同じでも出どころが違えば別の日としてコピーできる', () => {
+    // 同期の取り込みで days と archive に同じ id が居るとき、履歴側から編集中側へのコピーは正当な操作。
+    const plan: Plan = {
+      ...planWithDays(1), // day-0（アクティブ）
+      archive: [
+        {
+          ...createDay('day-0', { label: '先週', date: '2026-06-01' }),
+          entries: [createEntry('a1', { category: 'fukusai', sv: 1, dishName: 'ひじき煮' })],
+        },
+      ],
+    };
+    const after = copyDayEntries(plan, from('day-0', 'archive'), 'day-0', ['n1']);
+    expect(after.days[0].entries.map((e) => e.dishName)).toEqual(['ひじき煮']);
+  });
+
+  it('source で days と archive を撃ち分ける（id が両方に居ても取り違えない）', () => {
+    // 同期の取り込みはリモートの days とローカルの archive を併合するので、同じ id が両方に居られる。
+    const plan: Plan = {
+      ...planWithDays(2),
+      archive: [
+        {
+          ...createDay('day-0', { label: '先週', date: '2026-06-01' }),
+          entries: [createEntry('a1', { category: 'fukusai', sv: 1, dishName: '履歴の副菜' })],
+        },
+      ],
+    };
+    const withMeal = addEntry(
+      plan,
+      'day-0',
+      createEntry('e1', { category: 'fruit', sv: 1, dishName: 'アクティブの果物' }),
+    );
+    // archive を指定したら、同じ id のアクティブな日ではなく履歴側の献立が複製される。
+    const after = copyDayEntries(withMeal, from('day-0', 'archive'), 'day-1', ['n1']);
+    expect(after.days.find((d) => d.id === 'day-1')!.entries[0].dishName).toBe('履歴の副菜');
+  });
+
+  it('日を増やさない（MAX_DAYS 上限・日付一意に触れない）', () => {
+    let plan = planWithDays(MAX_DAYS);
+    plan = addEntry(plan, 'day-0', createEntry('e1', { category: 'fruit', sv: 1, dishName: 'りんご' }));
+    const after = copyDayEntries(plan, from('day-0'), 'day-1', ['n1']);
+    expect(after.days).toHaveLength(MAX_DAYS);
+    expect(after.days.find((d) => d.id === 'day-1')!.entries).toHaveLength(1);
+  });
+
+  it.each([
+    ['コピー元が無い', from('missing'), 'day-1', ['n1', 'n2']],
+    ['出どころ違いでコピー元が見つからない', from('day-0', 'archive'), 'day-1', ['n1', 'n2']],
+    ['コピー先がアクティブに無い', from('day-0'), 'missing', ['n1', 'n2']],
+    ['同じ日への自己コピー（出どころも同じ）', from('day-0'), 'day-0', ['n1', 'n2']],
+    ['ids が足りない（部分コピーにしない）', from('day-0'), 'day-1', ['n1']],
+    ['ids が多い', from('day-0'), 'day-1', ['n1', 'n2', 'n3']],
+    ['ids が重複している（同一 id の entry を作らない）', from('day-0'), 'day-1', ['n1', 'n1']],
+  ])('%s ときは plan を変更しない', (_case, source, to, ids) => {
+    const plan = planWithMeal();
+    expect(copyDayEntries(plan, source, to, ids)).toBe(plan);
+  });
+
+  it('コピー元の献立が空なら何もしない', () => {
+    const plan = planWithDays(2);
+    expect(copyDayEntries(plan, from('day-0'), 'day-1', [])).toBe(plan);
   });
 });
 

@@ -3,9 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { ArchiveView } from './ArchiveView';
 import { createEmptyPlan, createDay, MAX_DAYS } from '../core';
+import { downloadCsv, downloadJson } from '../lib/download';
 import type { Plan } from '../core';
 
-afterEach(cleanup);
+// 書き出しは「消える前の唯一の控え」なので、押した結果どの関数へ何を渡すかまで固定する。
+vi.mock('../lib/download', () => ({ downloadCsv: vi.fn(), downloadJson: vi.fn() }));
+vi.mock('../lib/clock', () => ({ todayIso: () => '2026-07-19' }));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 function planWithArchive(archiveCount: number, activeCount = 1): Plan {
   return {
@@ -45,6 +53,40 @@ describe('ArchiveView（#13）', () => {
     const { container } = render(<ArchiveView plan={planWithArchive(1)} dispatch={dispatch} />);
     fireEvent.click(container.querySelector('.archive-item .btn-danger')!);
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('書き出し（CSV）を出し、中身があれば押せる（消える前の控え手段）', () => {
+    const { container } = render(<ArchiveView plan={planWithArchive(1)} dispatch={vi.fn()} />);
+    const exportBtn = container.querySelector<HTMLButtonElement>('.export-actions .btn-quiet');
+    expect(container.querySelector('.export-title')?.textContent).toContain('アーカイブを書き出し');
+    // 退避した日に料理が無ければ書き出す中身も無いので押せない。
+    expect(exportBtn?.disabled).toBe(true);
+  });
+
+  it('料理のあるアーカイブは CSV / JSON の2形式で書き出せる', () => {
+    const plan = planWithArchive(0);
+    plan.archive = [
+      {
+        ...createDay('a0', { label: '先週', date: '2026-06-30' }),
+        entries: [{ id: 'x', category: 'shushoku' as const, sv: 1, dishName: 'ごはん' }],
+      },
+    ];
+    const { container } = render(<ArchiveView plan={plan} dispatch={vi.fn()} />);
+    const [csv, json] = container.querySelectorAll<HTMLButtonElement>('.export-actions .btn-quiet');
+    expect(csv.disabled).toBe(false);
+    expect(json.disabled).toBe(false);
+
+    fireEvent.click(csv);
+    expect(downloadCsv).toHaveBeenCalledWith(
+      'komameshi-archive-2026-07-19.csv', // 控えは複数回取るのでファイル名に日付を入れる
+      expect.arrayContaining([expect.arrayContaining(['2026-06-30', 'その他', '主食', 'ごはん', '1', ''])]),
+    );
+
+    fireEvent.click(json);
+    const [filename, snapshot] = vi.mocked(downloadJson).mock.calls[0];
+    expect(filename).toBe('komameshi-archive-2026-07-19.json');
+    // JSON は plan 形式（＝将来そのまま取り込める形）で、アクティブは含まない。
+    expect(snapshot).toMatchObject({ days: [], archive: [{ id: 'a0' }] });
   });
 
   it('アクティブが上限のとき復元ボタンは無効', () => {

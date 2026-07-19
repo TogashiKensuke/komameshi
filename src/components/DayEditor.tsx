@@ -3,20 +3,21 @@ import { defaultDayLabel, groupEntriesByMeal, ISO_DATE_MAX, ISO_DATE_MIN } from 
 import type { Day, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
 import { MealSection } from './MealSection';
-import { formatDayDate } from '../lib/labels';
+import { archiveEvictConfirm, archiveEvictHint, formatDayDate } from '../lib/labels';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
 
 // 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ通し番号）・日付入力（任意で選ぶ）・
 // 過不足ゲージ・食事ごとのセクション。日の識別は「通し番号 or 日付」だけを見せ、名前ラベルは
 // UI に出さない（番号で十分）。data 上の label はアーカイブ表示用の自動値として保持する
-// （ライブ画面＝献立/買い物/書き出しは位置の通し番号 index+1 を使う）。
+// （編集中の画面＝献立/買い物/書き出しは位置の通し番号 index+1 を使う）。
 export function DayEditor({
   day,
   index,
   tier,
   dispatch,
   takenDates,
+  evictedDayLabel,
 }: {
   day: Day;
   /** plan.days 内の位置（0 始まり）。見出しの通し番号（index+1）に使う。 */
@@ -25,10 +26,31 @@ export function DayEditor({
   dispatch: (action: PlanAction) => void;
   /** 他の日が使っている日付。重複入力を無反応にせずメッセージで返すために受け取る。 */
   takenDates: string[];
+  /**
+   * この日を退避したとき押し出されて消える記録の表示名（消えるものが無ければ null）。
+   * 件数と上限ではなく「何が消えるか」を受け取るのは、消える対象の決定を core に置いたまま
+   * UI では名指しで同意を取れるようにするため（core の nextEvictedArchiveDay）。
+   */
+  evictedDayLabel: string | null;
 }) {
   const groups = groupEntriesByMeal(day.entries);
   // 重複日付は setDayDate が無言で無視するので、UI 側で気づけるよう理由を表示する。
   const [duplicate, setDuplicate] = useState(false);
+  // 退避を取りやめたことを伝える（confirm を拒否しても押しても無反応、に見せない）。
+  const [canceled, setCanceled] = useState(false);
+  // 空の日は退避しても無意味＋履歴を汚すので不可（disabled の理由 = この1つの述語）。
+  const canArchive = day.entries.length > 0;
+
+  function archiveThisDay() {
+    // 完全削除（ArchiveView）に confirm があるのに、押し出しによる消滅だけ無告知なのは
+    // 保護レベルの不揃いなので、同じ重みで、何が消えるかを名指しして確認する。
+    if (evictedDayLabel && !window.confirm(archiveEvictConfirm(evictedDayLabel))) {
+      setCanceled(true);
+      return;
+    }
+    setCanceled(false);
+    dispatch({ type: 'archiveDay', dayId: day.id, refillId: newId() });
+  }
 
   function changeDate(value: string) {
     if (value !== '' && takenDates.includes(value)) {
@@ -66,12 +88,22 @@ export function DayEditor({
           className="btn-quiet"
           // 消さずにアーカイブへ退避（完全削除はアーカイブ画面から）。#13。最後の1日でも可＝空になる場合は
           // reducer がまっさらな1日を補充する（refillId を渡す）。空の日は退避しても無意味＋履歴を汚すので不可。
-          disabled={day.entries.length === 0}
-          title={day.entries.length === 0 ? '料理を追加すると退避できます' : undefined}
-          onClick={() => dispatch({ type: 'archiveDay', dayId: day.id, refillId: newId() })}
+          disabled={!canArchive}
+          title={canArchive ? undefined : '料理を追加すると退避できます'}
+          onClick={archiveThisDay}
         >
           アーカイブ
         </button>
+        {/* 押す前に「引き換えに何が消えるか」を出す（confirm は押した後の最後の砦）。
+            ボタンの外に出すのは、読み上げのボタン名を「アーカイブ」のまま保つため。 */}
+        {evictedDayLabel && canArchive && (
+          <span className="day-archive-warn">{archiveEvictHint(evictedDayLabel)}</span>
+        )}
+        {canceled && (
+          <span className="day-date-note" role="status">
+            アーカイブを取りやめました
+          </span>
+        )}
       </header>
 
       <BalanceBars day={day} tier={tier} />

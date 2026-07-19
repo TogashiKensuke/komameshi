@@ -16,7 +16,19 @@
   font-size: 0.85em;
 }
 
-/* --- ビュー切替タブ（献立 / 買い物リスト / 同期） --- */
+/* 保存失敗の警告（#19）。入力が失われ得る唯一の状態なので、タブより上・本文幅いっぱいで出す
+   （.app-note のような控えめな注記と違い、見落とされては困る）。 */
+.save-error {
+  margin: 0 0 1em;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--color-warn);
+  border-radius: var(--radius);
+  background: var(--color-warn-bg);
+  color: var(--color-text);
+  font-size: 0.9em;
+}
+
+/* --- ビュー切替タブ（献立 / 買い物リスト / カレンダー / アーカイブ / 同期） --- */
 .views {
   position: sticky;
   top: 0;
@@ -39,6 +51,14 @@
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
+}
+/* タブが5つあるとスマホ幅では必ず折り返す。sticky で常時上部に居座るぶん、狭い画面では
+   文字と余白を詰めて2段目の高さを抑え、核心動線（過不足ゲージ）を押し下げすぎないようにする。 */
+@media (max-width: 480px) {
+  .view-tab {
+    font-size: 0.85rem;
+    padding: 0.35em 0.7em;
+  }
 }
 
 /* --- 献立ビューのレイアウト --- */
@@ -529,6 +549,14 @@
   font-size: 0.82em;
   color: var(--color-muted);
 }
+/* アーカイブ上限に達している予告。押すと最古の記録が消えるので、--color-muted ではなく
+   警告色（過剰と同じ琥珀）で「代償がある操作」だと分かるようにする。 */
+.day-archive-warn {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 0.78em;
+  color: var(--color-warn);
+}
 /* 地味なボタン。非破壊(.btn-quiet)と破壊的(.btn-danger)でベース共通・hover の意味づけだけ分ける。 */
 .btn-quiet,
 .btn-danger {
@@ -545,8 +573,8 @@
   color: var(--color-text);
 }
 .btn-danger:hover {
-  border-color: var(--status-over);
-  color: var(--status-over);
+  border-color: var(--color-warn);
+  color: var(--color-warn);
 }
 .app-error button + button {
   margin-left: 0.5em;
@@ -755,7 +783,7 @@
 .md-note {
   margin: 0 0 0.3em;
   font-size: 0.8em;
-  color: var(--status-over);
+  color: var(--color-warn);
 }
 .md-text {
   width: 100%;
@@ -768,14 +796,9 @@
   resize: vertical;
 }
 
-/* --- 外部出力（#11: CSV/TSV/.ics ダウンロード） --- */
-.exports {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2em;
-  margin-top: 1.2em;
-}
+/* --- 外部出力（#11: CSV/TSV/.ics/JSON ダウンロード）。骨格は components/ExportGroup.tsx --- */
 .export-group {
+  margin-top: 1.2em;
   display: flex;
   flex-direction: column;
   gap: 0.5em;
@@ -794,6 +817,161 @@
   margin: 0;
   font-size: 0.78em;
   color: var(--color-muted);
+}
+
+/* --- カレンダー（履歴の月グリッド＋日のコピー・#19） --- */
+/* 月グリッドは横幅を使いたいので読み幅(--maxw)には収めない。幅の根拠は global.css の --maxw-calendar。 */
+.calendar {
+  max-width: var(--maxw-calendar);
+  margin-inline: auto;
+}
+.calendar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin: 1em 0 0.8em;
+}
+.calendar-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  text-align: center;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.calendar-weekday {
+  padding: 0.3em 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+/* セルは横長（月表示の通例）。記録の有無を「地色＋品数」の2チャネルで示し、色だけに頼らない。
+   min-height はタップ目標（44px 目安）を割らない下限として置く。 */
+.calendar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-height: 3.4em;
+  padding: 0.25em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  cursor: pointer;
+}
+.calendar-cell.is-outside .calendar-date {
+  color: var(--color-muted);
+}
+.calendar-cell.has-record {
+  background: var(--color-brand-soft);
+}
+/* 「今日」と「選択中」は同時に成立するので、枠線どうしで区別すると見分けがつかない。
+   今日＝日付を塗りつぶしピル（カレンダーの通例）、選択中＝セルの枠、と別チャネルに分ける。 */
+.calendar-cell.is-today .calendar-date {
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
+  font-weight: 700;
+}
+.calendar-cell.is-selected {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+.calendar-date {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+.calendar-count {
+  color: var(--color-brand);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.calendar-detail {
+  margin-top: 1.2em;
+}
+.calendar-detail-title {
+  margin: 0 0 0.5em;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+.calendar-copy-notice {
+  margin: 0 0 0.8em;
+  padding: 0.5em 0.7em;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-soft);
+  color: var(--color-text);
+  font-size: 0.85em;
+}
+.calendar-day {
+  margin-bottom: 1em;
+  padding: 0.8em 0.9em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+.calendar-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6em;
+}
+.calendar-day-source {
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted-strong);
+  font-size: 0.75rem;
+}
+.calendar-day-summary {
+  color: var(--color-muted-strong);
+  font-size: 0.85em;
+}
+.calendar-entries {
+  margin: 0.6em 0;
+  padding: 0;
+  list-style: none;
+}
+.calendar-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.25em 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.calendar-entry-meal {
+  min-width: 3em;
+  color: var(--color-muted);
+  font-size: 0.8em;
+}
+.calendar-entry-dish {
+  flex: 1;
+}
+.calendar-entry-sv {
+  color: var(--color-muted-strong);
+  font-size: 0.85em;
+}
+.calendar-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+}
+.calendar-copy-target {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.85em;
 }
 
 /* --- アーカイブ（#13） --- */
@@ -832,6 +1010,11 @@
 .archive-summary {
   font-size: 0.82em;
   color: var(--color-muted);
+}
+/* 復元できない理由。要約とは別要素にして、要約内の区切り文字と混ざらないようにする。 */
+.archive-clash-note {
+  font-size: 0.82em;
+  color: var(--color-warn);
 }
 .archive-actions {
   display: flex;
@@ -887,7 +1070,7 @@
   color: var(--status-ok);
 }
 .sync-status.is-error {
-  color: var(--status-over);
+  color: var(--color-warn);
 }
 
 /* --- /app の静的（島の外・SSR）コンテンツ（#15）。client:only 島は初期 HTML に本文が出ないため、見出し・導入・

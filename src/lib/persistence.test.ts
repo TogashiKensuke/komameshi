@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { createDay, createEmptyPlan, PLAN_VERSION } from '../core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { archiveSnapshot, createDay, createEmptyPlan, normalizePlan, PLAN_VERSION } from '../core';
 import type { Plan } from '../core';
-import { loadPlan, resolveInitialPlan, savePlan } from './persistence';
+import {
+  isValidPlan,
+  loadPlan,
+  loadPlanBackup,
+  migrateToV3,
+  readSavedPlanText,
+  resolveInitialPlan,
+  savePlan,
+  savePlanBackup,
+} from './persistence';
 
 const KEY = 'komameshi:plan';
 
@@ -185,6 +194,78 @@ describe('persistence（localStorage 保存/復元）', () => {
       }),
     );
     expect(loadPlan()).toBeNull();
+  });
+});
+
+describe('保存失敗の通知（容量超過・localStorage 無効）', () => {
+  it('savePlan は書けたら true、失敗したら false を返す（App が利用者に伝える）', () => {
+    const plan = samplePlan();
+    expect(savePlan(plan)).toBe(true);
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    expect(savePlan(plan)).toBe(false);
+    setItem.mockRestore();
+  });
+
+  it('保存に失敗しても throw しない（描画中に落ちて復帰不能にならない）', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('disabled');
+    });
+    expect(() => savePlan(samplePlan())).not.toThrow();
+    setItem.mockRestore();
+  });
+
+  it('savePlanBackup も成否を返す（false なら「元に戻す」を出さない）', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    expect(savePlanBackup(samplePlan())).toBe(false);
+    setItem.mockRestore();
+    expect(savePlanBackup(samplePlan())).toBe(true);
+  });
+});
+
+describe('readSavedPlanText（消去前の控え用の抜け道）', () => {
+  it('loadPlan が null にする壊れたデータでも、生の文字列は取り出せる', () => {
+    localStorage.setItem(KEY, '{壊れたJSON');
+    expect(loadPlan()).toBeNull();
+    expect(readSavedPlanText()).toBe('{壊れたJSON');
+  });
+
+  it('保存が無ければ null', () => {
+    expect(readSavedPlanText()).toBeNull();
+  });
+});
+
+describe('archiveSnapshot の控えが将来そのまま取り込める形であること', () => {
+  it('JSON 直列化を往復しても検証・移行・正規化を通る', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('high'),
+      days: [createDay('d1', { label: '1日目', date: '2026-07-01' })],
+      archive: [createDay('a1', { label: '先週', date: '2026-06-30' })],
+    };
+    // 書き出し → ファイル → 読み込み、と同じ経路を通す。
+    const roundTripped: unknown = JSON.parse(JSON.stringify(archiveSnapshot(plan)));
+    expect(isValidPlan(migrateToV3(roundTripped))).toBe(true);
+    const restored = normalizePlan(migrateToV3(roundTripped) as Plan);
+    expect(restored.archive?.map((d) => d.id)).toEqual(['a1']);
+    expect(restored.targetTier).toBe('high');
+  });
+});
+
+describe('savePlanBackup（同期取り込みの1世代退避）', () => {
+  it('archive は退避しない（元に戻す時に使われないので容量だけ食う）', () => {
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      days: [createDay('d1', { label: '1日目', date: '2026-07-01' })],
+      archive: [createDay('a1', { label: '先週', date: '2026-06-30' })],
+    };
+    savePlanBackup(plan);
+    const restored = loadPlanBackup();
+    expect(restored?.days.map((d) => d.id)).toEqual(['d1']);
+    expect(restored?.archive).toBeUndefined();
   });
 });
 

@@ -12,11 +12,11 @@ const entries: Entry[] = [
 ];
 
 describe('MealSection', () => {
-  it('SV小計を見出しに出す（主食2・副菜1）', () => {
+  it('SV小計を見出しに出す（主食2、副菜1）', () => {
     const { container } = render(
       <MealSection dayId="d1" meal="breakfast" entries={entries} dispatch={vi.fn()} />,
     );
-    expect(container.querySelector('.meal-subtotal')?.textContent).toBe('主食2・副菜1');
+    expect(container.querySelector('.meal-subtotal')?.textContent).toBe('主食2、副菜1');
   });
 
   it('＋追加はセクションの meal で addEntry を dispatch する（誤入力しない）', () => {

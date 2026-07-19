@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { aggregateShoppingList, defaultDayLabel, keyOf, toMarkdown } from '../core';
+import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
-import { formatDayDate } from '../lib/labels';
+import { activeDayLabel } from '../lib/labels';
 import { shoppingRows } from '../lib/exporters';
 import { downloadCsv, downloadTsv } from '../lib/download';
+import { ExportGroup } from './ExportGroup';
 
 // 「買い物リスト」ビュー（#4 P2）: 選んだ日の全食材を同名・同単位で合算（core の aggregateShoppingList）。
 // 倍率で全体を scale し、結果を Markdown でコピーできる（core の toMarkdown）。
@@ -48,8 +49,7 @@ export function ShoppingList({ plan }: { plan: Plan }) {
                   checked={!excludedDays.has(day.id)}
                   onChange={() => toggleDay(day.id)}
                 />
-                {/* 未日付は位置の通し番号("N日目")で示し、献立ビューの日番号と一致させる。 */}
-                {day.date ? formatDayDate(day.date) : defaultDayLabel(index + 1)}
+                {activeDayLabel(day, index)}
               </label>
             ))}
           </div>
@@ -87,31 +87,26 @@ export function ShoppingList({ plan }: { plan: Plan }) {
         </ul>
       )}
 
-      <div className="exports">
-        <div className="export-group">
-          <h3 className="export-title">買い物リストを書き出し</h3>
-          <div className="export-actions">
-            <button
-              type="button"
-              className="btn-quiet"
-              disabled={items.length === 0}
-              onClick={() => downloadCsv('komameshi-shopping.csv', shoppingRows(items))}
-            >
-              CSV
-            </button>
-            <button
-              type="button"
-              className="btn-quiet"
-              disabled={items.length === 0}
-              onClick={() => downloadTsv('komameshi-shopping.tsv', shoppingRows(items))}
-            >
-              TSV
-            </button>
-          </div>
-          <p className="export-note">CSV は Excel・Google スプレッドシートで開けます。</p>
-          <MarkdownExport markdown={markdown} />
-        </div>
-      </div>
+      <ExportGroup title="買い物リストを書き出し" note="CSV は Excel・Google スプレッドシートで開けます。">
+        <button
+          type="button"
+          className="btn-quiet"
+          disabled={items.length === 0}
+          onClick={() => downloadCsv('komameshi-shopping.csv', shoppingRows(items))}
+        >
+          CSV
+        </button>
+        <button
+          type="button"
+          className="btn-quiet"
+          disabled={items.length === 0}
+          onClick={() => downloadTsv('komameshi-shopping.tsv', shoppingRows(items))}
+        >
+          TSV
+        </button>
+      </ExportGroup>
+      {/* Markdown は「ダウンロード」ではなく貼り付け用なので、書き出しブロックの外に置く。 */}
+      <MarkdownExport markdown={markdown} />
     </section>
   );
 }

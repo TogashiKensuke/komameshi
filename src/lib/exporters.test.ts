@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, ShoppingItem } from '../core';
 import { formatDayDate } from './labels';
-import { planIcsEvents, planRows, shoppingRows } from './exporters';
+import { archiveRows, planIcsEvents, planRows, shoppingRows } from './exporters';
 
 function samplePlan(): Plan {
   return {
@@ -46,6 +46,45 @@ describe('planRows', () => {
       // 日付なしの u1 は配列3番目(index 2) → "3日目"。保存 label('買い出し日') ではなく位置で識別する。
       ['3日目', '夕食', '主菜', 'カレー', '2', ''],
     ]);
+  });
+});
+
+describe('archiveRows', () => {
+  function planWithArchive(): Plan {
+    return {
+      ...samplePlan(),
+      archive: [
+        // 先に退避した方（＝上限超過で先に消える方）を配列先頭に置く。
+        { id: 'a1', label: '先週', date: '2026-06-20', entries: [{ id: 'x1', meal: 'dinner', category: 'shusai', sv: 2, dishName: 'カレー' }] },
+        { id: 'a2', label: '買い出し日', entries: [{ id: 'x2', category: 'fukusai', sv: 1, dishName: 'サラダ' }] }, // 日付なし
+      ],
+    };
+  }
+
+  it('新しい順で書き出し、日付なしの日は保存 label で識別する', () => {
+    expect(archiveRows(planWithArchive())).toEqual([
+      ['日付', '食事', '区分', '料理', 'SV(つ)', '参考URL'],
+      // 末尾が新しい → a2 が先。位置の通し番号ではなく保存 label を使う（凍結スナップショットのため）。
+      ['買い出し日', 'その他', '副菜', 'サラダ', '1', ''],
+      ['2026-06-20', '夕食', '主菜', 'カレー', '2', ''],
+    ]);
+  });
+
+  it('plan.archive を破壊しない（表示の並びを壊さない）', () => {
+    const plan = planWithArchive();
+    archiveRows(plan);
+    expect(plan.archive?.map((d) => d.id)).toEqual(['a1', 'a2']); // 呼び出し後も元の順
+  });
+
+  it('アクティブな日は混ざらない（履歴だけを書き出す）', () => {
+    const rows = archiveRows(planWithArchive()).flat();
+    expect(rows).not.toContain('ごはん'); // days 側の料理
+    expect(rows).not.toContain('2026-07-01');
+  });
+
+  it('archive が無い/空ならヘッダだけ返す（呼び出し側が「中身なし」を判定できる）', () => {
+    expect(archiveRows(samplePlan())).toEqual([['日付', '食事', '区分', '料理', 'SV(つ)', '参考URL']]);
+    expect(archiveRows({ ...samplePlan(), archive: [] })).toHaveLength(1);
   });
 });
 

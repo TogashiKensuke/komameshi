@@ -1,6 +1,24 @@
-import { canAddDay, hasDayWithDate, MAX_ARCHIVE, MAX_DAYS } from '../core';
+import {
+  archivedDays,
+  archivedDaysNewestFirst,
+  archiveSnapshot,
+  canAddDay,
+  hasAnyEntries,
+  hasDayWithDate,
+  isArchiveFull,
+  MAX_DAYS,
+} from '../core';
 import type { Plan } from '../core';
-import { categorySummary, dayDisplayLabel } from '../lib/labels';
+import {
+  ARCHIVE_EXPORT_NOTE,
+  ARCHIVE_LIMIT_NOTICE,
+  archivedDayLabel,
+  daySummary,
+} from '../lib/labels';
+import { archiveRows } from '../lib/exporters';
+import { downloadCsv, downloadJson } from '../lib/download';
+import { todayIso } from '../lib/clock';
+import { ExportGroup } from './ExportGroup';
 import type { PlanAction } from '../lib/planReducer';
 
 // 「アーカイブ」ビュー（#13）: 退避した日を新しい順で読み取り表示し、復元 / 完全削除する。
@@ -13,7 +31,7 @@ export function ArchiveView({
   plan: Plan;
   dispatch: (action: PlanAction) => void;
 }) {
-  const archive = plan.archive ?? [];
+  const archive = archivedDays(plan);
 
   if (archive.length === 0) {
     return (
@@ -26,7 +44,7 @@ export function ArchiveView({
   }
 
   const activeIsFull = !canAddDay(plan); // アクティブが MAX_DAYS 到達なら復元不可
-  const items = [...archive].reverse(); // 末尾が新しい → 新しい順で表示
+  const items = archivedDaysNewestFirst(plan); // 表示は新しい順（配列規約は core が持つ）
 
   function purge(dayId: string) {
     if (window.confirm('この記録を完全に削除しますか？元に戻せません。')) {
@@ -37,33 +55,30 @@ export function ArchiveView({
   return (
     <section className="archive">
       <p className="app-note">
-        退避した日の記録です（買い物リスト・過不足には含みません）。「復元」でアクティブな献立へ戻せます。
+        退避した日の記録です（買い物リスト・過不足には含みません）。「復元」で編集中の献立へ戻せます。
+        日付順に見返す・献立をコピーするなら「カレンダー」タブへ。
       </p>
       {activeIsFull && (
         <p className="app-note">
-          アクティブが上限（{MAX_DAYS}日）のため復元できません。献立を1つアーカイブすると戻せます。
+          編集中の献立が上限（{MAX_DAYS}日）のため復元できません。献立を1つアーカイブすると戻せます。
         </p>
       )}
-      {archive.length >= MAX_ARCHIVE && (
-        <p className="app-note">
-          アーカイブは上限（{MAX_ARCHIVE}件）です。これ以上アーカイブすると、古いものから自動で消えます。
-        </p>
-      )}
+      {isArchiveFull(plan) && <p className="app-note">{ARCHIVE_LIMIT_NOTICE}</p>}
       <ul className="archive-list">
         {items.map((day) => {
-          const summary = categorySummary(day.entries);
           // 日付ありの日は、同じ日付がアクティブにあると復元で衝突する（addDay が拒否する）。
           const dateClash = day.date !== undefined && hasDayWithDate(plan.days, day.date);
           const canRestore = !activeIsFull && !dateClash;
           return (
             <li key={day.id} className="archive-item">
               <div className="archive-header">
-                <span className="archive-day-label">{dayDisplayLabel(day)}</span>
-                <span className="archive-summary">
-                  {day.entries.length}品{summary && ` / ${summary}`}
-                  {/* 上限時は上部注記が全件不可を説明するので、個別の日付衝突理由は出さない。 */}
-                  {dateClash && !activeIsFull && ' ・同じ日付がアクティブにあります'}
-                </span>
+                <span className="archive-day-label">{archivedDayLabel(day)}</span>
+                <span className="archive-summary">{daySummary(day.entries)}</span>
+                {/* 上限時は上部注記が全件不可を説明するので、個別の日付衝突理由は出さない。
+                    要約とは別の span にするのは、要約内の区切り（「、」）と混ざって読めなくなるため。 */}
+                {dateClash && !activeIsFull && (
+                  <span className="archive-clash-note">同じ日付が編集中の献立にあります</span>
+                )}
               </div>
               <div className="archive-actions">
                 <button
@@ -82,6 +97,42 @@ export function ArchiveView({
           );
         })}
       </ul>
+
+      <ArchiveExport plan={plan} />
     </section>
+  );
+}
+
+// アーカイブを端末外へ出す唯一の導線。同期は archive を運ばず、上限超過・完全削除・保存容量超過は
+// いずれも復旧手段が無いので、「消える前に控えを取る」手段をこの画面に置く。
+// 2形式を出すのは役割が違うため: CSV は人が読む/表計算で開く用、JSON は構造を保った控え用
+// （CSV は食材メモ・id を落とすので、それだけでは元に戻せない）。
+function ArchiveExport({ plan }: { plan: Plan }) {
+  // 中身の有無は archive の実データで判断する（書き出し結果の行数から逆算しない）。
+  const hasEntries = hasAnyEntries(archivedDays(plan));
+  const disabledReason = hasEntries ? undefined : '料理の入った記録がありません';
+  // 控えは複数回取るので、ファイル名に日付を入れてどれが新しいか分かるようにする。
+  const stamp = todayIso();
+  return (
+    <ExportGroup title="アーカイブを書き出し" note={ARCHIVE_EXPORT_NOTE}>
+      <button
+        type="button"
+        className="btn-quiet"
+        disabled={!hasEntries}
+        title={disabledReason}
+        onClick={() => downloadCsv(`komameshi-archive-${stamp}.csv`, archiveRows(plan))}
+      >
+        CSV（表で見る）
+      </button>
+      <button
+        type="button"
+        className="btn-quiet"
+        disabled={!hasEntries}
+        title={disabledReason}
+        onClick={() => downloadJson(`komameshi-archive-${stamp}.json`, archiveSnapshot(plan))}
+      >
+        JSON（控え用）
+      </button>
+    </ExportGroup>
   );
 }

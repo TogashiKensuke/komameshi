@@ -1,8 +1,17 @@
-import { canAddDay, MAX_DAYS, nextDayLabelForPlan, toIcs } from '../core';
+import {
+  canAddDay,
+  hasAnyEntries,
+  MAX_DAYS,
+  nextDayLabelForPlan,
+  nextEvictedArchiveDay,
+  toIcs,
+} from '../core';
 import type { Plan } from '../core';
+import { archivedDayLabel } from '../lib/labels';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
 import { ExamplesPanel } from './ExamplesPanel';
+import { ExportGroup } from './ExportGroup';
 import { newId } from '../lib/id';
 import { nowIcsStamp } from '../lib/clock';
 import { planIcsEvents, planRows } from '../lib/exporters';
@@ -18,6 +27,8 @@ export function PlanView({
   plan: Plan;
   dispatch: (action: PlanAction) => void;
 }) {
+  // 上限に達していると、次の退避で archive の先頭が押し出される。どの日が消えるかは全日で同じ。
+  const evicted = nextEvictedArchiveDay(plan);
   return (
     <div className="plan-layout">
       <div className="plan-main">
@@ -36,6 +47,8 @@ export function PlanView({
               dispatch={dispatch}
               // 他の日が使っている日付（重複入力の即時フィードバック用）。
               takenDates={plan.days.filter((d) => d.id !== day.id && d.date).map((d) => d.date!)}
+              // 「何件あるか」ではなく「押したら何が消えるか」を渡す（判定の出所は core）。
+              evictedDayLabel={evicted ? archivedDayLabel(evicted) : null}
             />
           ))}
         </div>
@@ -68,36 +81,34 @@ export function PlanView({
 
 // 献立（全日）を CSV / カレンダー(.ics) で書き出す。買い物リストの日絞り込みとは独立に全日を対象にする。
 function PlanExport({ plan }: { plan: Plan }) {
-  const hasEntries = plan.days.some((day) => day.entries.length > 0);
+  const hasEntries = hasAnyEntries(plan.days);
   // .ics は日付ありの日だけが対象。日付なしの日しか無いと空になるのでボタンを無効化する。
   const hasDatedEntries = plan.days.some((day) => day.date && day.entries.length > 0);
   return (
-    <div className="exports">
-      <div className="export-group">
-        <h3 className="export-title">献立を書き出し</h3>
-        <div className="export-actions">
-          <button
-            type="button"
-            className="btn-quiet"
-            disabled={!hasEntries}
-            onClick={() => downloadCsv('komameshi-plan.csv', planRows(plan))}
-          >
-            CSV
-          </button>
-          <button
-            type="button"
-            className="btn-quiet"
-            disabled={!hasDatedEntries}
-            onClick={() => downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()))}
-          >
-            カレンダー（.ics）
-          </button>
-        </div>
-        <p className="export-note">
-          CSV は Excel・スプレッドシートで開けます（日付・数値は取り込み先で書式が変わる場合があります）。.ics は
-          日付を選んだ日だけが対象で、Google カレンダー等に取り込めます（入れ直す時は重複を避けるため既存の予定を消してください）。
-        </p>
-      </div>
-    </div>
+    <ExportGroup
+      title="献立を書き出し"
+      note={
+        'CSV は Excel・スプレッドシートで開けます（日付・数値は取り込み先で書式が変わる場合があります）。' +
+        '.ics は日付を選んだ日だけが対象で、Google カレンダー等に取り込めます' +
+        '（入れ直す時は重複を避けるため既存の予定を消してください）。'
+      }
+    >
+      <button
+        type="button"
+        className="btn-quiet"
+        disabled={!hasEntries}
+        onClick={() => downloadCsv('komameshi-plan.csv', planRows(plan))}
+      >
+        CSV
+      </button>
+      <button
+        type="button"
+        className="btn-quiet"
+        disabled={!hasDatedEntries}
+        onClick={() => downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()))}
+      >
+        カレンダー（.ics）
+      </button>
+    </ExportGroup>
   );
 }

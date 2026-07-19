@@ -1,6 +1,6 @@
 import { isValidIsoDate } from './date';
 import { MEALS } from './types';
-import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from './types';
+import type { Category, Day, DaySource, Entry, Ingredient, Meal, Plan, TargetTier } from './types';
 
 // plan（献立データ全体）の生成・不変更新を行う純粋関数群（docs/spec.md §3 / #3 P1・#4 P2）。
 // UI 非依存: React state はこれらを呼ぶだけの薄い reducer に留める（ADR-0002 の状態モデル決定）。
@@ -10,10 +10,16 @@ import type { Category, Day, Entry, Ingredient, Meal, Plan, TargetTier } from '.
 export const MAX_DAYS = 7;
 
 /**
- * アーカイブに残す最大件数（#13）。超えたら古いものから溢れさせる。
- * アーカイブは端末ローカル専用（同期しない）だが、localStorage 容量・メモリ・一覧の見やすさのため上限を設ける。
+ * アーカイブに残す最大件数（#13）。超えたら**退避した順**が古いものから溢れさせる
+ * （日付が古い順ではない。過去日を後から入力して退避すると、日付の新しい記録が先に溢れる）。
+ * アーカイブは端末ローカル専用（同期しない）だが、localStorage 容量・メモリのため上限を設ける。
+ * 90「件」＝記録した日数であって期間の保証ではない（毎日記録すれば約3ヶ月ぶん）。
+ * カレンダー表示で過去をさかのぼる価値を出しつつ、spec 付録 A-4 の「plan が数百KB を超えたら
+ * IndexedDB へ移行」という閾値に余裕を持たせる線（殿判断 2026-07-19。従来は 30）。
+ * ただし1日あたりのサイズに上限は無い（料理名・食材名が自由長）ので、件数上限だけでは
+ * 容量は有界にならない（保存できなかったことは lib/storage.ts の writeLocal が false で返し、App が表示する）。
  */
-export const MAX_ARCHIVE = 30;
+export const MAX_ARCHIVE = 90;
 
 /**
  * plan のスキーマ版。破壊的変更時に上げ、保存データの移行で使う。
@@ -140,6 +146,11 @@ export function createIngredient(name: string, amount: number, unit: string): In
   return { name, amount, unit };
 }
 
+/** 料理が1件でも入っている日があるか。「失うものがあるか」「書き出す中身があるか」の共通述語。 */
+export function hasAnyEntries(days: Day[]): boolean {
+  return days.some((day) => day.entries.length > 0);
+}
+
 /** これ以上日を追加できるか（UI のボタン活性判定と addDay の不変条件で共用）。 */
 export function canAddDay(plan: Plan): boolean {
   return plan.days.length < MAX_DAYS;
@@ -191,11 +202,51 @@ export function removeDay(plan: Plan, dayId: string): Plan {
 // --- アーカイブ（#13）。アクティブな日を「消さずに退避」し、履歴として見返す/戻す/完全削除する。 ---
 // 用語: archive=退避（移動・非破壊）／restore=戻す／delete=完全消去（不可逆）。remove* は days 内の移動に使う内部語。
 
-/** アクティブな日をアーカイブへ退避する（末尾に足し、MAX_ARCHIVE 超過は古い方から溢れさせる）。 */
+/** 退避済みの日（archive が無い plan も空配列で扱えるようにする単一の入口）。 */
+export function archivedDays(plan: Plan): Day[] {
+  return plan.archive ?? [];
+}
+
+/**
+ * 退避済みの日を新しい順で返す（plan.archive は末尾が新しい）。
+ * 「末尾が新しい」という配列規約を知るのはここだけにして、表示・書き出し・カレンダーが各自 reverse しないようにする。
+ */
+export function archivedDaysNewestFirst(plan: Plan): Day[] {
+  return [...archivedDays(plan)].reverse();
+}
+
+/**
+ * アーカイブだけを取り出した **plan 形式**のスナップショット（書き出し用）。
+ * plan と同じ形にするのが要点で、将来これを取り込むとき persistence の検証・移行
+ * （isValidPlan / migrateToV3 / normalizePlan）をそのまま通せる。
+ * 表（CSV）と違い食材・id・目標SVまで保つので、控えとして無損失。
+ */
+export function archiveSnapshot(plan: Plan): Plan {
+  // archive は複製して返す（呼び出し側が並べ替え・間引きをしても plan 本体を壊さない）。
+  return { version: plan.version, targetTier: plan.targetTier, days: [], archive: [...archivedDays(plan)] };
+}
+
+/**
+ * 次に退避したら押し出されて消える日（無ければ undefined）。
+ * archiveDay の `slice(-MAX_ARCHIVE)` が落とすのは**先頭＝最も先に退避した日**であって、
+ * 日付が最も古い日ではない。UI が「何が消えるか」を正しく言えるよう、実体をここから返す
+ * （閾値の判定と溢れる対象を archiveDay と同じ1箇所に置き、UI 側で `>= MAX_ARCHIVE` を再実装させない）。
+ */
+export function nextEvictedArchiveDay(plan: Plan): Day | undefined {
+  const archive = archivedDays(plan);
+  return archive.length >= MAX_ARCHIVE ? archive[0] : undefined;
+}
+
+/** アーカイブが上限に達しているか（これ以上の退避は必ず1件を押し出す）。閾値は nextEvictedArchiveDay に一本化。 */
+export function isArchiveFull(plan: Plan): boolean {
+  return nextEvictedArchiveDay(plan) !== undefined;
+}
+
+/** アクティブな日をアーカイブへ退避する（末尾に足し、MAX_ARCHIVE 超過は先に退避した方から溢れさせる）。 */
 export function archiveDay(plan: Plan, dayId: string): Plan {
   const day = plan.days.find((d) => d.id === dayId);
   if (!day) return plan;
-  const archive = [...(plan.archive ?? []), day].slice(-MAX_ARCHIVE);
+  const archive = [...archivedDays(plan), day].slice(-MAX_ARCHIVE);
   return { ...removeDay(plan, dayId), archive };
 }
 
@@ -204,16 +255,16 @@ export function archiveDay(plan: Plan, dayId: string): Plan {
  * plan を変更しない（アーカイブに残す）。戻せたらアーカイブから取り除く。
  */
 export function restoreDay(plan: Plan, dayId: string): Plan {
-  const day = (plan.archive ?? []).find((d) => d.id === dayId);
+  const day = archivedDays(plan).find((d) => d.id === dayId);
   if (!day) return plan;
   const withAdded = addDay(plan, day);
   if (withAdded === plan) return plan; // 上限到達 or 日付衝突で拒否 → アーカイブに残す
-  return { ...withAdded, archive: (plan.archive ?? []).filter((d) => d.id !== dayId) };
+  return { ...withAdded, archive: archivedDays(plan).filter((d) => d.id !== dayId) };
 }
 
 /** アーカイブの日を完全に削除する（履歴からも消す・不可逆）。 */
 export function deleteArchivedDay(plan: Plan, dayId: string): Plan {
-  return { ...plan, archive: (plan.archive ?? []).filter((day) => day.id !== dayId) };
+  return { ...plan, archive: archivedDays(plan).filter((day) => day.id !== dayId) };
 }
 
 /**
@@ -241,6 +292,53 @@ export function removeEntry(plan: Plan, dayId: string, entryId: string): Plan {
     ...day,
     entries: day.entries.filter((entry) => entry.id !== entryId),
   }));
+}
+
+// --- コピー（複製して追記・#19）。copy=別の日へ複製（元は残す・日を増やさない）で、
+//     restore=アーカイブから戻す（元は消える・日が増える）とは別物。 ---
+
+/**
+ * エントリを新しい id で複製する。食材も要素ごとコピーしてコピー元と参照を共有しない
+ * （将来 食材に行内編集が入っても、コピー元/先が互いに影響しないようにする）。
+ * 生成経路を createEntry に一本化することで、任意フィールドのキー有無の扱いを揃える。
+ * 既知フィールドだけを組み直すので、新しい版のクライアントが付けた**未知フィールドは複製されない**
+ * （persistence.ts が保存データで許容している前方互換の追加フィールドは、コピー先には載らない）。
+ */
+function duplicateEntry(entry: Entry, id: string): Entry {
+  return createEntry(id, {
+    category: entry.category,
+    sv: entry.sv,
+    dishName: entry.dishName,
+    meal: entry.meal,
+    recipeUrl: entry.recipeUrl,
+    ingredients: entry.ingredients?.map((ingredient) => ({ ...ingredient })),
+  });
+}
+
+/**
+ * ある日の献立を丸ごと別の日へ複製して**追記**する（カレンダーの「この日をコピー」）。
+ * コピー元はアクティブ・アーカイブのどちらでもよい（過去の献立を今日へ持ってくるのが主用途）。
+ * from を id 単体でなく DaySource 付きで受けるのは、日の同一性が (source, id) の対だから（types.ts DaySource 参照）。
+ * コピー先を既存のアクティブな日に限るのが要点で、日を増やさないため MAX_DAYS 上限にも
+ * 日付一意にも触れない（＝上限到達や日付衝突で失敗する経路を作らない）。
+ * ids は複製後の entry id（採番は副作用なので呼び出し側の責務）。
+ * 引数が上の前提を満たさないときは plan を同一参照で返す（下のガード参照。部分コピーや id 重複は作らない）。
+ */
+export function copyDayEntries(
+  plan: Plan,
+  from: { id: string; source: DaySource },
+  toDayId: string,
+  ids: string[],
+): Plan {
+  // 自分自身へのコピーだけを弾く。id が同じでも出どころが違えば別の日なので、それは通す。
+  if (from.source === 'active' && from.id === toDayId) return plan;
+  if (new Set(ids).size !== ids.length) return plan;
+  const pool = from.source === 'active' ? plan.days : archivedDays(plan);
+  const source = pool.find((day) => day.id === from.id);
+  if (!source || source.entries.length === 0 || source.entries.length !== ids.length) return plan;
+  if (!plan.days.some((day) => day.id === toDayId)) return plan;
+  const copies = source.entries.map((entry, index) => duplicateEntry(entry, ids[index]));
+  return mapDay(plan, toDayId, (day) => ({ ...day, entries: [...day.entries, ...copies] }));
 }
 
 /** updateEntry で差し替え可能なフィールド（id・ingredients は対象外）。reducer/UI と型を共用する。 */
@@ -281,7 +379,7 @@ const DAY_LABEL_PATTERN = new RegExp(`^(\\d+)${DAY_LABEL_SUFFIX}$`);
 
 /**
  * 序数 N から "N日目" を生成する（"日目" 表記の唯一の出所）。共用先:
- * nextDayLabel の採番 / migrateToV3 の label 補完 / ライブの位置表示（DayEditor の aria・
+ * nextDayLabel の採番 / migrateToV3 の label 補完 / 編集中の位置表示（DayEditor の aria・
  * ShoppingList ピッカー・exporters の未日付日）。表記や語尾を変えるときはここだけ直せば全経路に効く。
  */
 export function defaultDayLabel(n: number): string {
@@ -307,7 +405,7 @@ export function nextDayLabel(days: Day[]): string {
  * 未日付日と label が衝突しないようにする（未日付アーカイブ日は date が無く label が唯一の識別子のため）。
  */
 export function nextDayLabelForPlan(plan: Plan): string {
-  return nextDayLabel([...plan.days, ...(plan.archive ?? [])]);
+  return nextDayLabel([...plan.days, ...archivedDays(plan)]);
 }
 
 /**

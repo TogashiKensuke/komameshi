@@ -32,7 +32,8 @@ export function isInstallDismissed(): boolean {
 }
 
 export function dismissInstall(): void {
-  writeLocal(DISMISS_KEY, '1');
+  // 保存できなくても誘導バナーがまた出るだけなので、成否は意図して捨てる。
+  void writeLocal(DISMISS_KEY, '1');
 }
 
 // --- 環境判定（ブラウザ API を読む）。純関数 decideInstallHint に渡す InstallEnv を組み立てる材料。 ---

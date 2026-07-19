@@ -161,8 +161,21 @@ export function resolveInitialPlan(saved: Plan | null, freshId: string): Plan {
   return base.days.length > 0 ? base : ensureAtLeastOneDay(base, freshId);
 }
 
-export function savePlan(plan: Plan): void {
-  writeLocal(STORAGE_KEY, JSON.stringify(plan));
+/**
+ * plan を保存する。書けたら true、容量超過・localStorage 無効なら false。
+ * 呼び出し側（App）は false を利用者に伝えること。一度容量に当たると以後の保存も失敗し続け、
+ * 「画面上は入力できているのにリロードで全部消える」状態が無警告で続くため。
+ */
+export function savePlan(plan: Plan): boolean {
+  return writeLocal(STORAGE_KEY, JSON.stringify(plan));
+}
+
+/**
+ * 保存されている生の文字列を返す（検証も移行もしない）。
+ * 壊れて `loadPlan` が null になる plan でも中身を取り出せるようにする、消去前の控え用の抜け道。
+ */
+export function readSavedPlanText(): string | null {
+  return readLocal(STORAGE_KEY);
 }
 
 /** 保存データを消す。ErrorBoundary の「保存データを消して開き直す」導線が使う（poison からの脱出）。 */
@@ -170,9 +183,20 @@ export function clearPlan(): void {
   removeLocal(STORAGE_KEY);
 }
 
-/** 同期取り込みの直前 plan を退避する（1世代・上書き）。 */
-export function savePlanBackup(plan: Plan): void {
-  writeLocal(BACKUP_KEY, JSON.stringify(plan));
+/**
+ * 同期取り込みの直前 plan を退避する（1世代・上書き）。
+ * archive は載せない: 「元に戻す」は replacePlan で戻すが、reducer は取り込む plan の archive を捨てて
+ * ローカルの archive を保持する（planReducer.ts）ので、退避しても原理的に使われない。
+ * 保存するだけ localStorage の消費が最大2倍になり、MAX_ARCHIVE で容量を抑えている意味が半減する。
+ * 戻り値は退避できたか（false なら「元に戻す」は提供できない）。
+ * 失敗したら**古い世代を消す**のが要点: 残したままだと、次に画面を開き直したときに
+ * 「1世代前の backup」で『元に戻す』が復活し、押すと2世代前へ巻き戻って取り込み内容が消える。
+ */
+export function savePlanBackup(plan: Plan): boolean {
+  const { archive: _archive, ...withoutArchive } = plan;
+  const saved = writeLocal(BACKUP_KEY, JSON.stringify(withoutArchive));
+  if (!saved) clearPlanBackup();
+  return saved;
 }
 
 /** 退避した plan を返す（無効/無しは null）。 */

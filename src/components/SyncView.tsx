@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hasAnyEntries } from '../core';
 import type { Plan } from '../core';
 import { clearPlanBackup, loadPlanBackup, savePlanBackup } from '../lib/persistence';
 import {
@@ -39,7 +40,7 @@ export function SyncView({
 
   // 取り込み（全置換）の確認。ローカルに実データが無ければ初回セットアップとみなし確認を省く。
   function confirmReplace(savedAt: number): boolean {
-    if (!plan.days.some((day) => day.entries.length > 0)) return true;
+    if (!hasAnyEntries(plan.days)) return true;
     return confirm(
       `サーバの内容（保存日時: ${formatDate(savedAt)}）でこの端末を置き換えます。` +
         `現在の内容は失われます（「元に戻す」で1回だけ戻せます）。よろしいですか？`,
@@ -61,19 +62,33 @@ export function SyncView({
   }
 
   // サーバ内容でローカルを置き換える（置換前を退避して元に戻せるようにする）。
-  function adopt(envelope: SyncEnvelope) {
-    savePlanBackup(plan);
+  // 退避できた時だけ「元に戻す」を出す。失敗したら、戻せると思わせないよう戻り値で伝える。
+  function adopt(envelope: SyncEnvelope): { backedUp: boolean } {
+    const backedUp = savePlanBackup(plan);
     dispatch({ type: 'replacePlan', plan: envelope.plan });
-    setCanUndo(true);
+    setCanUndo(backedUp);
+    return { backedUp };
   }
+
+  // 取り込み結果の文言。confirmReplace で「元に戻せます」と約束した以上、
+  // 退避に失敗して約束を果たせないことは黙って済ませない。
+  function adoptedMessage(backedUp: boolean): string {
+    return backedUp
+      ? '別端末の内容を取り込みました。'
+      : '別端末の内容を取り込みました。ただしこの端末に退避できなかったため、「元に戻す」はご利用いただけません。';
+  }
+
+  // コードを端末に保持できなかったときの注意（保持できないとサーバ上のデータへ二度と到達できない）。
+  const CODE_NOT_SAVED_NOTE =
+    ' なお、このコードをこの端末に保存できませんでした。画面を閉じる前に必ずお控えください。';
 
   function start() {
     const newCode = generateSyncCode();
-    setSyncCode(newCode);
+    const codeSaved = setSyncCode(newCode);
     setCode(newCode);
     void run(async () => {
       await pushPlan(newCode, plan);
-      return 'コードを発行し、この端末の内容を保存しました。';
+      return `コードを発行し、この端末の内容を保存しました。${codeSaved ? '' : CODE_NOT_SAVED_NOTE}`;
     });
   }
 
@@ -83,15 +98,16 @@ export function SyncView({
       setStatus({ kind: 'error', message: 'コードの形式が正しくありません（英数字10桁）。' });
       return;
     }
-    setSyncCode(normalized);
+    const codeSaved = setSyncCode(normalized);
     setCode(normalized);
     setInput('');
     void run(async () => {
       const env = await pullEnvelope(normalized);
-      if (!env) return 'このコードにはまだ保存がありません。アップロードで保存できます。';
-      if (!confirmReplace(env.updatedAt)) return '取り込みをキャンセルしました。';
-      adopt(env);
-      return `別端末の内容を取り込みました（保存日時: ${formatDate(env.updatedAt)}）。`;
+      const codeNote = codeSaved ? '' : CODE_NOT_SAVED_NOTE;
+      if (!env) return `このコードにはまだ保存がありません。アップロードで保存できます。${codeNote}`;
+      if (!confirmReplace(env.updatedAt)) return `取り込みをキャンセルしました。${codeNote}`;
+      const { backedUp } = adopt(env);
+      return `${adoptedMessage(backedUp)}（保存日時: ${formatDate(env.updatedAt)}）${codeNote}`;
     });
   }
 
@@ -109,8 +125,8 @@ export function SyncView({
       const env = await pullEnvelope(code);
       if (!env) return 'まだ保存がありません。';
       if (!confirmReplace(env.updatedAt)) return '取り込みをキャンセルしました。';
-      adopt(env);
-      return `保存済みの内容を取り込みました（保存日時: ${formatDate(env.updatedAt)}）。`;
+      const { backedUp } = adopt(env);
+      return `${adoptedMessage(backedUp)}（保存日時: ${formatDate(env.updatedAt)}）`;
     });
   }
 

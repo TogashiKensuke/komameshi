@@ -24,7 +24,8 @@ export function toTsv(rows: string[][]): string {
   return rows.map((row) => row.map((cell) => cell.replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
 }
 
-// --- カレンダー（iCalendar / .ics） ---
+// --- カレンダー（iCalendar / .ics）。外部カレンダーアプリへ渡す書き出しで、
+//     アプリ内の月グリッド表示（core/calendar.ts）とは別系統・依存関係なし。 ---
 
 /** .ics の1予定（終日）。start は ISO 日付（YYYY-MM-DD）。 */
 export interface IcsEvent {

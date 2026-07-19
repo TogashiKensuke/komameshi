@@ -31,6 +31,22 @@ export function downloadTsv(filename: string, rows: string[][]): void {
   downloadText(filename, toTsv(rows), 'text/tab-separated-values');
 }
 
+/**
+ * データを JSON でダウンロード。表（CSV）と違い構造をそのまま保てるので、
+ * 「後から取り込めるかもしれない控え」はこちらで出す（人が読むための整形として2スペース字下げ）。
+ */
+export function downloadJson(filename: string, value: unknown): void {
+  downloadRawJson(filename, JSON.stringify(value, null, 2));
+}
+
+/**
+ * すでに JSON 文字列になっているものをそのまま落とす（再シリアライズしない）。
+ * 壊れて JSON.parse できない保存データを、消す前に生のまま控える用途（lib/recovery.ts）。
+ */
+export function downloadRawJson(filename: string, text: string): void {
+  downloadText(filename, text, 'application/json');
+}
+
 /** できあがった iCalendar 文字列を .ics でダウンロード。 */
 export function downloadIcs(filename: string, ics: string): void {
   downloadText(filename, ics, 'text/calendar');

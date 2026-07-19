@@ -20,6 +20,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         tier="basic"
         dispatch={vi.fn()}
         takenDates={[]}
+        evictedDayLabel={null}
       />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input');
@@ -36,6 +37,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         tier="basic"
         dispatch={dispatch}
         takenDates={[]}
+        evictedDayLabel={null}
       />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input')!;
@@ -52,6 +54,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         tier="basic"
         dispatch={dispatch}
         takenDates={['2026-07-02']}
+        evictedDayLabel={null}
       />,
     );
     const input = container.querySelector<HTMLInputElement>('.day-date-input')!;
@@ -69,6 +72,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         tier="basic"
         dispatch={vi.fn()}
         takenDates={[]}
+        evictedDayLabel={null}
       />,
     );
     expect(container.querySelector<HTMLInputElement>('.day-date-input')?.value).toBe('');
@@ -86,6 +90,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
         tier="basic"
         dispatch={vi.fn()}
         takenDates={[]}
+        evictedDayLabel={null}
       />,
     );
     expect(container.querySelector('.day-heading-text')?.getAttribute('aria-label')).toBe('3日目');
@@ -96,7 +101,7 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
       [...c.querySelectorAll('button')].find((b) => b.textContent === 'アーカイブ');
     const empty: Day = { id: 'e', label: '1日目', entries: [] };
     const { container, rerender } = render(
-      <DayEditor day={empty} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} />,
+      <DayEditor day={empty} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} evictedDayLabel={null} />,
     );
     expect(archiveBtn(container)?.disabled).toBe(true);
 
@@ -104,7 +109,68 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
       ...empty,
       entries: [{ id: 'x', category: 'shushoku', sv: 1, dishName: 'ごはん' }],
     };
-    rerender(<DayEditor day={filled} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} />);
+    rerender(
+      <DayEditor day={filled} index={0} tier="basic" dispatch={vi.fn()} takenDates={[]} evictedDayLabel={null} />,
+    );
     expect(archiveBtn(container)?.disabled).toBe(false);
+  });
+
+  it('押し出しが起きるときは、消える記録を名指しして確認する', () => {
+    const dispatch = vi.fn();
+    const filled: Day = {
+      id: 'd1',
+      label: '1日目',
+      entries: [{ id: 'x', category: 'shushoku', sv: 1, dishName: 'ごはん' }],
+    };
+    const { container } = render(
+      <DayEditor
+        day={filled}
+        index={0}
+        tier="basic"
+        dispatch={dispatch}
+        takenDates={[]}
+        evictedDayLabel={'7/1（火）'}
+      />,
+    );
+    // 押す前の予告も、消える記録を名指しする（「古い記録」では日付順と誤解されるため）。
+    expect(container.querySelector('.day-archive-warn')?.textContent).toContain('7/1（火）');
+
+    const archiveBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'アーカイブ',
+    )!;
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(archiveBtn);
+    expect(confirmSpy.mock.calls[0][0]).toContain('7/1（火）'); // 何が消えるかを告げてから同意を取る
+    expect(dispatch).not.toHaveBeenCalled(); // 断ったら退避しない
+    // 断ったことを画面でも伝える（押しても無反応に見せない）。
+    expect(container.textContent).toContain('アーカイブを取りやめました');
+
+    confirmSpy.mockReturnValue(true);
+    fireEvent.click(archiveBtn);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'archiveDay', dayId: 'd1' }));
+  });
+
+  it('押し出しが起きないなら確認なしで退避する', () => {
+    const dispatch = vi.fn();
+    const filled: Day = {
+      id: 'd1',
+      label: '1日目',
+      entries: [{ id: 'x', category: 'shushoku', sv: 1, dishName: 'ごはん' }],
+    };
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    const { container } = render(
+      <DayEditor
+        day={filled}
+        index={0}
+        tier="basic"
+        dispatch={dispatch}
+        takenDates={[]}
+        evictedDayLabel={null}
+      />,
+    );
+    expect(container.querySelector('.day-archive-warn')).toBeNull();
+    fireEvent.click([...container.querySelectorAll('button')].find((b) => b.textContent === 'アーカイブ')!);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalled();
   });
 });

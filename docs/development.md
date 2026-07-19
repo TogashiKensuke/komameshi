@@ -32,17 +32,17 @@
 ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/pages/` … Astro ルート（`index.astro` 読み物トップ / `app.astro` ツールをホスト）
 - `src/layouts/` … 共通レイアウト（`BaseLayout.astro` … head / PWA manifest link / SW 登録）
-- `src/components/` … 描画部品のみ（React: `App`/`DayEditor`/`BalanceBars`/`EntryForm`/`TargetTierSelector`/`ErrorBoundary`、Astro: `Disclaimer.astro`）
-- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `storage` localStorage ラッパ / `id` 採番 / `labels` 表示名の正準 / `install` PWA 誘導 / `sync`・`sync-contract` 同期コード）
+- `src/components/` … 描画部品のみ（React: `App`/`PlanView`/`DayEditor`/`BalanceBars`/`EntryForm`/`ShoppingList`/`CalendarView`/`ArchiveView`/`SyncView`/`TargetTierSelector`/`ErrorBoundary`、Astro: `Disclaimer.astro`）
+- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `storage` localStorage ラッパ / `id` 採番 / `labels` 表示名の正準 / `clock` 現在日時 / `download`・`exporters` 書き出し / `install` PWA 誘導 / `sync`・`sync-contract` 同期コード / `legal`・`links`・`seo`・`ads`・`nav` 読み物側）
 - `netlify/functions/` … Netlify Functions（`sync.mts` 同期コードの保存/取得/削除。Blobs 使用）。`netlify.toml` で設定
 - `src/styles/` … 共通 CSS（`global.css` デザイントークン / `app.css` ツール）
-- `src/core/` … ドメイン型と純粋ロジック（`types` / `balance` 過不足判定 / `shopping` 買い物リスト / `examples` 補完 / `index` 集約）。フレームワーク非依存
+- `src/core/` … ドメイン型と純粋ロジック（`types` / `plan` 不変更新 / `date` ISO日付 / `balance` 過不足判定 / `shopping` 買い物リスト / `calendar` 月グリッド表示 / `export` CSV・.ics 書き出し / `examples` 補完 / `url` / `index` 集約）。フレームワーク非依存
 - `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2）
 - `src/env.d.ts` … Astro / PWA 仮想モジュールの型
 - `public/` … 静的配信物（`favicon.svg` / `favicon.ico` raster フォールバック / `icons/`）
 - `scripts/generate-icons.mjs` … アイコン生成（`pnpm icons`）
 - `astro.config.mjs` … Astro + React + PWA(@vite-pwa/astro) 設定
-- `src/core/*.test.ts` … vitest 単体テスト
+- `src/**/*.test.ts(x)` … vitest 単体テスト（`core` は純ロジック、`lib`・`components` は結線・描画）
 
 ## 同期コード（#6 P4）の実往復テスト
 クライアント側ロジック（コード生成/検証・push/pull・LWW・poison 拒否）は vitest で検証済み。

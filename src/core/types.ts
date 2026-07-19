@@ -39,11 +39,18 @@ export interface Entry {
   recipeUrl?: string;
 }
 
+/**
+ * 日の出どころ。plan の中で日は2つの集合に分かれて存在する（アクティブ＝編集中の days ／
+ * アーカイブ＝退避した archive）。id は集合をまたいで一意である保証がない（同期の取り込みで
+ * リモートの days とローカルの archive が併合されるため）ので、日を指すときは id と対で扱う。
+ */
+export type DaySource = 'active' | 'archive';
+
 export interface Day {
   id: string;
   /**
    * 日の識別名（作成時に "N日目" を自動採番）。ユーザーは編集しない自動値で、表示に使うのは
-   * アーカイブ（凍結スナップショット）だけ。ライブ画面（献立/買い物/書き出し）の日番号は
+   * アーカイブ（凍結スナップショット）だけ。編集中の画面（献立/買い物/書き出し）の日番号は
    * 配列位置(index+1)を使うため、label は live 表示には出さない。
    */
   label: string;

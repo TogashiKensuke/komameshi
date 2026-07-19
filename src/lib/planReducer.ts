@@ -3,6 +3,7 @@ import {
   addEntry,
   addIngredient,
   archiveDay,
+  copyDayEntries,
   createDay,
   createEntry,
   createIngredient,
@@ -16,7 +17,7 @@ import {
   setTargetTier,
   updateEntry,
 } from '../core';
-import type { Category, EntryPatch, Ingredient, Meal, Plan, TargetTier } from '../core';
+import type { Category, DaySource, EntryPatch, Ingredient, Meal, Plan, TargetTier } from '../core';
 
 // plan 状態の React reducer。core/plan.ts の純粋関数へ委譲するだけの薄いアダプタ。
 // id は副作用（採番）なので dispatch 側で作って action に載せる（reducer 自体は副作用なし）。
@@ -41,6 +42,10 @@ export type PlanAction =
       recipeUrl?: string;
       ingredients?: Ingredient[];
     }
+  // カレンダーの「この日をコピー」（#19）: 過去/他の日の献立を、既存の編集中の日へ丸ごと追記する。
+  // from は id と出どころの対で日を指す（types.ts DaySource 参照）。
+  // ids は複製後の entry id（件数はコピー元の献立数と一致させる。採番は副作用なので dispatch 側で作る）。
+  | { type: 'copyDayEntries'; from: { id: string; source: DaySource }; toDayId: string; ids: string[] }
   | { type: 'updateEntry'; dayId: string; entryId: string; patch: EntryPatch }
   | { type: 'removeEntry'; dayId: string; entryId: string }
   | { type: 'addIngredient'; dayId: string; entryId: string; name: string; amount: number; unit: string }
@@ -83,6 +88,8 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
           ingredients: action.ingredients,
         }),
       );
+    case 'copyDayEntries':
+      return copyDayEntries(plan, action.from, action.toDayId, action.ids);
     case 'updateEntry':
       return updateEntry(plan, action.dayId, action.entryId, action.patch);
     case 'removeEntry':

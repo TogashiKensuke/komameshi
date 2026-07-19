@@ -98,6 +98,41 @@ describe('planReducer', () => {
     expect(restored.archive).toEqual([]);
   });
 
+  it('copyDayEntries でアーカイブの日の献立をアクティブな日へ追記する', () => {
+    let plan = planReducer(planWith1Day(), {
+      type: 'addEntry',
+      dayId: 'd1',
+      id: 'e1',
+      category: 'shushoku',
+      sv: 1,
+      dishName: 'ごはん',
+    });
+    // d1 を退避 → 補充された refill1 へ、履歴になった d1 の献立をコピーする。
+    plan = planReducer(plan, { type: 'archiveDay', dayId: 'd1', refillId: 'refill1' });
+    const after = planReducer(plan, {
+      type: 'copyDayEntries',
+      from: { id: 'd1', source: 'archive' },
+      toDayId: 'refill1',
+      ids: ['copy1'],
+    });
+    expect(after.days[0].entries.map((e) => [e.id, e.dishName])).toEqual([['copy1', 'ごはん']]);
+    expect(after.archive?.[0].entries.map((e) => e.id)).toEqual(['e1']); // 履歴は残る
+  });
+
+  it('copyDayEntries が拒否されたら plan を同一参照で返す（再保存・再描画を誘発しない）', () => {
+    // d2 を足して「自己コピー」ガードに引っかからない形にし、出どころ違い（d1 はアクティブなのに
+    // archive 指定）でコピー元が見つからないことだけで拒否されるようにする。
+    const base = planWith1Day();
+    const plan: Plan = { ...base, days: [...base.days, createDay('d2', { label: '2日目' })] };
+    const after = planReducer(plan, {
+      type: 'copyDayEntries',
+      from: { id: 'd1', source: 'archive' },
+      toDayId: 'd2',
+      ids: ['x'],
+    });
+    expect(after).toBe(plan);
+  });
+
   it('setDayDate で日付を更新する', () => {
     const after = planReducer(planWith1Day(), {
       type: 'setDayDate',
