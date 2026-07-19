@@ -133,6 +133,20 @@ describe('planReducer', () => {
     expect(after).toBe(plan);
   });
 
+  it('archiveDay の補充日は「退避後の plan」で日付を決める（いま退避した日と衝突させない）', () => {
+    // d1 は 2026-07-01。それを退避した直後に today=2026-07-01 で補充しても、
+    // archive の 7/1 を避けて 7/2 が入る（同じ日付だと d1 を復元できなくなるため）。
+    const after = planReducer(planWith1Day(), {
+      type: 'archiveDay',
+      dayId: 'd1',
+      refillId: 'refill1',
+      today: '2026-07-01',
+    });
+    expect(after.days.map((d) => [d.id, d.date])).toEqual([['refill1', '2026-07-02']]);
+    // 退避した日はそのまま復元できる。
+    expect(planReducer(after, { type: 'restoreDay', dayId: 'd1' }).days.map((d) => d.id)).toContain('d1');
+  });
+
   it('setDayDate で日付を更新する', () => {
     const after = planReducer(planWith1Day(), {
       type: 'setDayDate',

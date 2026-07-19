@@ -84,7 +84,7 @@ describe('CalendarView（月グリッド）', () => {
   it('日付のある記録が無いときは未日付の注記を出さない（初回に注意書きを2つ浴びせない）', () => {
     const plan = planWith([createDay('active-undated', { label: '1日目' })]);
     const { container } = render(<CalendarView plan={plan} dispatch={vi.fn()} />);
-    expect(container.textContent).toContain('日付のある献立がまだありません');
+    expect(container.textContent).toContain('カレンダーに並ぶ日がまだありません');
     expect(container.textContent).not.toContain('編集中が 1 件');
   });
 
@@ -112,7 +112,7 @@ describe('CalendarView（月グリッド）', () => {
 
   it('日付のある記録が1件も無ければ、並ぶ条件を案内する', () => {
     const { container } = render(<CalendarView plan={planWith([])} dispatch={vi.fn()} />);
-    expect(container.textContent).toContain('日付のある献立がまだありません');
+    expect(container.textContent).toContain('カレンダーに並ぶ日がまだありません');
   });
 
   it('月を移動したら選択中の日の詳細を閉じる（表示中の月に無い日を操作させない）', () => {

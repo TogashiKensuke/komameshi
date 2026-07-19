@@ -27,8 +27,10 @@ export type PlanAction =
   | { type: 'addDay'; id: string; label: string; date?: string }
   | { type: 'setDayDate'; dayId: string; date: string }
   // アーカイブ（#13）: アクティブな日は「アーカイブ」で退避し、完全削除はアーカイブ画面（deleteArchivedDay）から。
-  // refillId: 最後の1日をアーカイブして空になったとき補充する新しい日の id（採番は副作用なので dispatch 側で作る）。
-  | { type: 'archiveDay'; dayId: string; refillId: string }
+  // refillId/today: 最後の1日をアーカイブして空になったとき補充する日の id と「今日」
+  //（採番も現在時刻も副作用なので dispatch 側で解決する）。既定日付は**退避後の plan**に対して
+  // 決める必要があるので、日付そのものではなく today を渡す（いま退避した日と衝突させないため）。
+  | { type: 'archiveDay'; dayId: string; refillId: string; today?: string }
   | { type: 'restoreDay'; dayId: string }
   | { type: 'deleteArchivedDay'; dayId: string }
   | {
@@ -69,7 +71,9 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
       const after = archiveDay(plan, action.dayId);
       // 退避が実際に起きて空になった時だけ補充（no-op/元から空には幻の日を足さない）。
       // ≥1日の担保と label 一意採番は core の ensureAtLeastOneDay に集約（起動時 resolveInitialPlan と同一）。
-      return after === plan ? after : ensureAtLeastOneDay(after, action.refillId);
+      return after === plan
+        ? after
+        : ensureAtLeastOneDay(after, { id: action.refillId, today: action.today });
     }
     case 'restoreDay':
       return restoreDay(plan, action.dayId);

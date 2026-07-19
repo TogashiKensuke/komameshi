@@ -5,9 +5,10 @@ import { BalanceBars } from './BalanceBars';
 import { MealSection } from './MealSection';
 import { archiveEvictConfirm, archiveEvictHint, formatDayDate } from '../lib/labels';
 import { newId } from '../lib/id';
+import { todayIso } from '../lib/clock';
 import type { PlanAction } from '../lib/planReducer';
 
-// 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ通し番号）・日付入力（任意で選ぶ）・
+// 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ通し番号）・日付入力（既定で入る。外せる）・
 // 過不足ゲージ・食事ごとのセクション。日の識別は「通し番号 or 日付」だけを見せ、名前ラベルは
 // UI に出さない（番号で十分）。data 上の label はアーカイブ表示用の自動値として保持する
 // （編集中の画面＝献立/買い物/書き出しは位置の通し番号 index+1 を使う）。
@@ -49,7 +50,9 @@ export function DayEditor({
       return;
     }
     setCanceled(false);
-    dispatch({ type: 'archiveDay', dayId: day.id, refillId: newId() });
+    // 補充される日の既定日付は reducer が「退避後の plan」に対して決める（いま退避した日と
+    // 同じ日付にすると、その履歴が復元できなくなるため）。ここでは今日だけ渡す。
+    dispatch({ type: 'archiveDay', dayId: day.id, refillId: newId(), today: todayIso() });
   }
 
   function changeDate(value: string) {

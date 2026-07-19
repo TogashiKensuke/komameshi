@@ -1,4 +1,4 @@
-import { isValidIsoDate } from './date';
+import { addDaysIso, ISO_DATE_MAX, ISO_DATE_MIN, isValidIsoDate } from './date';
 import { MEALS } from './types';
 import type { Category, Day, DaySource, Entry, Ingredient, Meal, Plan, TargetTier } from './types';
 
@@ -58,7 +58,7 @@ export function createEmptyPlan(targetTier: TargetTier): Plan {
   return { version: PLAN_VERSION, targetTier, days: [] };
 }
 
-/** 日を作る。label（ベースの識別名）は必須、date（後から選ぶ日付）は任意。 */
+/** 日を作る。label（ベースの識別名）は必須、date は任意（既定値は newDayDefaults・types.ts Day.date 参照）。 */
 export function createDay(id: string, init: { label: string; date?: string }): Day {
   const day: Day = { id, label: init.label, entries: [] };
   if (init.date !== undefined) day.date = init.date;
@@ -408,12 +408,45 @@ export function nextDayLabelForPlan(plan: Plan): string {
   return nextDayLabel([...plan.days, ...archivedDays(plan)]);
 }
 
+// --- 新しい日の既定値（label と date）。日を作る経路はすべてここを通す。 ---
+
+// 既定の日付。today から未来へ1日ずつ進み、アクティブにもアーカイブにも使われていない最初の日を返す。
+// archive まで避けるのは、同じ日付の日がアクティブにあるとその履歴を**復元できなくなる**ため
+// （ArchiveView の dateClash）。自動で入る値が黙って復元を塞ぐことがないようにする。
+// 見つからない／表示・保存の範囲（date.ts の ISO_DATE_MIN..MAX）を出るときは undefined を返し、
+// 「日付なしの日」に倒す（日付は捏造しない）。走査幅はアクティブ＋アーカイブが埋め得る最大日数。
+function nextFreeDate(plan: Plan, today: string): string | undefined {
+  if (!isValidIsoDate(today)) return undefined;
+  const archived = archivedDays(plan);
+  for (let offset = 0; offset <= MAX_DAYS + MAX_ARCHIVE; offset++) {
+    const candidate = addDaysIso(today, offset);
+    // ISO 日付は辞書順＝暦順なので、範囲判定は文字列比較で足りる。
+    if (candidate < ISO_DATE_MIN || candidate > ISO_DATE_MAX) return undefined;
+    if (!hasDayWithDate(plan.days, candidate) && !hasDayWithDate(archived, candidate)) return candidate;
+  }
+  return undefined;
+}
+
+/**
+ * 新しい日に入れる既定値。label と date を対で返す唯一の出所で、日を作る経路は全部これを使う
+ * （PlanView の「＋日を追加」／ensureAtLeastOneDay の補充）。
+ * today は現在時刻に依存するので呼び出し側が解決して渡す（この関数は純粋なまま）。
+ * 方針の背景は docs/decisions/0004（日付を必須にしない理由）。
+ */
+export function newDayDefaults(plan: Plan, today: string): { label: string; date?: string } {
+  return { label: nextDayLabelForPlan(plan), date: nextFreeDate(plan, today) };
+}
+
 /**
  * plan に日が1つも無ければ、まっさらな1日を補充して返す（1日以上あればそのまま）。
- * 補充日の label は archive 横断で一意採番する（nextDayLabelForPlan）。id は採番副作用を避けるため引数で受ける。
+ * id は採番副作用、today は現在時刻なので引数で受ける（today 省略時は日付なしの日になる）。
  * 「常に1日以上」を保つ単一の出所: reducer の archiveDay 補充と、起動時の resolveInitialPlan が共用する。
  */
-export function ensureAtLeastOneDay(plan: Plan, id: string): Plan {
+export function ensureAtLeastOneDay(plan: Plan, { id, today }: { id: string; today?: string }): Plan {
   if (plan.days.length > 0) return plan;
-  return addDay(plan, createDay(id, { label: nextDayLabelForPlan(plan) }));
+  const label = nextDayLabelForPlan(plan);
+  const date = today ? nextFreeDate(plan, today) : undefined;
+  const added = addDay(plan, createDay(id, { label, date }));
+  // 日付付きが拒否されても「常に1日以上」は死守する（端末時計が異常でも日が消えないように）。
+  return added === plan ? addDay(plan, createDay(id, { label })) : added;
 }

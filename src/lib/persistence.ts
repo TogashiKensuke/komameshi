@@ -151,14 +151,18 @@ export function loadPlan(): Plan | null {
 }
 
 /**
- * 起動時の初期 plan を決める（純粋・テスト可能。loadPlan の結果 + 補充日 id を渡す）。
- * - 保存があり日が1つ以上 → それを復元。
+ * 起動時の初期 plan を決める（純粋・テスト可能。loadPlan の結果 + 補充日の id/今日 を渡す）。
+ * - 保存があり日が1つ以上 → それを復元（既存の日の日付には触らない）。
  * - 保存が無い/空 → まっさらな1日を持つ plan。空でも保存の targetTier・archive は捨てず引き継ぐ
- *   （空保存→リロードで履歴/目標SVが消える事故を防ぐ）。補充日 label は archive 横断で一意採番する。
+ *   （空保存→リロードで履歴/目標SVが消える事故を防ぐ）。label・日付の既定値は core が決める。
+ * today は現在時刻に依存するので呼び出し側が解決して渡す（この関数を純粋に保つため）。
  */
-export function resolveInitialPlan(saved: Plan | null, freshId: string): Plan {
+export function resolveInitialPlan(
+  saved: Plan | null,
+  { freshId, today }: { freshId: string; today?: string },
+): Plan {
   const base = saved ?? createEmptyPlan('basic');
-  return base.days.length > 0 ? base : ensureAtLeastOneDay(base, freshId);
+  return base.days.length > 0 ? base : ensureAtLeastOneDay(base, { id: freshId, today });
 }
 
 /**

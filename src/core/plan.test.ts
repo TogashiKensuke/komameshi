@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysIso } from './date';
+import { addDaysIso, ISO_DATE_MAX } from './date';
 import {
   addDay,
   addEntry,
@@ -24,6 +24,7 @@ import {
   MEAL_ORDER,
   nextDayLabel,
   nextDayLabelForPlan,
+  newDayDefaults,
   nextEvictedArchiveDay,
   normalizeAmount,
   normalizePlan,
@@ -384,6 +385,63 @@ describe('copyDayEntries（カレンダーの「この日をコピー」）', ()
   });
 });
 
+describe('newDayDefaults（新しい日の既定値）', () => {
+  const dateOf = (plan: Plan, today: string) => newDayDefaults(plan, today).date;
+
+  it('label と date を対で返す（label は archive 横断の一意採番）', () => {
+    expect(newDayDefaults(createEmptyPlan('basic'), '2026-07-19')).toEqual({
+      label: '1日目',
+      date: '2026-07-19',
+    });
+  });
+
+  it('埋まっている日は飛ばして直近の空き日を返す', () => {
+    expect(dateOf(planWithDays(3), BASE_DATE)).toBe('2026-07-04'); // 7/1,7/2,7/3 が埋まっている
+  });
+
+  it('間に空きがあればそこを埋める（後ろに伸ばし続けない）', () => {
+    let plan = addDay(createEmptyPlan('basic'), createDay('a', { label: 'a', date: '2026-07-01' }));
+    plan = addDay(plan, createDay('c', { label: 'c', date: '2026-07-03' }));
+    expect(dateOf(plan, '2026-07-01')).toBe('2026-07-02');
+  });
+
+  it('アーカイブが使っている日付も避ける（履歴が復元不能になるのを防ぐ）', () => {
+    // 同じ日付の日がアクティブにあると restoreDay が拒否される。自動で入る値でそれを起こさない。
+    const plan: Plan = {
+      ...createEmptyPlan('basic'),
+      archive: [createDay('arc', { label: '先週', date: '2026-07-19' })],
+    };
+    expect(dateOf(plan, '2026-07-19')).toBe('2026-07-20');
+  });
+
+  it('日付なしの日は空き判定に影響しない', () => {
+    let plan = addDay(createEmptyPlan('basic'), createDay('u', { label: 'メモ' }));
+    plan = addDay(plan, createDay('a', { label: 'a', date: '2026-07-19' }));
+    expect(dateOf(plan, '2026-07-19')).toBe('2026-07-20');
+  });
+
+  it('不正な今日は date なし（捏造しない）', () => {
+    expect(dateOf(createEmptyPlan('basic'), 'not-a-date')).toBeUndefined();
+  });
+
+  it('表示・保存の範囲外へ出るなら date なし（端末時計が異常でも範囲外の日を作らない）', () => {
+    // 下限より前: カレンダーが clampMonth で 2000-01 に丸めるため、作っても永久に表示できない。
+    expect(dateOf(createEmptyPlan('basic'), '1985-10-26')).toBeUndefined();
+    // 上限ちょうどは可、そこが埋まっていれば翌日は範囲外なので undefined。
+    expect(dateOf(createEmptyPlan('basic'), ISO_DATE_MAX)).toBe(ISO_DATE_MAX);
+    const edge = addDay(createEmptyPlan('basic'), createDay('e', { label: 'e', date: ISO_DATE_MAX }));
+    expect(dateOf(edge, ISO_DATE_MAX)).toBeUndefined();
+  });
+
+  it('返す日付は addDay がそのまま受け付ける（不変条件を壊さない）', () => {
+    const plan = planWithDays(3);
+    const { label, date } = newDayDefaults(plan, BASE_DATE);
+    const after = addDay(plan, createDay('new', { label, date }));
+    expect(after).not.toBe(plan); // 拒否されない
+    expect(after.days.map((d) => d.date)).toContain(date);
+  });
+});
+
 describe('hasDayWithDate', () => {
   it('その日付を持つ日があれば true（exceptId は除外）', () => {
     const days = planWithDays(2).days; // day-0(7/1), day-1(7/2)
@@ -473,13 +531,27 @@ describe('nextDayLabelForPlan（アクティブ＋アーカイブ横断で採番
 });
 
 describe('ensureAtLeastOneDay（空 plan にまっさらな1日を補充）', () => {
+  it('today を渡すと補充日に既定の日付が入る。省略時は日付なし', () => {
+    const empty: Plan = { ...createEmptyPlan('basic'), days: [] };
+    expect(ensureAtLeastOneDay(empty, { id: 'f1', today: '2026-07-19' }).days[0].date).toBe('2026-07-19');
+    expect(ensureAtLeastOneDay(empty, { id: 'f2' }).days[0].date).toBeUndefined();
+  });
+
+  it('日付が付けられない時計でも必ず1日は補充する（日付なしへ倒す）', () => {
+    // 端末時計が範囲外だと既定日付は undefined になるが、「常に1日以上」は死守する。
+    const empty: Plan = { ...createEmptyPlan('basic'), days: [] };
+    const after = ensureAtLeastOneDay(empty, { id: 'f1', today: '1985-10-26' });
+    expect(after.days).toHaveLength(1);
+    expect(after.days[0].date).toBeUndefined();
+  });
+
   it('日が0なら archive 横断で一意な label の1日を補充し、targetTier/archive を保つ', () => {
     const plan: Plan = {
       ...createEmptyPlan('high'),
       days: [],
       archive: [createDay('r1', { label: '1日目' })],
     };
-    const after = ensureAtLeastOneDay(plan, 'fresh1');
+    const after = ensureAtLeastOneDay(plan, { id: 'fresh1' });
     expect(after.days.map((d) => d.id)).toEqual(['fresh1']);
     expect(after.days[0].label).toBe('2日目'); // archive の "1日目" と衝突しない
     expect(after.days[0].entries).toEqual([]);
@@ -489,7 +561,7 @@ describe('ensureAtLeastOneDay（空 plan にまっさらな1日を補充）', ()
 
   it('日が1つ以上あればそのまま（補充しない・同一参照）', () => {
     const plan = addDay(createEmptyPlan('basic'), createDay('d1', { label: '1日目' }));
-    expect(ensureAtLeastOneDay(plan, 'fresh1')).toBe(plan);
+    expect(ensureAtLeastOneDay(plan, { id: 'fresh1' })).toBe(plan);
   });
 });
 

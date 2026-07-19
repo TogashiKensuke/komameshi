@@ -270,8 +270,20 @@ describe('savePlanBackup（同期取り込みの1世代退避）', () => {
 });
 
 describe('resolveInitialPlan（起動時の初期 plan 決定・純粋）', () => {
+  it('初期日に今日の日付を入れられる（最初からカレンダーに載る）', () => {
+    expect(resolveInitialPlan(null, { freshId: 'f1', today: '2026-07-19' }).days[0].date).toBe('2026-07-19');
+  });
+
+  it('保存に日があれば日付は触らない（既存データを書き換えない）', () => {
+    const saved: Plan = {
+      ...createEmptyPlan('low'),
+      days: [createDay('d1', { label: '1日目' })], // 日付なしのまま保存されている
+    };
+    expect(resolveInitialPlan(saved, { freshId: 'f1', today: '2026-07-19' }).days[0].date).toBeUndefined();
+  });
+
   it('保存が無ければ まっさらな1日("1日目")の plan を返す', () => {
-    const plan = resolveInitialPlan(null, 'fresh1');
+    const plan = resolveInitialPlan(null, { freshId: 'fresh1' });
     expect(plan.days.map((d) => d.id)).toEqual(['fresh1']);
     expect(plan.days[0].label).toBe('1日目');
     expect(plan.targetTier).toBe('basic');
@@ -280,7 +292,7 @@ describe('resolveInitialPlan（起動時の初期 plan 決定・純粋）', () =
 
   it('保存に日が1つ以上あればそのまま復元する（同一参照）', () => {
     const saved = samplePlan();
-    expect(resolveInitialPlan(saved, 'fresh1')).toBe(saved);
+    expect(resolveInitialPlan(saved, { freshId: 'fresh1' })).toBe(saved);
   });
 
   it('日が空でも targetTier・archive は捨てず、archive 横断で一意 label の1日を補充する', () => {
@@ -289,7 +301,7 @@ describe('resolveInitialPlan（起動時の初期 plan 決定・純粋）', () =
       days: [],
       archive: [createDay('r1', { label: '1日目' })],
     };
-    const plan = resolveInitialPlan(saved, 'fresh1');
+    const plan = resolveInitialPlan(saved, { freshId: 'fresh1' });
     expect(plan.days.map((d) => d.id)).toEqual(['fresh1']);
     expect(plan.days[0].label).toBe('2日目'); // archive の "1日目" と衝突しない
     expect(plan.targetTier).toBe('high'); // 目標SV を握り潰さない

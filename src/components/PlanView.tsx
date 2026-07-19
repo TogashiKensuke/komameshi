@@ -2,7 +2,7 @@ import {
   canAddDay,
   hasAnyEntries,
   MAX_DAYS,
-  nextDayLabelForPlan,
+  newDayDefaults,
   nextEvictedArchiveDay,
   toIcs,
 } from '../core';
@@ -13,7 +13,7 @@ import { TargetTierSelector } from './TargetTierSelector';
 import { ExamplesPanel } from './ExamplesPanel';
 import { ExportGroup } from './ExportGroup';
 import { newId } from '../lib/id';
-import { nowIcsStamp } from '../lib/clock';
+import { nowIcsStamp, todayIso } from '../lib/clock';
 import { planIcsEvents, planRows } from '../lib/exporters';
 import { downloadCsv, downloadIcs } from '../lib/download';
 import type { PlanAction } from '../lib/planReducer';
@@ -29,6 +29,12 @@ export function PlanView({
 }) {
   // 上限に達していると、次の退避で archive の先頭が押し出される。どの日が消えるかは全日で同じ。
   const evicted = nextEvictedArchiveDay(plan);
+
+  // 日付と label の既定値は core が決める（newDayDefaults）。ここは副作用（id 採番・今日）だけ解決する。
+  function addDayWithDefaults() {
+    dispatch({ type: 'addDay', id: newId(), ...newDayDefaults(plan, todayIso()) });
+  }
+
   return (
     <div className="plan-layout">
       <div className="plan-main">
@@ -58,9 +64,7 @@ export function PlanView({
             type="button"
             className="btn-add-day"
             disabled={!canAddDay(plan)}
-            // ベース＝日付なしの日を足す（既定ラベル "N日目"。アーカイブ横断で採番し衝突を防ぐ）。
-            // 日付は各日の日付入力で後から選べる。
-            onClick={() => dispatch({ type: 'addDay', id: newId(), label: nextDayLabelForPlan(plan) })}
+            onClick={addDayWithDefaults}
           >
             ＋ 日を追加
           </button>

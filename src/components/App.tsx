@@ -12,6 +12,7 @@ import { planReducer } from '../lib/planReducer';
 import { loadPlan, resolveInitialPlan, savePlan } from '../lib/persistence';
 import { newId } from '../lib/id';
 import { resetSavedData } from '../lib/recovery';
+import { todayIso } from '../lib/clock';
 import { ARCHIVE_NOT_SYNCED_HINT } from '../lib/labels';
 import '../styles/app.css';
 
@@ -25,9 +26,10 @@ const VIEWS: { id: View; label: string }[] = [
   { id: 'sync', label: '同期' },
 ];
 
-// 起動時の初期 plan（純粋な resolveInitialPlan に委譲）。補充日 id だけ副作用の newId で渡す。
+// 起動時の初期 plan（純粋な resolveInitialPlan に委譲）。副作用（id 採番・今日）だけここで解決する。
+// 初期日にも日付を入れて、最初からカレンダーに載るようにする。
 function initPlan(): Plan {
-  return resolveInitialPlan(loadPlan(), newId());
+  return resolveInitialPlan(loadPlan(), { freshId: newId(), today: todayIso() });
 }
 
 function AppInner() {

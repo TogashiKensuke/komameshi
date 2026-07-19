@@ -29,6 +29,16 @@ function breakStorage() {
   });
 }
 
+describe('App（起動時の初期日）', () => {
+  it('初期日に今日の日付が入る（最初からカレンダーに載る）', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 19));
+    const { container } = render(<App />);
+    expect(container.querySelector<HTMLInputElement>('.day-date-input')?.value).toBe('2026-07-19');
+    vi.useRealTimers();
+  });
+});
+
 describe('App（保存失敗の通知）', () => {
   it('保存できていれば警告を出さない', () => {
     const { container } = render(<App />);

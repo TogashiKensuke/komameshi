@@ -147,7 +147,10 @@ describe('DayEditor（日付あり/なし両対応の日見出し）', () => {
 
     confirmSpy.mockReturnValue(true);
     fireEvent.click(archiveBtn);
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'archiveDay', dayId: 'd1' }));
+    expect(dispatch).toHaveBeenCalledWith(
+      // 補充日の日付は reducer が退避後の plan で決めるので、UI からは today だけ渡す。
+      expect.objectContaining({ type: 'archiveDay', dayId: 'd1', today: expect.any(String) }),
+    );
   });
 
   it('押し出しが起きないなら確認なしで退避する', () => {
