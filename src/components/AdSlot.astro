@@ -4,6 +4,10 @@
 // app=ADSENSE_SLOT_APP、いずれも lib/ads で trim 済み）。loader は各ページ/レイアウト（ArticleLayout・
 // app.astro）が head に出す前提で、この枠と loader は同じ slot 判定（hasAdSlot）を真実源に共有する。
 //
+// **設置ルール: AffiliateLink と同じ <section> に置かない**（殿判断 2026-08-04）。
+// src/lib/page-rules.test.ts が全ページを走査して自動で落とす。正本と経緯（ルールは2度変わっている）は
+// docs/deploy.md の「アフィリエイトの実設置」節。節の切れ目に置くこと（手段リストや比較表の途中に挟まない）。
+//
 // ins 直後の push を is:inline で出すのは意図的: Astro の通常 <script> は 1 module に束ねられ 1 回だけ実行
 // されるため、将来 2 枠目を足したとき 2 枠目が埋まらない。各 ins 直下で個別 push する AdSense 公式の形式。
 import { ADSENSE_CLIENT, AD_LABEL, hasAdSlot } from '../lib/ads';

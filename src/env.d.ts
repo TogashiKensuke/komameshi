@@ -1,13 +1,16 @@
 /// <reference path="../.astro/types.d.ts" />
 /// <reference types="astro/client" />
 
-// ビルド時に埋め込む公開 env（AdSense。#17/#15・lib/ads）。未設定を許すため optional。
-// pub は固定・公開値のため lib/ads で定数化し、env に置くのは変動する slot のみ。
+// ビルド時に埋め込む公開 env の一覧。**PUBLIC_ な env を足したら必ずここにも書く**
+// （Vite の index signature で型は通ってしまうため、書かないとこの一覧が実態と食い違う）。
+// 未設定を許すため optional。固定・公開の定数（AdSense の pub 等）は env に置かず lib 側で定数化する。
 interface ImportMetaEnv {
   /** 読み物本文の広告ユニット slot ID（#17）。ダッシュボードで発行。未設定なら広告を出さない。 */
   readonly PUBLIC_ADSENSE_SLOT_ARTICLE?: string;
   /** ツール画面(/app)の広告ユニット slot ID（#15）。読み物とは別ユニット。未設定なら広告を出さない。 */
   readonly PUBLIC_ADSENSE_SLOT_APP?: string;
+  /** GA4 測定 ID（lib/affiliate）。未設定ならクリック計測をしない。**loader は未実装**（docs/deploy.md）。 */
+  readonly PUBLIC_GA4_MEASUREMENT_ID?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

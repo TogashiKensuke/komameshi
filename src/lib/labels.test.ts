@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { archivedDayLabel, daySummary, formatDayDate, formatSvRange } from './labels';
-import { createEntry } from '../core';
+import {
+  DISH_GENRE_LABELS,
+  archivedDayLabel,
+  daySummary,
+  dishSvText,
+  formatDayDate,
+  formatSvRange,
+} from './labels';
+import { DISHES, DISH_GENRES, createEntry } from '../core';
 
 // 曜日はネイティブ Date（UTC）と同じ基準で出す（date.ts weekdayOf と一致）。
 function expectedWeekday(iso: string): string {
@@ -56,5 +63,32 @@ describe('archivedDayLabel', () => {
     expect(archivedDayLabel({ label: '1日目', date: '2026-07-01' })).toBe(formatDayDate('2026-07-01'));
     expect(archivedDayLabel({ label: '買い出し日' })).toBe('買い出し日');
     expect(archivedDayLabel({ label: '' })).toBe('（無題の日）');
+  });
+});
+
+describe('dishSvText', () => {
+  const dishNamed = (name: string) => DISHES.find((d) => d.name === name)!;
+
+  it('区分内訳を CATEGORIES の正準順で並べる', () => {
+    expect(dishSvText(dishNamed('カレーライス'))).toBe('主食2、副菜2、主菜2');
+  });
+
+  it('SV を持たない区分は出さない', () => {
+    expect(dishSvText(dishNamed('ラーメン'))).toBe('主食2');
+  });
+
+  // 「・」区切りだと「主食1・牛乳・乳製品2」となり2区分か3区分か読めなくなる。
+  // categorySummary が読点を選んだ理由と同じで、ここを取り違えると表の意味が壊れる。
+  it('区分名に中黒を含む「牛乳・乳製品」があっても区切りが曖昧にならない', () => {
+    expect(dishSvText(dishNamed('マカロニグラタン'))).toBe('主食1、牛乳・乳製品2');
+    expect(dishSvText(dishNamed('ドリア'))).toBe('主食1、主菜1、牛乳・乳製品2');
+  });
+});
+
+describe('DISH_GENRE_LABELS', () => {
+  it('全ジャンルに日本語名がある（表の見出しが欠けない）', () => {
+    for (const genre of DISH_GENRES) {
+      expect(DISH_GENRE_LABELS[genre]).toBeTruthy();
+    }
   });
 });

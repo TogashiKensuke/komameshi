@@ -37,7 +37,11 @@
       （ローカル preview では `/app`・`/app/` とも 200・301なしを確認：2026-07-03。本番 Netlify で要再確認。）
 
 ### 読み物・SEO（#1・2026-07-03 追加）
-- [x] 読み物3ページ（`/guide`・`/examples`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
+- [x] 読み物ページ（`/guide`・`/examples`・`/dishes`・`/side-dishes`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
+      **読み物を足したらこの列挙も更新すること**（`src/layouts/ArticleLayout.astro` の手順注記と対）。
+      この列挙は手で同期するため必ず腐る（実際 `/side-dishes` 追加時に取りこぼした。craftsman・devil 指摘 2026-08-04）。
+      `src/lib/nav.test.ts` が `READING_PAGES` の各 `href` に対応する `src/pages/*.astro` の存在を検証するので、
+      **新ページの取りこぼし自体はテストが落とす**。ここは「配信の確認欄」として残す。
 - [x] `public/robots.txt` と `sitemap-index.xml` が配信。sitemap は読み物＋トップ＋`/privacy` を列挙し、空シェルの `/app` を除外。
 - [ ] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。
 - [ ] `/favicon.ico` が本番で **200**（`public/favicon.ico` をコミットし損ねると 404 のまま。build は `pnpm icons` を呼ばないので生成物のコミットが唯一の配信経路）。あわせて GSC でトップページの再クロールを依頼する。検索結果の favicon はサイト再クロール後に反映され、新規サブドメインでは数日〜数週間かかる（コード側の設定だけでは即時に出ない）。
@@ -91,6 +95,50 @@
         残りの #15 要件（/app の「使い方」テキストによる実質性）は上のチェック項目のとおり、/app 配信を有効化する前に満たす。
 - [ ] Amazon アフィリンクを載せる P5 ページで、規約の指定文言をリンク近傍に主文で置く＋ステマ規制の PR 明示（文言は ADR-0003・#1/P5）。
 - [x] 出典の外部リンク（`src/lib/links.ts` の `MAFF_BALANCE_GUIDE_URL`）の生存確認（2026-07-03 WebFetch で 200・公式ページ在存を確認）。MAFF は URL 再編歴があり、切れると出典の信頼性が落ちる。
+- [ ] `src/lib/links.ts` の残り3本（`MAFF_SV_TABLE_URL` / `MAFF_SV_CRITERIA_URL` / `MAFF_TERMS_URL`）の生存確認。
+      とくに `MAFF_SV_TABLE_URL` は **ADR-0005 の「出典明示」と「再現性（PDF から再抽出できる）」を単独で支えている**ため、
+      切れると条件2つが同時に空文になる。切れた場合は ADR-0005 に退避先（PDF のローカル保管所在）を記録する。
+
+### 計測 GA4（2026-08-03 追加・**loader 未実装**／有効化は未）
+> **重要**: 現時点で実装されているのは「クリックを dataLayer へ積む側」だけで、**gtag.js の loader は
+> リポジトリに存在しない**。`PUBLIC_GA4_MEASUREMENT_ID` をセットしても**計測は 0 件のまま**なので、
+> env セットだけで済ませないこと。`src/lib/affiliate.ts` の `analyticsEnabled` が false のあいだは
+> dataLayer にも積まないので、順序を守れば同意前のクリックが溜まることはない。
+
+- [ ] **gtag.js の loader を実装する**（`ArticleLayout.astro` の AdSense loader と同型に、
+      `analyticsEnabled` で出し分け）。あわせて Consent Mode の default denied を配線する。
+      **これを飛ばすと以降のチェックが全部素通りする。**
+- [ ] GA4 プロパティ作成・測定 ID 発行（殿ダッシュボード）。
+- [ ] **先に** `src/pages/privacy.astro` へアクセス解析（GA4・Cookie・オプトアウト手段）の記載を追加する。
+      現状のプラポリは AdSense の Cookie にしか触れていない。記載前に計測を始めない。
+- [ ] Consent Mode と Google 純正 CMP の関係を確認（同意前に解析タグが発火しないこと）。ADR-0003 は
+      AdSense を前提に書かれており GA4 の項が無いので、確認結果を ADR-0003 に追記する。
+- [ ] 自 IP を GA4 から除外。
+- [ ] env セット後、本番で `affiliate_click` が実際に届くことを確認。
+
+### アフィリエイトの実設置（#16 と同時。コード側の足場は済み）
+`AffiliateLink.astro` / `AffiliateNotice.astro` は**まだどのページにも設置されていない**ため、ビルド出力に
+1バイトも出ていない。したがって「build 成功」はこの経路を検証しない。**初マウント時が実質の初回実行**になる。
+- [ ] 初マウント後、生成 HTML で `rel="sponsored nofollow noopener"` が全アフィリンクに付いていることを確認。
+- [ ] 実機でクリック計測（`affiliate_click`）が発火することを確認（ミドルクリック＝別タブ含む）。
+- [ ] 開示表記: ページ冒頭に `<AffiliateNotice />`、Amazon 商品リンクの節に `<AffiliateNotice variant="amazon" />`。
+      **`AmazonNotice.astro` は非推奨・削除承認待ちなので使わない**（両方出すと開示が二重になる）。
+- [ ] **`AdSlot` と `AffiliateLink` を同じ `<section>` に置かない**（殿判断 2026-08-04・このルールの正本）。
+      `src/lib/page-rules.test.ts` が全ページを走査して自動で落とすので、人の注意力に預けない。
+      あわせて `AffiliateLink` を使うページは `AffiliateNotice`（PR 表記）をページ冒頭に置く（同テストで担保）。
+      **ルールが 2 度変わっているので経緯を残す**:
+      1. 当初「**購買意図のあるページ**で同居させない」→ 購買意図はページの構成比で測れず（「7 項目のうち
+         商用は 1 つだから薄い」は無限に希釈でき、どんな商用ページも通る）、裁量が入って事後監査もできない
+      2. 次に「アフィリを 1 本でも含む**ページ全体**で `AdSlot` 禁止」→ 機械判定はできるようになったが、
+         AdSense が実際に禁じているのは「広告と本文/リンクの誤認を招く配置」であってアフィリとの同居自体では
+         なく、**最も流入が見込める読み物の広告収益を丸ごと捨てる**代償が大きすぎた（`CLAUDE.md` の収益設計は
+         「収益の主軸は読み物ページ」）
+      3. 現行「同一 `<section>` 内で同居させない」→ 機械判定でき、裁量が入らず、誤認防止という規約の目的に
+         直接対応し、収益も残る（devil 指摘 2026-08-04）
+      なお `AdSlot` を手段リストや商品比較の**途中**には置かないこと（節の切れ目に置く）。ここは自動判定していない。
+- [ ] **Amazon トラッキング ID の命名規則をリンク投入前に決める**。GA4 が記録するのは「クリック」だけで
+      売上ではないため、導線別の成果を見るには ASP 側の ID を導線ごとに分けるしかない。`AffiliateLink` の
+      `placement` prop と 1 対 1 に対応させる。後から気づくと全リンクの URL を書き直すことになる。
 
 ## 収益化の前提（P5・#1 で実施）
 - AdSense: 親ドメイン `gatowostudio.com` の承認を継承（個別審査不要・同一パブリッシャーコード）。

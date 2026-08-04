@@ -1,5 +1,5 @@
 ---
-// 読み物ページ（解説 / 料理例 / 調理器具特集）共通の枠。BaseLayout の上に、記事の h1・導入文・
+// 読み物ページ（lib/nav の READING_PAGES 全ページ）共通の枠。BaseLayout の上に、記事の h1・導入文・
 // 末尾の相互リンク（ほかの読み物へ）を足す。SEO の内部リンクとページ間の一貫した体裁をここに集約する。
 // 本文は <slot />。タイトル/導入は各ページが lib/nav の PAGES から渡す（文言はページ側で二重持ちしない）。
 import BaseLayout from './BaseLayout.astro';
@@ -27,7 +27,12 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
 <BaseLayout title={title} description={description} ogType="article" jsonLd={jsonLd}>
   {/* AdSense loader を head に 1 回。読み物レイアウトの責務として、広告枠(AdSlot)を出すページと loader を
       ここで一体に配線する（枠だけ出て loader が無い/その逆を防ぐ）。env に slot が無ければ何も出ない。#17
-      新しい読み物ページを足すときは、本文の最初の区切りに <AdSlot/> を 1 枠置くこと（loader はここが自動で出す）。 */}
+      新しい読み物ページを足すときの手順（漏れると静かに壊れるものだけ列挙する）:
+      1. 本文の最初の区切りに <AdSlot/> を 1 枠置く（loader はここが自動で出す）。ただし
+         **アフィリリンクを含むページには置かない**（docs/deploy.md が正本）
+      2. lib/seo の CONTENT_UPDATED（全記事共通の更新日）を触った日付に更新する
+      3. articleJsonLd の第3引数に公開日を明示する（既定に流されると過去日を申告してしまう）
+      4. docs/deploy.md の読み物列挙を更新する（src/lib/nav.test.ts が未更新を落とす） */}
   {adsEnabled && <script slot="head" async is:inline src={ADSENSE_LOADER_SRC} crossorigin="anonymous" />}
   <main class="container article">
     <h1>{title}</h1>

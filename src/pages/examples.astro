@@ -7,8 +7,8 @@ import AdSlot from '../components/AdSlot.astro';
 import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORIES, examplesByCategory } from '../core';
-import { CATEGORY_LABELS } from '../lib/labels';
 import { PAGES } from '../lib/nav';
+import { articleJsonLd } from '../lib/seo';
 
 // 区分ごとに { sv, examples[] } を SV 昇順で並べる（読み物として「少ない→多い」の順で読ませる）。並べ替えは core に集約。
 const byCategory = CATEGORIES.map((category) => ({
@@ -17,21 +17,13 @@ const byCategory = CATEGORIES.map((category) => ({
 }));
 
 const description =
-  '食事バランスガイドの5区分（主食・副菜・主菜・牛乳乳製品・果物）ごとに「1つ＝この料理」の目安を一覧に。おにぎり1個は主食1つ、野菜サラダは副菜1つなど、つ（SV）の数え方の具体例です。';
+  '食事バランスガイドの5区分（主食、副菜、主菜、牛乳・乳製品、果物）ごとに「1つ＝この料理」の目安を一覧に。おにぎり1個は主食1つ、野菜サラダは副菜1つなど、つ（SV）の数え方の具体例です。';
 
-// 構造化データ（ItemList）。区分ごとの料理例のまとまりを検索エンジンに伝える（#1）。
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  name: PAGES.examples.title,
-  description,
-  itemListElement: byCategory.map(({ category, rows }, index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    name: CATEGORY_LABELS[category],
-    description: rows.map((row) => `${row.sv}つ＝${row.examples.join('、')}`).join('／'),
-  })),
-};
+// 構造化データ（Article）。読み物ページは全て Article を持たせて揃える（著者・運営者・日付が無い
+// 構造化データはリッチリザルトを生まず装飾に留まるため。lib/seo 参照）。
+// ItemList は載せない: 汎用の name/description だけの ItemList はリッチリザルトを生まず、本文の表を
+// HTML へ二重出力するだけになる。/dishes で同じ基準で外したので、こちらも揃えた（devil 指摘 2026-08-03）。
+const jsonLd = articleJsonLd(PAGES.examples.title, description, PAGES.examples.published);
 ---
 
 <ArticleLayout
@@ -61,6 +53,15 @@ const jsonLd = {
       </section>
     ))
   }
+
+  {/* 姉妹ページ（/dishes）との棲み分けと、同じ料理で数値が違って見える理由。黙って違う数字を出すと
+      読者にはどちらかが誤りにしか見える（devil 指摘 2026-08-03）。文面は dishes.astro 側と対で保つ。 */}
+  <p class="note-box note-text">
+    ここは<strong>区分から</strong>「1つ＝どんな料理か」を引くページです。カレーライスや丼もののように
+    1皿で複数区分にまたがる料理は、<a href={PAGES.dishes.href}>料理から引く早見表</a>にまとめています。
+    2つのページは出典が異なり（こちらは公式のコマの拡大図、早見表は別の公式資料）、早見表は
+    付け合わせを副菜として分けて数えるため、ハンバーグやスパゲッティで数値に差が出ます。どちらも公式の値です。
+  </p>
 
   {/* 区分一覧のあと・「数え方のコツ」の前の in-content 枠（examples は導入が短く区分表が主コンテンツのため
       最初の section 群の後に置く。#17）。 */}
@@ -125,6 +126,8 @@ const jsonLd = {
   .ex-row dd {
     margin: 0;
   }
+  /* 姉妹ページとの棲み分け・出典差の注記は global.css の .note-box + .note-text を使う
+     （本文より一段落ち着いた見た目。読み物3ページの複写を共通化した。craftsman 指摘 2026-08-04）。 */
   .ex-tips {
     padding-left: 1.2em;
   }

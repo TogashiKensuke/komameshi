@@ -1,5 +1,22 @@
-import { CATEGORIES, categoryTotalsOf, defaultDayLabel, MAX_ARCHIVE, parseIso, weekdayOf } from '../core';
-import type { BalanceStatus, Category, Day, Entry, Meal, SvRange, TargetTier } from '../core';
+import {
+  CATEGORIES,
+  categoryTotalsOf,
+  defaultDayLabel,
+  MAX_ARCHIVE,
+  parseIso,
+  weekdayOf,
+} from '../core';
+import type {
+  BalanceStatus,
+  Category,
+  Day,
+  Dish,
+  DishGenre,
+  Entry,
+  Meal,
+  SvRange,
+  TargetTier,
+} from '../core';
 
 // UI の日本語文言の正準（表示ラベル＋入力補完候補）。
 // src/core はフレームワーク非依存でコード名しか持たないため、日本語文言はここに集約する。
@@ -27,15 +44,40 @@ export function mealLabel(meal: Meal | undefined): string {
 }
 
 /**
- * 区分ごとの SV 小計テキスト（例「主食2、副菜1」）。0 の区分は出さない。食事見出し・日の要約で共用。
+ * 「区分＋SV」の並びを1行のテキストに連結する（例「主食2、副菜1」）。区分内訳を文字にする箇所の唯一の出所。
+ *
  * 区切りに「・」を使わないのは、区分名そのものが「牛乳・乳製品」と中黒を含むため
- * （「主菜2・牛乳・乳製品1」が2区分か3区分か読めなくなる）。
+ * （「主菜2・牛乳・乳製品1」が2区分か3区分か読めなくなる）。この罠は実際に踏み直されたので、
+ * 連結処理を1本にまとめて区切り文字を選べる場所を1つに減らした（reviewer 指摘 2026-08-03）。
+ * 消費者: categorySummary（Entry の集計）／dishSvText（早見表1品の内訳）。
  */
-export function categorySummary(entries: Entry[]): string {
-  const totals = categoryTotalsOf(entries);
-  return CATEGORIES.filter((category) => totals[category] > 0)
+function formatCategorySv(totals: Partial<Record<Category, number>>): string {
+  return CATEGORIES.filter((category) => (totals[category] ?? 0) > 0)
     .map((category) => `${CATEGORY_LABELS[category]}${totals[category]}`)
     .join('、');
+}
+
+/**
+ * 区分ごとの SV 小計テキスト（例「主食2、副菜1」）。0 の区分は出さない。食事見出し・日の要約で共用。
+ */
+export function categorySummary(entries: Entry[]): string {
+  return formatCategorySv(categoryTotalsOf(entries));
+}
+
+// ここから早見表(/dishes)まわりの文言。連結規則を共有する formatCategorySv の直下に置く。
+/** 早見表の料理ジャンル名（読み物の逆引き表の見出し）。並び順は core の DISH_GENRES を正準とする。 */
+export const DISH_GENRE_LABELS: Record<DishGenre, string> = {
+  washoku: '和食',
+  yoshoku: '洋食',
+  chuka: '中華',
+};
+
+/**
+ * 料理の区分内訳テキスト（例「主食2、副菜2、主菜2」）。SV を持たない区分は出さない。
+ * 連結・並び順・0 の除外はすべて formatCategorySv が持つ（categorySummary と規則を共有する）。
+ */
+export function dishSvText(dish: Dish): string {
+  return formatCategorySv(dish.sv);
 }
 
 /** 料理の品数表示（例「3品」）。単位「品」の唯一の出所（defaultDayLabel の「日目」と同じ方針）。 */

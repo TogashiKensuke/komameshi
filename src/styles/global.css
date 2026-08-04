@@ -194,7 +194,9 @@ h3 {
   margin: 0.3em 0;
 }
 
-/* --- 読み物ページ（解説 / 料理例 / 調理器具特集。ArticleLayout が枠を描く） --- */
+/* --- 読み物ページ（lib/nav の READING_PAGES 全ページ。ArticleLayout が枠を描く） --- */
+/* ページ名を列挙しないこと: 記事を足すたびに腐り、実際 /dishes・/side-dishes を取りこぼした
+   （craftsman 指摘 2026-08-04）。 */
 .article h1 {
   margin: 0.6em 0 0.3em;
   font-size: 1.7rem;
@@ -218,6 +220,85 @@ h3 {
 /* 横スクロールを許す表ラッパ（目標SV表など。狭幅で本文がはみ出さないように内側だけスクロール）。 */
 .table-scroll {
   overflow-x: auto;
+}
+
+/* 読み物のカード（枠線＋角丸＋淡い影の箱）。トップの「できること」「読み物」カード・調理器具の道具カード・
+   早見表の解説カードが同じ見た目を各ページで書き写していたので共通化した（craftsman 指摘 2026-08-03）。
+   見出し行は .surface-card-title を添える。余白やグリッドは使う側が文脈に合わせて持つ。
+   統合時にトップの見出しだけ 1.02rem・display フォント無しだったが、他2箇所に揃えた（意図的な統一）。 */
+.surface-card {
+  padding: 1em 1.1em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-card);
+}
+.surface-card-title {
+  margin: 0 0 0.35em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--color-brand);
+}
+
+/* .surface-card を縦に並べるリストの殻。上の共通化で箱の見た目は寄せたが、外側のグリッドと
+   dl/dd のマージンリセットは各ページに残り、書き写されていた（しかも gap が 1em と 0.8em に
+   理由なく分岐していた。craftsman 指摘 2026-08-04）。移行済みは読み物3ページ
+   （dishes / side-dishes / kitchen-tools）。
+   **トップ（index.astro の .home-features）は対象外**: ul のリスト解除と auto-fit の多列グリッドが
+   要り、この単列の殻の契約に入らない。見た目が似ているだけなので寄せない（検討済み・再検討不要）。
+   カードの中身の形（フィールド構成）はページごとに違うのでコンポーネント化はしない。殻だけ寄せる。
+   gap を変えたいときは使う側で上書きしてよい（その場合は理由をコメントに書くこと）。 */
+.card-list {
+  margin: 0;
+  display: grid;
+  gap: 1em;
+}
+.card-list > .surface-card {
+  margin: 0;
+}
+.card-list dd {
+  margin: 0;
+}
+.card-list dd p {
+  margin: 0.3em 0 0;
+}
+
+/* 本文から一段引いた注記の箱。読み物3ページが同じ見た目を各自で持ち、左罫 3px/4px・
+   line-height 1.85/1.9・font-size .88〜.9rem が根拠なくばらついていた（craftsman 指摘 2026-08-04）。
+   .surface-card を抽出したのと同じ基準で寄せる。
+   - 根拠ブロックのように強調したいときは .note-box-accent を併記して左罫を足す
+   - 本文より小さく落ち着かせたいときは .note-text を併記する（出典注記・棲み分け注記など）
+   **未移行**: AffiliateNotice / AmazonNotice（開示表記）。AmazonNotice は削除承認待ちなので、
+   削除が通ったタイミングで AffiliateNotice ともどもここへ寄せる（今寄せると消す物を触ることになる）。
+   margin を .article .note-box で持つのは詳細度の都合。.article p (0,1,1) が .note-box (0,1,0) に
+   勝つため、<p class="note-box"> の箇所だけ上下余白が 0.6em に潰れていた（craftsman 指摘 2026-08-04）。 */
+.note-box {
+  margin: 1.2em 0;
+  padding: 0.9em 1.1em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  line-height: 1.85;
+}
+.article .note-box {
+  margin: 1.2em 0;
+}
+/* 箱の中の最終要素の下マージンを落とす（.article p の 0.6em が残ると箱の上下が非対称になる）。 */
+.note-box > :last-child {
+  margin-bottom: 0;
+}
+
+/* 補助テキスト（表の直下の注・出典注記など「本文より一段落ち着かせる文字」）の正本。
+   .note-box の中でも外でも単独で使える。以前は同じ用途が 0.88 / 0.9 / 0.92rem に割れて
+   9 箇所へ散っていた（craftsman 指摘 2026-08-04）。新しく注を書くときはこれを使い、
+   ページ側で font-size / color を宣言しないこと（余白だけ文脈に合わせて持つ）。 */
+.note-box-accent {
+  border-left: 4px solid var(--color-brand);
+}
+.note-text {
+  color: var(--color-muted-strong);
+  font-size: 0.9rem;
 }
 
 /* 末尾の相互リンク（ほかの読み物へ） */

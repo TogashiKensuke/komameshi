@@ -49,9 +49,29 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // MPA なので各ルートの HTML を precache すればオフラインで開ける。
+        // **HTML はトップとツールのシェルだけ** precache する（2026-08-04 に `**/*.html` から変更）。
+        //
+        // 以前は全ページの HTML を precache していたが、読み物については二重に無駄だった:
+        // 1. **配信に使われない**。directory ビルドの実 URL は `/guide/` だが precache キーは `guide`
+        //    （末尾スラッシュ無し）で、workbox の照合候補（`/guide/`・`/guide/index.html`）のどれとも
+        //    一致しない。DL はされるがヒットせず、オフラインでも開けていなかった（reviewer 指摘 2026-08-04）。
+        //    トップ（キー `/`）とツール（キー `app`＝netlify が 200 rewrite する実 URL と同形）だけが正しく効く。
+        // 2. **更新のたび全部落とし直す**。ナビは全ページに焼き込まれ、lib/seo の CONTENT_UPDATED は
+        //    全記事の JSON-LD dateModified に入る。記事1本の推敲で全 HTML のハッシュが変わり、
+        //    registerType='autoUpdate' の全クライアントが全ページを再取得していた（devil 指摘 2026-08-04）。
+        //    読み物を増やす方針とは真っ向から衝突する。
+        //
+        // 読み物はオフライン要件が無い（検索から来るオンラインの導線で、PWA の目的は台所・買い物先での
+        // ツール利用）。precache から外しても失う機能は無く、runtimeCaching も足さない（SW が素通しし、
+        // 通常のネットワーク取得になる）。オフラインで読ませたくなったらここに NetworkFirst を足す。
+        //
+        // **これは部分的な解決**: `**/*.css` は読み物専用のスタイル（_astro/dishes.*.css 等）も拾うので、
+        // 開けないページの CSS だけを持ち続ける状態が残る（devil 指摘 2026-08-04）。現状 1 ファイル数 KB で
+        // 実害は小さいが、読み物が増えて `<style>` が Astro の inlineStylesheets 閾値を超えるたびに増える。
+        // 効いてきたら _astro のうちアプリ資産だけを列挙する形へ絞ること。
+        //
         // manifest.webmanifest はプラグインが別途 precache に足すため、ここでは含めない（二重登録回避）。
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,svg,png,ico,woff2}', 'index.html', 'app/index.html'],
         // ツール(/app)は client:only の単一島で、内部ビュー状態やクエリ(?d=2 等)で URL が変種化する。
         // 末尾スラッシュ・クエリ付き・内部パスの navigation を precache 済みの /app にフォールバックさせ、
         // オフラインで無音失敗しないようにする（読み物 / は precache 直配信のまま）。

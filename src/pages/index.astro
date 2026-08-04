@@ -35,8 +35,8 @@ const features = [
       <ul class="home-features">
         {
           features.map((f) => (
-            <li class="home-feature">
-              <h3 class="home-feature-title">{f.title}</h3>
+            <li class="home-feature surface-card">
+              <h3 class="surface-card-title">{f.title}</h3>
               <p>{f.body}</p>
             </li>
           ))
@@ -74,8 +74,8 @@ const features = [
       <ul class="home-features">
         {
           READING_PAGES.map((page) => (
-            <li class="home-feature">
-              <h3 class="home-feature-title">
+            <li class="home-feature surface-card">
+              <h3 class="surface-card-title">
                 <a href={page.href}>{page.title}</a>
               </h3>
               <p>{page.blurb}</p>
@@ -144,18 +144,7 @@ const features = [
     gap: 1em;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
-  .home-feature {
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 1em 1.1em;
-    box-shadow: var(--shadow-card);
-  }
-  .home-feature-title {
-    margin: 0 0 0.35em;
-    font-size: 1.02rem;
-    color: var(--color-brand);
-  }
+  /* 箱の見た目とタイトル行は global.css の .surface-card / .surface-card-title が持つ（要素側で併記）。 */
   .home-feature p {
     margin: 0;
     font-size: 0.95rem;

@@ -6,13 +6,15 @@
   "description": "食事バランスガイド 献立支援ツール（ドメインコア）",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-sw.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "icons": "node scripts/generate-icons.mjs",
+    "dishes:extract": "node scripts/extract-dishes.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "astro check && tsc -p tsconfig.netlify.json"
+    "typecheck": "astro check && tsc -p tsconfig.netlify.json",
+    "check:sw": "node scripts/check-sw.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",

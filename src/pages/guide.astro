@@ -25,7 +25,7 @@ const description =
   '食事バランスガイドの5区分と「つ（SV）」の数え方、少なめ・基本形・多めの目標SVの目安をやさしく解説します。komameshi は非公式の記録ツールです。';
 
 // 構造化データ（Article）。骨組み・運営者・日付は lib/seo に集約（#1）。
-const jsonLd = articleJsonLd(PAGES.guide.title, description);
+const jsonLd = articleJsonLd(PAGES.guide.title, description, PAGES.guide.published);
 ---
 
 <ArticleLayout
@@ -115,7 +115,7 @@ const jsonLd = articleJsonLd(PAGES.guide.title, description);
         </tbody>
       </table>
     </div>
-    <p class="guide-targets-note">
+    <p class="note-text">
       ※ 妊娠・授乳中の方や成長期のお子さまは適量が異なります。数値はあくまで目安です。
     </p>
   </section>
@@ -167,9 +167,5 @@ const jsonLd = articleJsonLd(PAGES.guide.title, description);
   .guide-targets tbody th {
     text-align: left;
     white-space: nowrap;
-  }
-  .guide-targets-note {
-    color: var(--color-muted-strong);
-    font-size: 0.9rem;
   }
 </style>

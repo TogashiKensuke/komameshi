@@ -1,5 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PAGES, READING_PAGES, SITE_NAV, isNavActive } from './nav';
+import { CATEGORY_LABELS } from './labels';
+import { CONTENT_UPDATED } from './seo';
 
 // 本番 directory ビルドの pathname を模す（末尾スラッシュ付き。ホームは '/'）。
 // href が既に末尾スラッシュ付き（読み物）でも二重にしない。
@@ -33,6 +37,46 @@ describe('PAGES の末尾スラッシュ方針（#18: 内部リンクを実 URL 
     expect(slashless).toEqual(SLASHLESS_EXCEPTIONS);
     expect(PAGES.home.href).toBe('/');
     expect(PAGES.app.href).toBe('/app');
+  });
+});
+
+// 読み物を足したときに「別の場所の手作業」が取り残される事故を機械的に落とす。
+// 実際 /side-dishes の追加で docs/deploy.md の公開前チェックの列挙を取りこぼした
+// （craftsman・devil 指摘 2026-08-04）。腐ると分かっている同期先はテストで縛る。
+describe('READING_PAGES と、手で同期している参照先の対応', () => {
+  const slugOf = (href: string) => href.replace(/^\/|\/$/g, '');
+
+  it('全読み物の href に対応する src/pages/<slug>.astro が実在する（リンク切れの検知）', () => {
+    for (const page of READING_PAGES) {
+      const slug = slugOf(page.href);
+      const path = fileURLToPath(new URL(`../pages/${slug}.astro`, import.meta.url));
+      expect(existsSync(path), `${page.href} に対応する src/pages/${slug}.astro が無い`).toBe(true);
+    }
+  });
+
+  it('docs/deploy.md の公開前チェックが全読み物を列挙している', () => {
+    // 公開前チェックの「配信されるページ」の網羅がここで担保される。漏れると新記事だけ
+    // 未確認のまま一般公開する経路が開く（deploy.md 側の該当行にもこのテストを明記してある）。
+    const deployDoc = readFileSync(
+      fileURLToPath(new URL('../../docs/deploy.md', import.meta.url)),
+      'utf8',
+    );
+    for (const page of READING_PAGES) {
+      expect(deployDoc.includes(`/${slugOf(page.href)}`), `docs/deploy.md に ${page.href} が無い`).toBe(
+        true,
+      );
+    }
+  });
+});
+
+// ナビラベルは区分名（主食・副菜…）と衝突させない。衝突すると「区分の一覧ページ」に見え、
+// 隣が「区分から」なのでなおさら紛らわしい（craftsman・devil 指摘 2026-08-04）。
+describe('ナビラベルとドメイン用語の衝突', () => {
+  it('どのナビラベルも5区分の名称と一致しない', () => {
+    const categoryNames = new Set<string>(Object.values(CATEGORY_LABELS));
+    for (const item of SITE_NAV) {
+      expect(categoryNames.has(item.nav), `ナビラベル「${item.nav}」が区分名と衝突`).toBe(false);
+    }
   });
 });
 
@@ -82,6 +126,31 @@ describe('isNavActive', () => {
       const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
       expect(others).toHaveLength(READING_PAGES.length - 1);
       expect(others.some((page) => page.href === current.href)).toBe(false);
+    }
+  });
+});
+
+// 公開日は「一度決めたら動かない」値なので、既知ページの値を固定して不変にする。
+// 以前は lib/seo の CONTENT_UPDATED を datePublished の既定にしていたため、更新日を上げるたびに
+// 既存記事の公開日が前へずれていた（reviewer 指摘 2026-08-03）。同じ壊れ方を二度させない。
+describe('ReadingPage.published（Article JSON-LD の datePublished）', () => {
+  it('全読み物が ISO 日付の公開日を持つ', () => {
+    for (const page of READING_PAGES) {
+      expect(page.published, `${page.href} に published が必要`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('既知ページの公開日が動かない（更新日の変更に引きずられない）', () => {
+    expect(PAGES.guide.published).toBe('2026-07-03');
+    expect(PAGES.examples.published).toBe('2026-07-03');
+    expect(PAGES.kitchen.published).toBe('2026-07-03');
+    expect(PAGES.dishes.published).toBe('2026-08-03');
+    expect(PAGES.sideDishes.published).toBe('2026-08-04');
+  });
+
+  it('公開日は更新日以前（未来に公開されたことにしない）', () => {
+    for (const page of READING_PAGES) {
+      expect(page.published <= CONTENT_UPDATED, `${page.href} の公開日が更新日より後`).toBe(true);
     }
   });
 });

@@ -1,0 +1,116 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// ページ（.astro）どうしの組み合わせ規約を、ソースを読んで機械的に確かめる。
+// 個々の .astro には単体テストが無いので、「複数コンポーネントの同居」のような
+// ファイル内では表現できない制約はここでしか守れない。
+//
+// **src/pages/ に置かないこと**: Astro は src/pages/ 配下の全ファイルをルートとして扱うため、
+// テストファイルを置くとビルドがそれをエンドポイントとして評価しようとして失敗する（実際に踏んだ）。
+
+const PAGES_DIR = fileURLToPath(new URL('../pages/', import.meta.url));
+const pageFiles = readdirSync(PAGES_DIR).filter((name) => name.endsWith('.astro'));
+const sourceOf = (name: string) => readFileSync(new URL(`../pages/${name}`, import.meta.url), 'utf8');
+
+/**
+ * frontmatter と Astro のテンプレートコメントを落とす。
+ * これをしないと「提携したら AffiliateLink を差す」のような**手順を書いたコメント**を
+ * 実際の使用と誤認する（実際に踏んだ）。
+ */
+function stripNonMarkup(source: string): string {
+  return source.replace(/^---[\s\S]*?\n---/, '').replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
+}
+
+/** ページ本文の section 要素を列挙する（このリポジトリは section を入れ子にしていない）。 */
+function sectionsOf(source: string): string[] {
+  return [...stripNonMarkup(source).matchAll(/<section\b[\s\S]*?<\/section>/g)].map(
+    (match) => match[0],
+  );
+}
+
+/** import 行の有無でコンポーネントの使用を判定する（コメントに import 文は現れない）。 */
+const importsComponent = (source: string, component: string) =>
+  source.includes(`import ${component} from`);
+
+describe('読み物ページの構成規約', () => {
+  it('.astro が1枚以上ある（走査対象を取り違えていないことの確認）', () => {
+    expect(pageFiles.length).toBeGreaterThan(0);
+  });
+
+  // docs/deploy.md「アフィリエイトの実設置」が正本のルール（殿判断 2026-08-04）。
+  // ルールは2度変わっている（購買意図で判断 → ページ全体禁止 → 同一 section 内禁止）。経緯は正本を参照。
+  // 現行が section 粒度なのは、AdSense が禁じているのが「広告と本文/リンクの誤認を招く配置」であって
+  // アフィリとの同居自体ではないため。裁量を入れずに誤認防止の目的へ直接対応させ、読み物の広告収益も残す。
+  // 破ったときのコストが非対称（最悪で AdSense アカウント側の措置）なので、人の注意力に預けない。
+  it('AdSlot と AffiliateLink が同じ section に同居しない', () => {
+    for (const name of pageFiles) {
+      for (const [index, section] of sectionsOf(sourceOf(name)).entries()) {
+        const hasAd = /<AdSlot[\s/>]/.test(section);
+        const hasAffiliate = /<AffiliateLink[\s/>]/.test(section);
+        expect(
+          hasAd && hasAffiliate,
+          `${name} の ${index + 1} 番目の section に AdSlot と AffiliateLink が同居している` +
+            '（docs/deploy.md のルール。広告枠は節の切れ目へ動かすこと）',
+        ).toBe(false);
+      }
+    }
+  });
+
+  // ステマ規制（景表法）の PR 明示。ADR-0003 が正本で、リンクが1本も無いうちは開示を出さないが、
+  // **差した瞬間から必須**になる。忘れやすいので機械で縛る。
+  it('AffiliateLink を使うページは AffiliateNotice（PR 表記）を持つ', () => {
+    for (const name of pageFiles) {
+      const source = sourceOf(name);
+      if (!importsComponent(source, 'AffiliateLink')) continue;
+      expect(
+        importsComponent(source, 'AffiliateNotice'),
+        `${name}: アフィリリンクがあるのに PR 表記が無い（ADR-0003）`,
+      ).toBe(true);
+    }
+  });
+
+  // AmazonNotice は非推奨・削除承認待ち（docs/deploy.md）。AffiliateNotice と両方出すと開示が二重になる。
+  it('非推奨の AmazonNotice を新しく使っていない', () => {
+    for (const name of pageFiles) {
+      const usesAmazonNotice = importsComponent(sourceOf(name), 'AmazonNotice');
+      expect(usesAmazonNotice, `${name}: AmazonNotice は非推奨（AffiliateNotice を使う）`).toBe(false);
+    }
+  });
+});
+
+// 上のルールは「同居していない」を assert するので、走査が空振りしていても緑になる。
+// 検出器そのものが働くことを、合成ソースで別に固定する。
+describe('sectionsOf（検出器が空振りしないことの確認）', () => {
+  const sample = [
+    '---',
+    "import AdSlot from '../components/AdSlot.astro';",
+    '---',
+    '<section>',
+    '  {/* 提携したら <AffiliateLink> をここへ差す */}',
+    '  <p>本文</p>',
+    '</section>',
+    '<AdSlot unit={X} />',
+    '<section>',
+    '  <AffiliateLink href="https://example.com" />',
+    '</section>',
+  ].join('\n');
+
+  it('section を過不足なく拾う', () => {
+    expect(sectionsOf(sample)).toHaveLength(2);
+  });
+
+  it('コメント内のタグ言及は使用と見なさない', () => {
+    expect(/<AffiliateLink[\s/>]/.test(sectionsOf(sample)[0])).toBe(false);
+  });
+
+  it('section の外にある AdSlot は、どの section にも属さない', () => {
+    for (const section of sectionsOf(sample)) {
+      expect(/<AdSlot[\s/>]/.test(section)).toBe(false);
+    }
+  });
+
+  it('実タグは拾う（常に false を返す壊れた検出器でない）', () => {
+    expect(/<AffiliateLink[\s/>]/.test(sectionsOf(sample)[1])).toBe(true);
+  });
+});

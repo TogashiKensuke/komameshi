@@ -6,4 +6,5 @@ export * from './export';
 export * from './balance';
 export * from './shopping';
 export * from './examples';
+export * from './dishes';
 export * from './plan';

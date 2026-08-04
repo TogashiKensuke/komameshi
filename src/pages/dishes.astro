@@ -1,0 +1,260 @@
+---
+// 読み物: 料理別 SV 逆引き（#1・軸A）。既存の /examples が「区分 × SV → 料理名」なのに対し、
+// こちらは逆向きの「料理名 → 5区分の内訳」。複合料理（カレーライス・丼もの・麺類）を表せるのは
+// この向きだけで、「カレーライスは何つ？」型の検索に応える集客記事の本体になる。
+//
+// データは core/dishes（公式「つ（SV）早見表」100品）。数値の出典・examples.json と統合しない理由・
+// kcal を持たない理由は core/dishes.ts の doc が正本。ここでは表示だけを持つ。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
+import { DISH_GENRES, DISHES, dishesByGenre, isCompositeDish } from '../core';
+import type { Category } from '../core';
+import { CATEGORY_LABELS, DISH_GENRE_LABELS, dishSvText } from '../lib/labels';
+import { MAFF_SV_CRITERIA_URL, MAFF_SV_TABLE_URL } from '../lib/links';
+import { PAGES } from '../lib/nav';
+import { articleJsonLd } from '../lib/seo';
+
+// ジャンル順（core の DISH_GENRES が正準）に料理をまとめる。ジャンル内は原典の掲載順を保つ。
+const byGenre = DISH_GENRES.map((genre) => ({ genre, dishes: dishesByGenre(genre) }));
+
+// 「1つ（SV）」の重量基準（出典: 農水省「適量と料理区分」）。複合料理を自分で分解するための物差しで、
+// この3区分ぶんが分解に効く（牛乳・乳製品と果物は料理として分解する場面がほぼ無いため載せない）。
+const CRITERIA: { category: Category; basis: string }[] = [
+  { category: 'shushoku', basis: '主材料に由来する炭水化物 約40g' },
+  { category: 'fukusai', basis: '主材料の重量 約70g' },
+  { category: 'shusai', basis: '主材料に由来するたんぱく質 約6g' },
+];
+
+// 件数は DISHES から導出する（本文・lead・description に手書きの「100品」を置かない。craftsman 指摘 2026-08-04）。
+const description = `カレーライスは主食2つ・副菜2つ・主菜2つ。丼もの・麺類・グラタンまで、料理名から「つ（SV）」の内訳を引ける公式早見表${DISHES.length}品。複合料理を主食・副菜・主菜に分けて数えるコツも解説します。`;
+
+// 構造化データは Article のみ。FAQPage も ItemList も**採用しない**（判断基準を揃えた・2026-08-03）:
+// どちらも汎用の形ではリッチリザルトを生まない。とくに 100 品の ItemList は表の中身を HTML へもう一度
+// 書き出すことになり、実測でページの約 3 分の 1（+11KB）を占めた。得るものが無い重量は載せない。
+// /examples が ItemList を持つのは 5 区分ぶんで軽いためで、件数が桁違いなここへは持ち込まない。
+const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.published);
+---
+
+<ArticleLayout
+  title={PAGES.dishes.title}
+  description={description}
+  lead={`カレーライスやラーメンのように、1皿で複数の区分にまたがる料理は「何つ」と数えればいいのか。公式の早見表${DISHES.length}品を、料理名から引ける形にまとめました。`}
+  jsonLd={jsonLd}
+>
+  <section>
+    <h2>複合料理は「分けて」数える</h2>
+    <p>
+      カレーライスのように、ごはん・野菜・肉がひと皿に入った料理を<strong>複合料理</strong>と呼びます。
+      これを「主食1つ」のようにまとめて数えることはせず、<strong>区分ごとに分けて数える</strong>のが
+      食事バランスガイドの考え方です。
+    </p>
+    <p class="note-box note-box-accent">
+      <strong>カレーライス（1皿）＝ 主食2つ・副菜2つ・主菜2つ</strong><br />
+      ごはん約200gで主食2つ、野菜140〜150gで副菜2つ、肉約60gで主菜2つ。合わせて6つぶんになります。
+    </p>
+    <p>
+      分けて数えると、1皿でも<strong>足りない区分が残る</strong>ことが見えてきます。カレーライスなら
+      牛乳・乳製品と果物はゼロなので、その日のどこかで補う必要がある、という具合です。
+    </p>
+
+    <h3>自分で分解するときの物差し</h3>
+    <p>
+      早見表に無い料理は、区分ごとの「1つ」の基準にあてはめると見当がつきます。
+    </p>
+    <dl class="dish-criteria">
+      {
+        CRITERIA.map((item) => (
+          <div class="dish-criteria-row">
+            <dt>{CATEGORY_LABELS[item.category]} 1つ</dt>
+            <dd>{item.basis}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="note-text dish-note">
+      基準の出典は農林水産省
+      <a href={MAFF_SV_CRITERIA_URL} target="_blank" rel="noopener noreferrer">
+        「食事バランスガイド」の適量と料理区分 ↗
+      </a>
+      。厳密に計るためのものではないので、ふだんは下の早見表で近い料理を探すほうが早く済みます。
+    </p>
+  </section>
+
+  {/* 最初のまとまり（複合料理の数え方）直後の in-content 枠（#17）。 */}
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
+
+  <section>
+    <h2>数え方で迷いやすい3つのケース</h2>
+    <dl class="card-list">
+      <div class="surface-card">
+        <dt class="surface-card-title">同じ麺類でも、具の量で「つ」が変わる</dt>
+        <dd>
+          早見表では、ラーメンは<strong>主食2つのみ</strong>（副菜・主菜はゼロ）。一方チャーシューメンは
+          <strong>主食2つ・副菜1つ・主菜1つ</strong>です。同じ麺類でも、具が一皿ぶんに相当するかどうかで
+          区分が付いたり付かなかったりします。迷ったら、まず麺を主食として数え、
+          具は「小鉢1つぶんあるか」で判断すると見当がつきます。
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">いも類は「主食」ではなく「副菜」</dt>
+        <dd>
+          じゃがいも・里芋は主食ではなく副菜に数えます。だから肉じゃがは
+          <strong>副菜3つ・主菜1つ</strong>と、副菜がかなり多い料理です。ごはんの代わりにはならない
+          一方で、副菜が足りない日にはよく効きます。
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">グラタン・ドリアは「牛乳・乳製品」が入る</dt>
+        <dd>
+          ホワイトソースとチーズのぶん、マカロニグラタンは<strong>主食1つ・牛乳・乳製品2つ</strong>、
+          ドリアは<strong>主食1つ・主菜1つ・牛乳・乳製品2つ</strong>。牛乳・乳製品は1日2つが目安なので、
+          この2品はそれだけで目安に届きます。牛乳やヨーグルトを飲んでいなくても、
+          料理から入っていることがあります。
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>料理別「つ（SV）」早見表</h2>
+    <p>
+      公式の早見表に載っている{DISHES.length}品です。<span class="dish-badge">複合</span>
+      が付いているものが、2つ以上の区分にまたがる複合料理です。数字の無い区分は「0つ」を意味します。
+    </p>
+    {
+      byGenre.map(({ genre, dishes }) => (
+        <div class="dish-genre">
+          <h3>{DISH_GENRE_LABELS[genre]}</h3>
+          <dl class="dish-list">
+            {dishes.map((dish) => (
+              <div class="dish-row">
+                <dt>
+                  {dish.name}
+                  {isCompositeDish(dish) && <span class="dish-badge">複合</span>}
+                </dt>
+                <dd>{dishSvText(dish)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))
+    }
+    <p class="note-text dish-note">
+      出典: 農林水産省
+      <a href={MAFF_SV_TABLE_URL} target="_blank" rel="noopener noreferrer">
+        「食事バランスガイド つ（SV）早見表」（PDF）↗
+      </a>
+      （原典表記「出典：フードガイド検討会報告書」）。本サイトでは原典の表から
+      <strong>エネルギー（kcal）の列を除き、区分と「つ」だけを抜き出して再構成</strong>しています。
+      同じ料理名でも、量や具の入り方で「つ」は変わります。あくまで目安としてお使いください。
+    </p>
+    {/* 2ページで同じ料理の数値が違って見える箇所がある。黙って違う数字を出すと、読者にはどちらかが
+        誤りにしか見えないので、出典差であることを両ページで明示する（devil 指摘 2026-08-03）。 */}
+    <p class="note-text dish-note">
+      <strong>
+        <a href={PAGES.examples.href}>料理例のページ</a>と数字が違う料理について
+      </strong>：料理例は公式の「コマの拡大図」、この早見表は別の公式資料が出典です。早見表は
+      <strong>付け合わせを副菜として分けて数える</strong>ため、ハンバーグ（拡大図は主菜3つ、早見表は
+      副菜1つ＋主菜3つ）やスパゲッティ（同 主食2つ、早見表は主食2つ＋副菜1つ）のように差が出ます。
+      どちらも公式の値で、盛り付けの前提が違うだけです。付け合わせを別に数えているなら料理例、
+      1皿まるごとで数えるならこちらが合います。
+    </p>
+  </section>
+
+  <section>
+    <h2>果物がこの表に無いのはなぜ？</h2>
+    <p>
+      早見表は「料理」の一覧なので、そのまま食べる果物は載っていません。5区分のうち果物は
+      1日2つが目安で、<strong>みかん1個・りんご半分</strong>がそれぞれ1つにあたります。
+      献立を料理だけで組むと果物が丸ごと抜けやすいので、意識して足す区分です。
+      区分ごとの「1つ」の目安は<a href={PAGES.examples.href}>料理例のページ</a>にまとめています。
+    </p>
+  </section>
+
+  <section>
+    <h2>数えたら、記録してみる</h2>
+    <p>
+      内訳がわかったら、<a href={PAGES.app.href}>ツール</a>に「つ」で入力すると、その日の5区分の
+      過不足がそのまま色で出ます。カレーライスの日に何が足りないのか、記録してみると一目でわかります。
+      考え方の全体像は<a href={PAGES.guide.href}>食事バランスガイドの解説</a>をご覧ください。
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  /* 目立たせたい要点（カレーライスの分解）は global.css の .note-box + .note-box-accent を使う
+     （読み物3ページで同じ見た目を各自が持ちズレていたため共通化した。craftsman 指摘 2026-08-04）。 */
+
+  .dish-criteria,
+  .dish-list {
+    margin: 0.6em 0 0;
+    display: grid;
+  }
+  .dish-criteria {
+    gap: 0.4em;
+  }
+  /* 早見表は件数が多いので行間を詰め、区切り線で読ませる（カードにすると縦に伸びすぎる）。 */
+  .dish-list {
+    gap: 0;
+  }
+  .dish-criteria-row,
+  .dish-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2em 0.8em;
+  }
+  .dish-criteria-row {
+    padding: 0.5em 0.9em;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+  }
+  .dish-row {
+    padding: 0.5em 0.2em;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .dish-row:last-child {
+    border-bottom: none;
+  }
+  .dish-criteria-row dt,
+  .dish-row dt {
+    margin: 0;
+    font-weight: 700;
+    /* 料理名の列幅をそろえて内訳を縦に読ませる。溢れる長い名前は折り返して次行に流す。 */
+    flex: 0 0 auto;
+    min-width: 12em;
+  }
+  .dish-criteria-row dd,
+  .dish-row dd {
+    margin: 0;
+    color: var(--color-muted-strong);
+    font-size: 0.95rem;
+  }
+
+  .dish-badge {
+    display: inline-block;
+    margin-left: 0.5em;
+    padding: 0.05em 0.5em;
+    border-radius: 999px;
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    font-size: 0.72rem;
+    font-weight: 700;
+    vertical-align: 0.1em;
+  }
+
+  .dish-genre {
+    margin-top: 1.6em;
+  }
+
+  /* カードの殻は global.css の .card-list、箱の見た目と見出し行は .surface-card /
+     .surface-card-title が持つ（craftsman 指摘 2026-08-04）。 */
+
+  /* 文字色・サイズは global.css の .note-text が持つ。ここは余白だけ。 */
+  .dish-note {
+    margin-top: 1em;
+    line-height: 1.8;
+  }
+</style>

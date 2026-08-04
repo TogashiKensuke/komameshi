@@ -1,0 +1,418 @@
+---
+// 読み物: 副菜の増やし方（#1）。「区分から/料理から」が数える側なのに対し、ここは**足りないときに動く側**。
+// サイト全体が「不足がわかる」までしか案内できていなかった欠落を埋めるページで、食材宅配・ミールキット系
+// アフィリの受け皿にもなる（実リンクは提携完了後に「献立キット・食材宅配」の項へ AffiliateLink で差す。#1）。
+//
+// 【論証の作り直し 2026-08-04】初版は「主菜を含む58品のうち副菜も入るのは22品」という**件数の共起率**を
+// 主根拠にしていたが、これは使えない。分母が「農水省が例示のために選んだ表の行数」で単品行を大量に含み、
+// 逆向きに数えると副菜49品のうち主菜も入るのが同じ22品、主菜だけの料理24品／副菜だけの料理26品と、
+// **同じ算術が逆の結論を等しく証明してしまう**（devil 指摘・データで検算済み）。
+// 主根拠を「1皿あたり平均SV × 目安に必要な品数」（core の averageSv）へ差し替えた。こちらは目標SVに
+// 直結し、記事の「あと1つ」という単位ともつながる。**共起率を本文に戻さないこと**（理由は averageSv の doc）。
+//
+// あわせて、主食を比較から外していたのも改めた。同じ計算をすると主食も副菜と同程度の品数が要るので、
+// 隠すと選択的比較になる。「主食は毎食自動で入るから問題にならない」は表から導けない食習慣の話だと
+// 本文で明示して切り分ける。
+//
+// 【比較表の守備範囲 2026-08-04】表は主食・副菜・主菜の3行に留める。牛乳・乳製品は早見表に5行しか
+// 無く1行増減で平均が2割動き、果物は0行で averageSv が型で弾かれる（＝この方法では測れない）。
+// **落とした理由を表の「前」に書く**のが要点で、後ろに置くと「強い主張→後から限定」になる
+// （5区分を名乗るサイトで区分の表が3行だと、不利な区分を落としたように見える。devil 指摘 2026-08-04）。
+//
+// 【結論の言い換え 2026-08-04（2回目）】一度は「副菜が足りないのは必要な品数が多いから」を結論に
+// 置いたが、これは**主食の注記が反証になる**構造だった（品数が多いことが原因なら主食も不足するはず。
+// 主食が不足しないなら効いている変数は「自動で入るか」であって品数ではない）。主張を太字で置いた直下で
+// その反例を認めて撤回しない形になっていた（devil 指摘 2026-08-04）。結論を
+// 「副菜は主菜を決めても付いてこない／主食のように自動でも入らない」まで縮め、主食の注記を
+// **反証から傍証へ**position を変えた。早見表が支えられる範囲を超えて断定しないこと。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
+import CategoryChip from '../components/CategoryChip.astro';
+import { CATEGORY_LABELS, TIER_LABELS } from '../lib/labels';
+import { DISHES, TARGETS, averageSv } from '../core';
+import type { DishCategory, TargetTier } from '../core';
+import { PAGES } from '../lib/nav';
+import { MAFF_SV_CRITERIA_URL } from '../lib/links';
+import { articleJsonLd } from '../lib/seo';
+
+// 本文が出す数値は全て早見表と目標SVから導出する（手書きの数字を本文に埋めない）。
+// 目標SVは3ティアあるので、本文で使うティアを1箇所に固定して「どの読者の目安か」を明示できるようにする。
+const TIER = 'basic' satisfies TargetTier;
+// ラベルは lib/labels の正本から組む（tier 名を書き写さない）。
+const TIER_LABEL = `${TIER_LABELS[TIER]}（活動量ふつう）`;
+
+/** その区分の「1皿でどれだけ稼げるか」と「目安に何品要るか」。表にも本文にも同じ値を配る。 */
+function summarize(category: DishCategory) {
+  const perDish = averageSv(category);
+  const target = TARGETS[TIER][category];
+  return {
+    perDish: perDish.toFixed(1),
+    target: `${target.min}〜${target.max}つ`,
+    needed: `${(target.min / perDish).toFixed(1)}〜${(target.max / perDish).toFixed(1)}品`,
+  };
+}
+
+// **区分キーで引ける形にする**。以前は配列の添字（NEEDED[0]/[2]）で本文から参照していたため、
+// 表の行順を変えると本文が黙って別の区分の値を語る状態だった（craftsman 指摘 2026-08-04）。
+const SV = {
+  shusai: summarize('shusai'),
+  fukusai: summarize('fukusai'),
+  shushoku: summarize('shushoku'),
+};
+/** 比較表の行順。主食を含めるのが要点（下の注記参照）。 */
+const TABLE_ORDER = ['shusai', 'fukusai', 'shushoku'] as const satisfies readonly DishCategory[];
+
+/**
+ * 主菜を目安ぶん食べたときに一緒に入る副菜の量。
+ * 生の「主菜1品あたり副菜0.6つ」は**比較の基準が無い**ので「少ない」と言えない（副菜1品あたり主菜は
+ * 0.9つで、逆向きも同じ強度で成立してしまう）。主菜の目安到達に要る品数を掛けて、副菜の目安と
+ * 同じ土俵に載せてから本文に出す（devil 指摘 2026-08-04）。
+ */
+const FUKUSAI_FROM_SHUSAI_TARGET = (() => {
+  const alongside = averageSv('shusai', 'fukusai');
+  const shusaiPerDish = averageSv('shusai');
+  const target = TARGETS[TIER].shusai;
+  const low = (target.min / shusaiPerDish) * alongside;
+  const high = (target.max / shusaiPerDish) * alongside;
+  return `${low.toFixed(1)}〜${high.toFixed(1)}つ`;
+})();
+
+// 手間の小さい順に並べた「あと1つ」の手段。段階は読者の負担の種類で切る:
+// 今ある物 → 買い物を変える → 時間をまとめる。費用がかかる手段ほど後ろに置き、
+// 「まず無料でできること」を先に読ませる（宅配ありきの導線にしない）。
+const STAGES = [
+  {
+    title: '今日、買い物をせずにできる',
+    note: '冷蔵庫と戸棚にある物だけで完結します。',
+    items: [
+      {
+        name: '汁物の具を増やす',
+        body: 'みそ汁やスープに冷凍野菜やわかめを足します。早見表では「じゃがいものみそ汁」「野菜スープ」「コーンスープ」がそれぞれ副菜1つ。具が主材料70gぶん入れば1つと数えられるので、少量の彩りではなく「具だくさんにする」つもりで入れるのがコツです。鍋はもう火にかかっているので、追加の手間はほとんどありません。',
+      },
+      {
+        name: '缶詰・パウチを開ける',
+        body: 'コーン、ミックスビーンズ、ひじきの煮物、大豆の水煮。小鉢1杯ぶん（70g前後）を器に移せば副菜1つです。常温で長く置けるので、買い物に行けなかった日の保険にもなります。',
+      },
+      {
+        name: '乾物を戻す',
+        body: 'わかめ、切り干し大根、きくらげ。場所を取らず日持ちします。「切り干し大根の煮物」は早見表で副菜1つ。乾物は戻すと3〜4倍にふくらむので、70gにするなら乾燥状態で20〜25gが目安です。戻しているあいだに主菜を作れば、待ち時間は実質ゼロです。',
+      },
+    ],
+  },
+  {
+    title: '買い物の中身を少し変える',
+    note: '下ごしらえの手間を、買う段階で先に減らしておきます。',
+    items: [
+      {
+        name: '冷凍野菜を常備する',
+        body: '洗う・切るが済んでいるのが最大の利点です。ブロッコリー、ほうれん草、いんげん、ミックスベジタブル。使う量だけ出せるので、使い切れずに傷ませる失敗も減ります。',
+      },
+      {
+        name: 'カット野菜を使う',
+        body: '袋を開けて盛るだけ。丸ごと買って半分傷ませるより、結果的に無駄が少ないこともあります。1袋の内容量は商品によって幅があるので、70gに届いているかは袋の表示で確かめられます。',
+      },
+    ],
+  },
+  {
+    title: '時間をまとめて使う',
+    note: '毎日の判断を減らす方向の手です。続けるほど効きます。',
+    items: [
+      {
+        name: '週に一度まとめて作る',
+        body: '副菜は数品まとめて作ると続きます。ゆでる・和える・煮るの3手だけでも、平日の「あと1つ」が冷蔵庫から出てくる状態になります。',
+      },
+      {
+        name: '献立キット・食材宅配を使う',
+        body: '「献立を考える」「買い物に行く」「下ごしらえをする」のうち複数をまとめて外に出せます。ただし1食ぶんのキットで埋まる副菜はおおむね1〜2つで、1日の目安の一部です。残りは上の6つで埋めることになります。費用は確実に上がり、配送日時に生活を合わせる必要も出ます。買い物に行けていて作る時間もある人には要りません。上の6つで足りない週だけ、あるいは忙しい時期だけ使う、といった部分的な使い方が現実的です。',
+      },
+    ],
+  },
+];
+
+// 見出しの「N つの手」は STAGES から数える（項目を足したときに見出しだけ嘘になるのを防ぐ）。
+const stepCount = STAGES.reduce((total, stage) => total + stage.items.length, 0);
+
+const description = `副菜が足りない日に「あと1つ」増やす方法を、手間のかからない順に${stepCount}つ。公式の早見表${DISHES.length}品を集計すると、主菜は1皿平均${SV.shusai.perDish}つ稼げるのに副菜は${SV.fukusai.perDish}つ。副菜だけ品数が要る理由と、汁物・冷凍野菜・作り置き・献立キットなどの具体策を紹介します。`;
+
+const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDishes.published);
+---
+
+<ArticleLayout
+  title={PAGES.sideDishes.title}
+  description={description}
+  lead="副菜は「メインのついでに入る」ものではなく、意識して足さないと積み上がらない区分です。手間のかからない順に、今日からできる「あと1つ」の足し方をまとめました。"
+  jsonLd={jsonLd}
+>
+  <section>
+    <h2>なぜ<CategoryChip category="fukusai" />は「ついでに」増えないのか</h2>
+    <p>
+      <a href={PAGES.dishes.href}>公式の早見表に載っている{DISHES.length}品</a>を、
+      「1品でどれだけ『つ』を稼げるか」で集計すると、主菜と副菜の非対称が出ます。
+    </p>
+    <p class="note-text">
+      比べるのは主食・副菜・主菜の3つです。牛乳・乳製品は早見表に5品しかなく1品の増減で平均が大きく動くため、
+      果物はそもそも料理の表に行が無いため、この方法では確かなことが言えません。
+      5区分ぜんぶの目安は<a href={PAGES.guide.href}>解説ページ</a>にあります。
+    </p>
+
+    <div class="table-scroll">
+      <table class="sd-table">
+        <caption>主食・副菜・主菜の比較（早見表1行あたり）</caption>
+        <thead>
+          <tr>
+            <th scope="col">区分</th>
+            <th scope="col">1品あたり平均</th>
+            <th scope="col">1日の目安</th>
+            <th scope="col">目安に必要な品数</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            TABLE_ORDER.map((category) => (
+              <tr class={category === 'fukusai' ? 'is-focus' : undefined}>
+                <th scope="row">{CATEGORY_LABELS[category]}</th>
+                <td>{SV[category].perDish}つ</td>
+                <td>{SV[category].target}</td>
+                <td>{SV[category].needed}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="note-text sd-table-note">
+      1日の目安は{TIER_LABEL}の値です。体格や活動量で変わります（<a href={PAGES.guide.href}
+        >解説ページ</a
+      >）。平均は早見表の1行あたりで、カレーライスのように複数区分を持つ料理は各区分に数えています。
+    </p>
+
+    <p>
+      主菜は{SV.shusai.needed}で目安に届きますが、副菜は{SV.fukusai.needed}が要ります。
+      理由は2つが掛かっているからです。<strong>目標そのものが副菜のほうが多く</strong>（{
+        SV.fukusai.target
+      }に対して主菜は{SV.shusai.target}）、<strong>そのうえ1品で稼げる量が少ない</strong>（{
+        SV.fukusai.perDish
+      }つに対して主菜は{SV.shusai.perDish}つ）。
+    </p>
+    <p>
+      そして肝心なのは、<strong>副菜は主菜を決めても付いてこない</strong>ということです。
+      主菜を目安ぶん（{SV.shusai.needed}）食べたときに一緒に入る副菜は{FUKUSAI_FROM_SHUSAI_TARGET}で、
+      副菜の目安{SV.fukusai.target}の一部にしかなりません。豚肉のしょうが焼きも、鮭の塩焼きも、
+      鶏肉の唐揚げも、早見表では副菜0つです。
+    </p>
+
+    <div class="note-box note-box-accent">
+      <p class="sd-note-head">主食はどうなのか（先に断っておきます）</p>
+      <p>
+        同じ計算をすると主食も1品{SV.shushoku.perDish}つで、目安の{SV.shushoku.target}には{
+          SV.shushoku.needed
+        }が要ります。<strong>品数だけ見れば副菜と変わりません。</strong>
+        それでも主食が問題になりにくいのは、ごはん・パン・麺として毎食ほぼ自動的に入るからです。
+        つまり<strong>「必要な品数が多いこと」だけでは不足の理由になりません</strong>。副菜が残るのは、
+        品数が要るうえに<strong>自動でも入らず、主菜にも付いてこない</strong>——この3つが重なるからです。
+        なお「毎食自動で入る」は早見表から導ける話ではなく、食習慣の側の事実です。
+        表から言えるのはここまでで、どの区分が実際にいちばん不足しているかは、
+        <a href={PAGES.app.href}>ツール</a>でご自身の記録を見るのが確実です。
+      </p>
+    </div>
+  </section>
+
+  {/* 最初のまとまり（不足する理由）の直後に in-content 枠を1つ（#17・ArticleLayout の規約）。
+      **この枠は「手段リスト」の section の外**に置いてある。AffiliateLink を差すのは
+      「献立キット・食材宅配」の項＝別 section なので、同一 section 内同居の禁止（殿判断 2026-08-04・
+      正本は docs/deploy.md）に触れない。枠をリストの中へ動かさないこと。 */}
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
+
+  <section id="one-serving">
+    <h2>「副菜1つ」は思ったより少ない</h2>
+    <p>
+      副菜1つは、主材料の重さでおよそ70g。小鉢1皿ぶんです（<a
+        href={MAFF_SV_CRITERIA_URL}
+        target="_blank"
+        rel="noopener">農林水産省「食事バランスガイド」の適量と料理区分</a
+      >）。公式が挙げる例では、野菜サラダ、ほうれん草のお浸し、ひじきの煮物、具だくさん味噌汁が
+      それぞれ1つ（<a href={PAGES.examples.href}>料理例のページ</a>）。野菜炒めや野菜の煮しめのように
+      量のある料理は2つと数えます。
+    </p>
+    <p>
+      70gは、想像より小さい単位です。<strong
+        >「もう一品作る」ではなく「今あるものを一つ足す」で届きます</strong
+      >。次の節では、手間の小さい順に並べました。
+    </p>
+  </section>
+
+  <section>
+    <h2>手間のかからない順に、{stepCount}つの手</h2>
+    {
+      STAGES.map((stage, stageIndex) => (
+        <div class="sd-stage">
+          <h3>
+            <span class="sd-stage-num">{stageIndex + 1}</span>
+            {stage.title}
+          </h3>
+          <p class="sd-stage-note">{stage.note}</p>
+          <dl class="card-list sd-list">
+            {stage.items.map((item) => (
+              <div class="surface-card">
+                <dt class="surface-card-title">{item.name}</dt>
+                <dd>
+                  <p>{item.body}</p>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))
+    }
+    {/* 提携完了後、「献立キット・食材宅配を使う」の項へ <AffiliateLink> を差す。同時にページ冒頭へ
+        <AffiliateNotice />（PR 表記）をマウントすること（リンクが1本も無いうちは開示を出さない:
+        ADR-0003 が正本）。エリア限定のサービスは対象地域の注記を必ず添える。 */}
+    <p class="sd-followup">
+      作り置きを支える道具（保存容器・ピーラー・レンジ調理器）の選び方は<a href={PAGES.kitchen.href}
+        >{PAGES.kitchen.title}</a
+      >にまとめています。
+    </p>
+  </section>
+
+  <section>
+    <h2>数えるときに気をつけたいこと</h2>
+    <dl class="card-list">
+      <div class="surface-card">
+        <dt class="surface-card-title">サラダは1つ。ただし量しだいで届かないこともある</dt>
+        <dd>
+          <p>
+            公式は<strong>野菜サラダを副菜1つとして例示</strong>しています。早見表でも
+            「海藻とツナのサラダ」「ゆでブロッコリーのサラダ」がそれぞれ1つ。
+            一方で<a href="#one-serving">前述の70g</a>という基準で見ると、
+            葉物中心で盛りが少ない場合は届かないこともあります。かさの大きい生野菜は見た目より軽いので、
+            心配なときはゆで野菜や温野菜を混ぜると確実です。
+          </p>
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">具の多い料理は、数え落としているかもしれない</dt>
+        <dd>
+          <p>
+            逆に、量のある料理は1つでは足りないことがあります。早見表ではロールキャベツ・おでん・
+            肉じゃが・クリームシチューがいずれも副菜3つ、里芋の煮物や野菜炒めが2つ。
+            <strong>小鉢1つ＝1つと決め打ちすると、こうした料理を過小に数えます。</strong>
+            主材料の重さが70gの何倍あるかで見てください。
+          </p>
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">いも類は副菜。主食の代わりにはならない</dt>
+        <dd>
+          <p>
+            じゃがいも・里芋・さつまいもは副菜に入ります。ごはんを減らしていもを増やすと、
+            副菜は増えても主食が足りなくなるので、置きかえではなく足し算で考えてください
+            （<a href={PAGES.dishes.href}>早見表のページ</a>に肉じゃがなどの実例があります）。
+          </p>
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">数え方は、同じ基準で続ける</dt>
+        <dd>
+          <p>
+            目安は幅で示されているので（副菜なら{SV.fukusai.target}）、1つぶんの数え方の揺れで
+            判定がひっくり返ることはあまりありません。だからこそ
+            <strong>日によって基準を変えないこと</strong>のほうが大事です。多めに数えた日と少なめに
+            数えた日が混ざると、増えたのか減ったのかが読めなくなります。迷う料理は自分なりの数え方を
+            決めて、それを使い続けてください。
+          </p>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>まずは今日の分を記録してみる</h2>
+    <p>
+      どの手が要るかは、実際にどれくらい足りていないかで変わります。
+      <a href={PAGES.app.href}>ツール</a>に今日の献立を入れると、5区分の過不足が色でわかります。
+      副菜が何つ足りないかが見えてから、上の手を選ぶほうが早道です。
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  /* 主根拠の比較表。副菜の行だけ淡く敷いて、読者の視線を主張の対象へ寄せる。 */
+  .sd-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.1em 0 0.5em;
+    font-size: 0.95rem;
+  }
+  .sd-table caption {
+    caption-side: top;
+    text-align: left;
+    padding-bottom: 0.4em;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+  }
+  .sd-table th,
+  .sd-table td {
+    padding: 0.5em 0.7em;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .sd-table thead th {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    font-weight: 600;
+  }
+  .sd-table tbody th {
+    font-weight: 700;
+  }
+  .sd-table .is-focus {
+    background: var(--color-brand-soft);
+  }
+  /* 文字色・サイズは global.css の .note-text が持つ。ここは余白だけ。 */
+  .sd-table-note {
+    margin: 0 0 1.2em;
+  }
+  /* 注記の箱は global.css の .note-box / .note-box-accent が持つ。見出し行だけここで足す。 */
+  .sd-note-head {
+    margin: 0 0 0.4em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-brand);
+  }
+  .sd-stage {
+    margin-top: 1.8em;
+  }
+  .sd-stage h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.2em;
+  }
+  /* 段階の通し番号。手間の小さい順という並びの意味を視覚的に持たせる。 */
+  .sd-stage-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 999px;
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    font-family: var(--font-display);
+    font-size: 0.85em;
+    font-weight: 700;
+  }
+  .sd-stage-note {
+    margin: 0 0 0.7em;
+    color: var(--color-muted-strong);
+    font-size: 0.92rem;
+  }
+  /* 段階の中のカードは間隔を詰める（段階どうしの区切りより近い関係にあることを示す）。 */
+  .sd-list {
+    gap: 0.8em;
+  }
+  .sd-followup {
+    margin-top: 1.4em;
+  }
+</style>

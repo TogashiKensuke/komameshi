@@ -1,0 +1,47 @@
+---
+// アフィリエイトの開示表記。文言は持たず、正本（lib/affiliate.ts の PR_NOTICE / lib/legal.ts の
+// AMAZON_ASSOCIATE_NOTICE）を参照する。
+//
+// variant が2つあるのは、根拠法令が別で、要求される位置も回数も違うため。**それぞれ1ページに1回**で、
+// 文面が重ならないよう排他にしてある（両方に PR 文を出すと同じ主文がページ内に2回出る）:
+// - 'pr'     … ステマ規制（景表法）。**ページ冒頭の目立つ位置**に1回
+// - 'amazon' … Amazon アソシエイト規約の指定主文。**商品リンクの近傍**に1回（ADR-0003・#16）
+// Amazon 商品を載せる記事は、冒頭に 'pr'、リンクの節に 'amazon' を置く（合わせて2つ）。
+//
+// 【リンクが1本も無いページには置かない】理由は ADR-0003 が正本（リンクゼロで開示だけ出すと
+// 虚偽・工事中判定になりうる）。実リンク投入と同時にマウントする。
+import { PR_NOTICE } from '../lib/affiliate';
+import { AMAZON_ASSOCIATE_NOTICE } from '../lib/legal';
+
+interface Props {
+  /** 'pr'（既定・ページ冒頭）か 'amazon'（商品リンクの近傍）。文面は排他で、重複表示しない。 */
+  variant?: 'pr' | 'amazon';
+}
+
+const { variant = 'pr' } = Astro.props;
+const text = variant === 'amazon' ? AMAZON_ASSOCIATE_NOTICE : PR_NOTICE;
+---
+
+<aside class="affiliate-notice" aria-label="広告・アフィリエイトの表示">
+  <p>{text}</p>
+</aside>
+
+<style>
+  /* ステマ規制は「明瞭に」が要件。本文と同等の文字サイズ・コントラストを保ち、極端に小さくしない。 */
+  .affiliate-notice {
+    margin: 1.4em 0;
+    padding: 0.8em 1em;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.92rem;
+    line-height: 1.8;
+  }
+  .affiliate-notice p {
+    margin: 0;
+  }
+  .affiliate-notice p + p {
+    margin-top: 0.4em;
+  }
+</style>

@@ -23,6 +23,13 @@ export interface ReadingPage extends NavItem {
   title: string;
   /** 相互リンク・トップの読み物カードに添える1行説明。 */
   blurb: string;
+  /**
+   * 公開日（ISO YYYY-MM-DD）。Article JSON-LD の datePublished になる。**ページごとに持つ**のが要点で、
+   * 以前は lib/seo の CONTENT_UPDATED（全記事共通の更新日）を既定値にしていたため、更新日を上げるたびに
+   * 既存記事の公開日まで前へずれていた（reviewer 指摘 2026-08-03。実際に guide/kitchen-tools が
+   * 2026-07-03 公開なのに 2026-08-03 と申告していた）。更新日は CONTENT_UPDATED、公開日はここ、と分ける。
+   */
+  published: string;
 }
 
 // 各ページ定義。読み物ページ側では PAGES.<key>.title を h1・タイトルに渡す（ページ内で文言を二重持ちしない）。
@@ -33,18 +40,49 @@ export const PAGES = {
     nav: '解説',
     title: '食事バランスガイドとは',
     blurb: '5区分と「つ（SV）」の数え方、目標SVの目安をやさしく解説します。',
+    published: '2026-07-03',
   } satisfies ReadingPage,
   examples: {
     href: '/examples/',
-    nav: '料理例',
+    // dishes（料理から引く）と対で「区分から引く」ことを示す。両ページの守備範囲の違いは
+    // 各ページ本文の出典注記を参照（拡大図＝5区分すべて / 早見表＝料理100品）。
+    nav: '区分から',
     title: '料理例：この料理で「何つ」？',
-    blurb: '5区分ごとに「1つ＝この料理」の目安を一覧にまとめました。',
+    blurb: '5区分ごとに「1つ＝この料理」の目安を一覧にまとめました。牛乳・乳製品や果物もこちら。',
+    published: '2026-07-03',
+  } satisfies ReadingPage,
+  dishes: {
+    href: '/dishes/',
+    // ナビ名は「区分から（examples）／料理から（dishes）」の対で引き方の違いを示す。
+    // 「逆引き」は開発側の語で検索者の語彙に無い（devil 指摘 2026-08-03）。
+    nav: '料理から',
+    title: 'この料理は何つ？ 料理別「つ（SV）」早見表',
+    // 早見表は料理の表なので果物が無い（牛乳・乳製品は5品ある）。「5区分」とも「主食・副菜・主菜」とも
+    // 名乗らず区分の列挙自体を避ける。過大にも過小にもならない書き方（devil 指摘 2026-08-03）。
+    blurb: 'カレーライスも丼ものも。料理名から「つ（SV）」の内訳を引ける、公式早見表の100品。',
+    published: '2026-08-03',
+  } satisfies ReadingPage,
+  sideDishes: {
+    href: '/side-dishes/',
+    // 「区分から/料理から」が数える側、こちらは**足りないときに動く側**。道具（kitchen）はその手段を
+    // 支える物なので、ナビでも side-dishes → kitchen の順に置いて手段→道具の流れにする。
+    // ラベルに区分名（'副菜'）を使わないこと: CATEGORY_LABELS.fukusai と同一文字列になり、隣が
+    // 「区分から」なので**区分の一覧ページに見える**（しかも本ページ自身が本文に副菜チップを描画する）。
+    // 動作を示す語にして、参照系（区分から／料理から）と実践系（あと1品／道具）の対比を読ませる
+    // （craftsman・devil 指摘 2026-08-04）。
+    nav: 'あと1品',
+    title: '副菜が足りない日に、あと1つ増やす方法',
+    // 「いちばん足りない区分」とは書かない。早見表からは導けず、公的統計の裏も取っていないのに、
+    // アフィリの受け皿になるページだけが優良性を断定する形になっていた（devil 指摘 2026-08-04）。
+    blurb: '副菜を「あと1つ」足すための具体策を、手間のかからない順に7つ。',
+    published: '2026-08-04',
   } satisfies ReadingPage,
   kitchen: {
     href: '/kitchen-tools/',
     nav: '道具',
     title: '作り置き副菜に便利な調理器具',
     blurb: '不足しがちな副菜を無理なく1つ増やすための、道具えらびのヒント。',
+    published: '2026-07-03',
   } satisfies ReadingPage,
   app: { href: '/app', nav: 'ツール' } satisfies NavItem,
   // フッターの法的リンク（全ページに出るが、ヘッダの SITE_NAV には含めない）。末尾スラッシュ付き＝directory ビルドの実 URL。
@@ -56,12 +94,20 @@ export const SITE_NAV: readonly NavItem[] = [
   PAGES.home,
   PAGES.guide,
   PAGES.examples,
+  PAGES.dishes,
+  PAGES.sideDishes,
   PAGES.kitchen,
   PAGES.app,
 ];
 
 /** 読み物ページ（ホーム・ツールを除く）。相互リンク・トップの読み物カードで回す。 */
-export const READING_PAGES: readonly ReadingPage[] = [PAGES.guide, PAGES.examples, PAGES.kitchen];
+export const READING_PAGES: readonly ReadingPage[] = [
+  PAGES.guide,
+  PAGES.examples,
+  PAGES.dishes,
+  PAGES.sideDishes,
+  PAGES.kitchen,
+];
 
 /**
  * ナビ項目が現在のパスに対して active か。ホームは完全一致、ツールと読み物は自身と配下（/app/... 等）を含む。

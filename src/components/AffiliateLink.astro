@@ -1,0 +1,57 @@
+---
+// アフィリエイトリンク1本。**アフィリンクは必ずこれを経由**して張る（生の <a> で書かない）。
+// rel・別タブ・クリック計測をここで一括して付けるため、ページ側で付け忘れが起きない（正本 lib/affiliate.ts）。
+//
+// 開示表記はリンク単位では出さない。ステマ規制の PR 表記は**ページ冒頭**に1回、Amazon の規約指定主文は
+// **リンク近傍の節**に1回が要件で、粒度が違うため AffiliateNotice が別に担う。
+import { isValidHttpUrl } from '../core';
+import { AFFILIATE_REL, affiliateLinkAttrs } from '../lib/affiliate';
+
+interface Props {
+  /** 遷移先 URL（ASP のトラッキングパラメータを含んだ完成形をそのまま渡す）。 */
+  href: string;
+  /** 案件名。GA4 の集計主キーになるので、ASP の広告主単位で安定した文字列を使う。 */
+  program: string;
+  /** 遷移先の事業者・ASP（amazon / rakuten / a8 など）。 */
+  merchant: string;
+  /** 導線の置き場所（例 kitchen-tools:storage）。同一案件を複数ページに置くので必須。 */
+  placement: string;
+}
+
+const { href, program, merchant, placement } = Astro.props;
+
+// href は著者が書く定数なので、綴り間違い・危険なスキームは**ビルドで落とす**（実行時に静かに壊れない）。
+if (!isValidHttpUrl(href)) {
+  throw new Error(`AffiliateLink: href は http/https の絶対URLである必要があります（program=${program}, href=${href}）`);
+}
+
+// 計測用 data 属性の綴りは lib/affiliate が唯一の出所（委譲リスナの読み出し側と対で保つ）。
+const trackingAttrs = affiliateLinkAttrs({ program, merchant, placement });
+---
+
+<a class="affiliate-link" href={href} rel={AFFILIATE_REL} target="_blank" {...trackingAttrs}>
+  <slot />
+  <span class="affiliate-link-mark" aria-hidden="true">↗</span>
+</a>
+
+{/* クリック計測。Astro のバンドル対象 <script> はページ内で1チャンクに畳まれ、加えて ES module は
+    1度しか評価されないため、このコンポーネントを何度使っても listener は1つに保たれる。
+    （is:inline に変えると各所で評価され多重登録になるので、inline 化しないこと。） */}
+<script>
+  import { handleAffiliateClick } from '../lib/affiliate';
+
+  // 判定本体は lib 側（jsdom でテスト済み）。ここは張るだけに留め、ロジックを .astro に置かない。
+  // auxclick はミドルクリック（別タブで開く）を拾う。計測は遷移を妨げない。
+  document.addEventListener('click', handleAffiliateClick);
+  document.addEventListener('auxclick', handleAffiliateClick);
+</script>
+
+<style>
+  .affiliate-link {
+    font-weight: 700;
+  }
+  .affiliate-link-mark {
+    margin-left: 0.15em;
+    font-size: 0.85em;
+  }
+</style>

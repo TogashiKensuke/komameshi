@@ -95,11 +95,33 @@ export interface SvRange {
 /** 目標SVテーブル（spec §4 / 付録 A-1）。 */
 export type TargetTable = Record<TargetTier, Record<Category, SvRange>>;
 
-/** 料理例シードの1件（spec §5 / 付録 A-2）。 */
-export interface DishExample {
+/**
+ * 料理例シードの1件（spec §5 / 付録 A-2）。1件は「ある区分・あるSVに相当する料理名の集合」であって、
+ * 料理1品ではない（そのため Dish ではなく CategoryExample。旧名 DishExample は Dish と紛らわしく改名した）。
+ */
+export interface CategoryExample {
   category: Category;
   sv: number;
   examples: string[];
+}
+
+/** 早見表の料理ジャンル。表示・グルーピングはこの順序を正準とする。 */
+export const DISH_GENRES = ['washoku', 'yoshoku', 'chuka'] as const;
+export type DishGenre = (typeof DISH_GENRES)[number];
+
+/**
+ * 公式「つ（SV）早見表」の料理1件。出典・examples.json と統合しない理由は core/dishes.ts の doc が正本。
+ * 向きだけ対比しておくと、CategoryExample が「区分 × SV → 料理名」なのに対し、こちらは
+ * 「料理名 → 区分ごとの SV」で、複合料理を表せるのはこちら。
+ */
+export interface Dish {
+  name: string;
+  genre: DishGenre;
+  /**
+   * 区分ごとの SV。**0 の区分はキーを持たない**（公式表の空欄に対応。100件ぶんの 0 を並べない）。
+   * 果物は全件で不在: 早見表は「料理」の表で、果物はそのまま食べるため料理として載らない。
+   */
+  sv: Partial<Record<Category, number>>;
 }
 
 /** 買い物リストの1項目（同名・同単位で合算済み。フィールド順は Ingredient に揃える）。 */
