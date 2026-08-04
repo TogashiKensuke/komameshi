@@ -1,0 +1,74 @@
+---
+// アフィリ案件の一覧。**リンクは本文に紛れ込ませず、この形で節にまとめる**（殿判断 2026-08-04）。
+// 当初は /side-dishes が別節・/kitchen-tools がカード本文の内側という矛盾した2方式だったので、
+// 節へ集約する側に統一した（devil 指摘 2026-08-04）。境界が読者に見えることと、
+// 「案件のあるカードだけ末尾に行が生える」という非対称が消えることの両方が理由。
+//
+// **向かない条件（notFor）を必ず出す**のがこのコンポーネントの要点。以前は比較文の中で
+// リンクのある選択肢にだけ欠点が書かれていない状態になっていた（devil 指摘 2026-08-04・実測で確認）。
+// データ側で notFor を必須にし、ここで必ず描画することで、欠点の有無をリンクの有無と無相関にする。
+import AffiliateLink from './AffiliateLink.astro';
+import type { AffiliateProgram } from '../lib/affiliate-programs';
+
+interface Props {
+  programs: readonly AffiliateProgram[];
+  /** 設置ページの href（lib/nav の PAGES.*.href）。placement の接頭辞になる。 */
+  page: string;
+}
+
+const { programs, page } = Astro.props;
+
+// 案件ゼロで節だけ残ると、見出しと注記だけが浮く。呼び出し側の消し忘れをビルドで落とす。
+if (programs.length === 0) {
+  throw new Error(`AffiliateProgramList: programs が空です（page=${page}）。節ごと外すこと`);
+}
+---
+
+<ul class="program-list">
+  {
+    programs.map((program) => (
+      <li class="program-item">
+        <AffiliateLink program={program} page={page}>
+          {program.name}
+        </AffiliateLink>
+        <span class="program-gloss">
+          — {program.gloss}
+          {program.areaLimited && <strong>（対象エリアが限られます）</strong>}
+        </span>
+        <p class="program-not-for">向かないのは：{program.notFor}</p>
+      </li>
+    ))
+  }
+</ul>
+{/* 宅配・調理器具の両方で読める語彙にする。「対象エリア」は areaLimited の案件だけに個別で付くので
+    ここでは触れない（craftsman 指摘 2026-08-04。宅配の語彙が調理器具ページで浮いていた）。 */}
+<p class="note-text program-source">
+  各サービス・製品の説明は各社の記載によります。価格や内容は変わることがあるので、
+  購入・お申し込みの前に公式ページでご確認ください。
+</p>
+
+<style>
+  .program-list {
+    margin: 1em 0;
+    padding-left: 0;
+    list-style: none;
+    display: grid;
+    gap: 1em;
+  }
+  .program-item {
+    padding-left: 0.9em;
+    border-left: 3px solid var(--color-border);
+  }
+  .program-gloss {
+    color: var(--color-muted-strong);
+  }
+  /* 欠点は本文と同じ読みやすさで出す（小さくして読み飛ばさせない）。 */
+  .program-not-for {
+    margin: 0.3em 0 0;
+    color: var(--color-muted-strong);
+    font-size: 0.95rem;
+  }
+  .program-source {
+    margin-top: 1.2em;
+  }
+</style>

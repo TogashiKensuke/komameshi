@@ -146,6 +146,7 @@ describe('ReadingPage.published（Article JSON-LD の datePublished）', () => {
     expect(PAGES.kitchen.published).toBe('2026-07-03');
     expect(PAGES.dishes.published).toBe('2026-08-03');
     expect(PAGES.sideDishes.published).toBe('2026-08-04');
+    expect(PAGES.juice.published).toBe('2026-08-04');
   });
 
   it('公開日は更新日以前（未来に公開されたことにしない）', () => {

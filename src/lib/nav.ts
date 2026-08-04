@@ -77,6 +77,15 @@ export const PAGES = {
     blurb: '副菜を「あと1つ」足すための具体策を、手間のかからない順に7つ。',
     published: '2026-08-04',
   } satisfies ReadingPage,
+  juice: {
+    href: '/juice/',
+    // 「飲み物」は区分名（CATEGORY_LABELS）と衝突しない語。ジュース・スムージーを1語で束ねる。
+    nav: '飲み物',
+    title: '野菜ジュース・果汁100%ジュースは「何つ」？',
+    // スムージーは公式に規定が無いので、blurb で「数え方が決まっている」と読ませない書き方にする。
+    blurb: '飲んだ量の半分で数える公式の規則と、規定が無いスムージーの扱い。',
+    published: '2026-08-04',
+  } satisfies ReadingPage,
   kitchen: {
     href: '/kitchen-tools/',
     nav: '道具',
@@ -89,25 +98,30 @@ export const PAGES = {
   privacy: { href: '/privacy/', nav: 'プライバシーポリシー' } satisfies NavItem,
 };
 
-/** ヘッダのサイトナビ（左＝読み物、右端＝ツール、の並び）。全ページのヘッダで共有する。 */
-export const SITE_NAV: readonly NavItem[] = [
-  PAGES.home,
-  PAGES.guide,
-  PAGES.examples,
-  PAGES.dishes,
-  PAGES.sideDishes,
-  PAGES.kitchen,
-  PAGES.app,
-];
-
-/** 読み物ページ（ホーム・ツールを除く）。相互リンク・トップの読み物カードで回す。 */
+/**
+ * 読み物ページ（ホーム・ツールを除く）。ヘッダのナビ・記事末尾の相互リンク・トップのカードが共有する。
+ *
+ * **いまは3つの消費者すべてが「全記事・同じ順」を要求している**ので単一リストで持つ。
+ * 分割（ヘッダ用と一覧用を分ける／相互リンクを関連記事に絞る）の発火条件は次の2つで、
+ * どちらかが起きるまでは先回りしない（埋める意味のない属性が全記事ぶん増えるだけになる）:
+ * 1. ヘッダに出さない読み物が1本でも出たとき
+ * 2. 記事末尾の「ほかのページ」を全件表示から絞る必要が出たとき
+ *    （ArticleLayout が自分以外を全部並べるので、10本になると相互リンク節が本文より長くなる）
+ */
 export const READING_PAGES: readonly ReadingPage[] = [
   PAGES.guide,
   PAGES.examples,
   PAGES.dishes,
   PAGES.sideDishes,
+  PAGES.juice,
   PAGES.kitchen,
 ];
+
+/**
+ * ヘッダのサイトナビ（左＝ホーム、中＝読み物、右端＝ツール）。
+ * READING_PAGES から導出する（同じ並びを二重に手書きしていたので、記事追加時の直し忘れを消した）。
+ */
+export const SITE_NAV: readonly NavItem[] = [PAGES.home, ...READING_PAGES, PAGES.app];
 
 /**
  * ナビ項目が現在のパスに対して active か。ホームは完全一致、ツールと読み物は自身と配下（/app/... 等）を含む。

@@ -50,11 +50,15 @@ export const PR_NOTICE = '※本ページには広告（アフィリエイトリ
 
 /** GA4 に送るクリックイベントのパラメータ。 */
 export interface AffiliateClickParams {
-  /** 案件名（ASP の広告主単位。集計の主キー）。 */
+  /**
+   * 案件の slug（`AffiliateProgram.slug`）。GA4 の集計主キー。
+   * **表示名ではない**——表示名は編集で変わるので、集計キーに使うと系列が静かに割れる。
+   * 広告主の識別は別フィールド（`AffiliateProgram.advertiser`）が持つ。
+   */
   program: string;
-  /** 遷移先の事業者・ASP（amazon / rakuten / a8 など）。 */
+  /** ASP（`AffiliateMerchant` = 'a8' | 'rentracks'）。 */
   merchant: string;
-  /** 押された導線の置き場所（例 kitchen-tools:storage）。同一案件を複数ページに置くため必要。 */
+  /** 導線の置き場所（例 kitchen-tools:ziptop）。`affiliatePlacement` が組み立てる。 */
   placement: string;
 }
 
@@ -84,6 +88,28 @@ const DATA_ATTRS = {
   placement: `${DATA_ATTR_PREFIX}placement`,
 } as const;
 
+/**
+ * GA4 の placement 次元を組み立てる唯一の入口。`<ページのslug>:<案件のslug>` の形に固定する。
+ *
+ * **ページ接頭辞は lib/nav の href から導く**（手書きしない）。ルートを変えたときに placement だけ
+ * 古い名前で残る、という nav.ts が防ごうとしているドリフトをここでも起こさないため。
+ * **案件側は表示名でなく slug を使う**。表示名を推敲で1文字直すと、GA4 上は別の枠として扱われて
+ * 時系列が切れる（当初 side-dishes 側が日本語の表示名から組んでいた。craftsman・reviewer 指摘 2026-08-04）。
+ */
+export function affiliatePlacement(pageHref: string, programSlug: string): string {
+  // 入れ子ルート（/blog/juice/ 等）はハイフンに畳む。畳まないと正当なルートでビルドが落ちる
+  // （nav.test.ts のページ実在チェックは入れ子を許すので、許容範囲が食い違っていた。reviewer 指摘）。
+  const page = pageHref.replace(/^\/+|\/+$/g, '').replace(/\//g, '-') || 'home';
+  const placement = `${page}:${programSlug}`;
+  if (!/^[a-z0-9-]+:[a-z0-9-]+$/.test(placement)) {
+    throw new Error(
+      `affiliatePlacement: 使えない文字が含まれています（${placement}）。` +
+        'ページ href と案件 slug は小文字の英数字とハイフンだけにすること',
+    );
+  }
+  return placement;
+}
+
 /** 委譲リスナが対象リンクを見つけるセレクタ。program 属性の有無が計測対象の定義そのもの。 */
 export const AFFILIATE_LINK_SELECTOR = `[${DATA_ATTRS.program}]`;
 
@@ -102,6 +128,14 @@ export function affiliateLinkAttrs(link: AffiliateClickParams): Record<string, s
  * dataset（camelCase）ではなく getAttribute を使い、綴りの出所を DATA_ATTRS 1つに保つ。
  */
 export function affiliateClickFrom(event: Event): AffiliateClickParams | null {
+  // 右クリックは遷移しない（コンテキストメニューを開いただけ／URL をコピーしただけ）ので数えない。
+  // auxclick を張った目的はミドルクリック（別タブ）を拾うことで、逆向きの過大計上を持ち込まないため
+  // primary(0) と middle(1) だけを採る（reviewer 指摘 2026-08-04）。
+  // typeof で守るのは MouseEvent が Node 環境に無いため（現在は client 限定だが、
+  // SSR や node のテストから呼ぶと ReferenceError になる。reviewer 指摘 2026-08-04）。
+  if (typeof MouseEvent !== 'undefined' && event instanceof MouseEvent && event.button > 1) {
+    return null;
+  }
   const target = event.target;
   if (!(target instanceof Element)) return null;
   const link = target.closest(AFFILIATE_LINK_SELECTOR);

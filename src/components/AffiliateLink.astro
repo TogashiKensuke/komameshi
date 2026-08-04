@@ -2,41 +2,62 @@
 // アフィリエイトリンク1本。**アフィリンクは必ずこれを経由**して張る（生の <a> で書かない）。
 // rel・別タブ・クリック計測をここで一括して付けるため、ページ側で付け忘れが起きない（正本 lib/affiliate.ts）。
 //
-// 開示表記はリンク単位では出さない。ステマ規制の PR 表記は**ページ冒頭**に1回、Amazon の規約指定主文は
-// **リンク近傍の節**に1回が要件で、粒度が違うため AffiliateNotice が別に担う。
+// 開示表記はリンク単位では出さない。ステマ規制の PR 表記は**ページ冒頭**に1回が要件で、
+// 粒度が違うため AffiliateNotice が別に担う。
+//
+// **案件オブジェクトを丸ごと受ける**（個別の文字列 prop に展開しない）。以前はスプレッドで渡していたが、
+// JSX のスプレッドは超過プロパティ検査が働かないため、コンポーネント側の prop 名を変えても
+// 型エラーもテスト失敗も出ずに属性が黙って消える経路があった（reviewer 指摘 2026-08-04）。
+//
+// **ASP 素材同梱の 1×1 計測ピクセルは描画しない**（殿判断 2026-08-04）。理由は lib/affiliate-programs の
+// 冒頭が正本。要約すると収益への寄与がゼロで、同意管理の外側で全訪問者のリクエストが飛ぶため。
 import { isValidHttpUrl } from '../core';
-import { AFFILIATE_REL, affiliateLinkAttrs } from '../lib/affiliate';
+import { AFFILIATE_REL, affiliateLinkAttrs, affiliatePlacement } from '../lib/affiliate';
+import type { AffiliateProgram } from '../lib/affiliate-programs';
 
 interface Props {
-  /** 遷移先 URL（ASP のトラッキングパラメータを含んだ完成形をそのまま渡す）。 */
-  href: string;
-  /** 案件名。GA4 の集計主キーになるので、ASP の広告主単位で安定した文字列を使う。 */
-  program: string;
-  /** 遷移先の事業者・ASP（amazon / rakuten / a8 など）。 */
-  merchant: string;
-  /** 導線の置き場所（例 kitchen-tools:storage）。同一案件を複数ページに置くので必須。 */
-  placement: string;
+  /** 案件データ（lib/affiliate-programs が正本）。 */
+  program: AffiliateProgram;
+  /** 設置ページの href（lib/nav の PAGES.*.href）。placement の接頭辞になる。 */
+  page: string;
 }
 
-const { href, program, merchant, placement } = Astro.props;
+const { program, page } = Astro.props;
 
-// href は著者が書く定数なので、綴り間違い・危険なスキームは**ビルドで落とす**（実行時に静かに壊れない）。
-if (!isValidHttpUrl(href)) {
-  throw new Error(`AffiliateLink: href は http/https の絶対URLである必要があります（program=${program}, href=${href}）`);
+// href は著者が書く定数なので、綴り間違い・危険なスキーム・認証情報埋め込みは**ビルドで落とす**
+// （実行時に静かに壊れない）。
+if (!isValidHttpUrl(program.href)) {
+  throw new Error(
+    `AffiliateLink: href は http/https の絶対URLである必要があります（slug=${program.slug}, href=${program.href}）`,
+  );
+}
+// http:// は混在コンテンツになる。当サイトは HTTPS なので、遷移がブラウザ依存の挙動になる。
+// レントラックスの素材が http で配布されており実際に踏みかけた（殿判断 2026-08-04 で https へ書き換え済み）。
+if (!program.href.startsWith('https://')) {
+  throw new Error(
+    `AffiliateLink: href は https である必要があります（slug=${program.slug}）。` +
+      'ASP が http の素材を配布している場合は https へ書き換えること（プロトコル変更は素材改変にあたらない）',
+  );
 }
 
-// 計測用 data 属性の綴りは lib/affiliate が唯一の出所（委譲リスナの読み出し側と対で保つ）。
-const trackingAttrs = affiliateLinkAttrs({ program, merchant, placement });
+// 計測用 data 属性の綴りと placement の組み立ては lib/affiliate が唯一の出所。
+const trackingAttrs = affiliateLinkAttrs({
+  program: program.slug,
+  merchant: program.merchant,
+  placement: affiliatePlacement(page, program.slug),
+});
 ---
 
-<a class="affiliate-link" href={href} rel={AFFILIATE_REL} target="_blank" {...trackingAttrs}>
-  <slot />
+<a class="affiliate-link" href={program.href} rel={AFFILIATE_REL} target="_blank" {...trackingAttrs}>
+  <slot>{program.name}</slot>
   <span class="affiliate-link-mark" aria-hidden="true">↗</span>
 </a>
 
-{/* クリック計測。Astro のバンドル対象 <script> はページ内で1チャンクに畳まれ、加えて ES module は
-    1度しか評価されないため、このコンポーネントを何度使っても listener は1つに保たれる。
-    （is:inline に変えると各所で評価され多重登録になるので、inline 化しないこと。） */}
+{/* クリック計測。Astro はこの <script> をページ単位で1回だけ出力するため、同じコンポーネントを
+    1ページで何度使っても listener は1組に保たれる（実測で確認済み・reviewer 2026-08-04）。
+    「ES module は1度しか評価されない」からではない点に注意: 出力は URL 同一性を持たない inline module で、
+    仮に2本出れば addEventListener のデデュープも効かず全クリックが2倍になる。
+    is:inline に変えると各所で評価されて多重登録になるので、inline 化しないこと。 */}
 <script>
   import { handleAffiliateClick } from '../lib/affiliate';
 

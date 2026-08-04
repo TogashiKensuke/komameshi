@@ -47,7 +47,7 @@ describe('読み物ページの構成規約', () => {
     for (const name of pageFiles) {
       for (const [index, section] of sectionsOf(sourceOf(name)).entries()) {
         const hasAd = /<AdSlot[\s/>]/.test(section);
-        const hasAffiliate = /<AffiliateLink[\s/>]/.test(section);
+        const hasAffiliate = /<(AffiliateLink|AffiliateProgramList)[\s/>]/.test(section);
         expect(
           hasAd && hasAffiliate,
           `${name} の ${index + 1} 番目の section に AdSlot と AffiliateLink が同居している` +
@@ -59,14 +59,35 @@ describe('読み物ページの構成規約', () => {
 
   // ステマ規制（景表法）の PR 明示。ADR-0003 が正本で、リンクが1本も無いうちは開示を出さないが、
   // **差した瞬間から必須**になる。忘れやすいので機械で縛る。
-  it('AffiliateLink を使うページは AffiliateNotice（PR 表記）を持つ', () => {
+  //
+  // **import ではなくマークアップで判定する**。import 行だけを見ていたときは、
+  // <AffiliateNotice /> のレンダリング行を消しても import が残るので緑のままだった
+  // （reviewer 指摘 2026-08-04・変異注入で実証済み）。落ちる先が景表法の開示表記なので、
+  // 静かに壊れる経路としてリンクの欠落より重い。
+  it('アフィリ案件を出すページは AffiliateNotice（PR 表記）をマークアップに持つ', () => {
     for (const name of pageFiles) {
-      const source = sourceOf(name);
-      if (!importsComponent(source, 'AffiliateLink')) continue;
+      const markup = stripNonMarkup(sourceOf(name));
+      const showsPrograms = /<(AffiliateLink|AffiliateProgramList)[\s/>]/.test(markup);
+      if (!showsPrograms) continue;
       expect(
-        importsComponent(source, 'AffiliateNotice'),
+        /<AffiliateNotice[\s/>]/.test(markup),
         `${name}: アフィリリンクがあるのに PR 表記が無い（ADR-0003）`,
       ).toBe(true);
+    }
+  });
+
+  // 案件データにあるのにページから消えた（またはその逆）を落とす。
+  // **これはソース上の文字列検査にすぎない**（識別子が書かれているかだけを見る）。
+  // 実際に何本描画されたかは scripts/check-affiliate.mjs がビルド出力で数える。
+  it('案件データの掲載先が、実際にページへ描画されている', () => {
+    const rendered = pageFiles.map((name) => stripNonMarkup(sourceOf(name))).join('');
+    for (const [label, symbol] of [
+      ['宅配・キット', 'MEAL_DELIVERY_PROGRAMS'],
+      ['調理器具', 'KITCHEN_TOOL_PROGRAMS'],
+    ] as const) {
+      expect(rendered.includes(`programs={${symbol}}`), `${label}（${symbol}）を描画するページが無い`).toBe(
+        true,
+      );
     }
   });
 

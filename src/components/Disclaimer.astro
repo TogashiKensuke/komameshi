@@ -1,7 +1,9 @@
 ---
 // 共通フッター（BaseLayout が全ページに1回だけ描画）。ディスクレーマ本文の正本は src/lib/legal.ts（spec §11）。
 // 初回バナー（DisclaimerNotice）と文言を共有する。Amazon 表記はリンクを載せるページ（P5）に置くため
-// フッター先出しはしない（プラポリには記載）。#8。
+// フッター先出しはしない。#8。
+// Amazon の指定主文はリンクを載せるページに置く（現在 Amazon リンクは0本のため、プラポリからも
+// 記述を外してある。実際に使っている ASP は lib/affiliate-programs から導出して開示している）。
 import { DISCLAIMER_ITEMS } from '../lib/legal';
 import { PAGES } from '../lib/nav';
 ---

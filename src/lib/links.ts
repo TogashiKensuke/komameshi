@@ -16,6 +16,13 @@ export const MAFF_SV_CRITERIA_URL =
   'https://www.maff.go.jp/j/syokuiku/kenzensyokuseikatsu/about_b_guide.html';
 
 /**
+ * 農林水産省「SV計算の難しいもの」。野菜ジュース・果汁100%ジュースの換算規則（飲んだ重量の半分量）と、
+ * 「ジュースは補助的なものとして考える」という但し書きの出典。読み物 /juice の根拠そのもの。
+ * 2026-08-04 に内容を確認（スムージーについては規定が**無い**ことも、このページで確認している）。
+ */
+export const MAFF_SV_DIFFICULT_URL = 'https://www.maff.go.jp/j/syokuiku/zissen_navi/use/sv.html';
+
+/**
  * 農林水産省「リンクについて・著作権」。同省サイトの利用条件（公共データ利用規約 PDL1.0 準拠）の出典で、
  * 早見表100品を同梱してよい根拠そのもの（ADR-0005 で 2026-08-03 に内容を確認）。
  */

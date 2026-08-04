@@ -33,7 +33,9 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/pages/` … Astro ルート（`index.astro` 読み物トップ / `app.astro` ツールをホスト）
 - `src/layouts/` … 共通レイアウト（`BaseLayout.astro` … head / PWA manifest link / SW 登録）
 - `src/components/` … 描画部品のみ（React: `App`/`PlanView`/`DayEditor`/`BalanceBars`/`EntryForm`/`ShoppingList`/`CalendarView`/`ArchiveView`/`SyncView`/`TargetTierSelector`/`ErrorBoundary`、Astro: `Disclaimer.astro` / `AdSlot.astro` / `AffiliateLink.astro`・`AffiliateNotice.astro`）
-- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `storage` localStorage ラッパ / `id` 採番 / `labels` 表示名の正準 / `clock` 現在日時 / `download`・`exporters` 書き出し / `install` PWA 誘導 / `sync`・`sync-contract` 同期コード / `legal`・`links`・`seo`・`ads`・`nav`・`affiliate` 読み物側）
+- `src/lib/` … ツールUI層の非描画モジュール（`planReducer` 状態遷移 / `persistence` localStorage / `storage` localStorage ラッパ / `id` 採番 / `labels` 表示名の正準 / `clock` 現在日時 / `download`・`exporters` 書き出し / `install` PWA 誘導 / `sync`・`sync-contract` 同期コード / `legal`・`links`・`seo`・`ads`・`nav`・`affiliate`（リンクの仕組み）・`affiliate-programs`（案件素材の正本） 読み物側）
+  - リポジトリ横断の検査は `src/lib/` に置く（`page-rules.test.ts` ＝ページ間の組み合わせ規約、
+    `charset.test.ts` ＝ソースの文字種）。対応するモジュールが無いので `foo.ts`/`foo.test.ts` の対にならない
 - `netlify/functions/` … Netlify Functions（`sync.mts` 同期コードの保存/取得/削除。Blobs 使用）。`netlify.toml` で設定
 - `src/styles/` … 共通 CSS（`global.css` デザイントークン / `app.css` ツール）
 - `src/core/` … ドメイン型と純粋ロジック（`types` / `plan` 不変更新 / `date` ISO日付 / `balance` 過不足判定 / `shopping` 買い物リスト / `calendar` 月グリッド表示 / `export` CSV・.ics 書き出し / `examples` 補完 / `dishes` 料理別SV早見表 / `url` / `index` 集約）。フレームワーク非依存

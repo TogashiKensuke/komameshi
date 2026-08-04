@@ -37,7 +37,7 @@
       （ローカル preview では `/app`・`/app/` とも 200・301なしを確認：2026-07-03。本番 Netlify で要再確認。）
 
 ### 読み物・SEO（#1・2026-07-03 追加）
-- [x] 読み物ページ（`/guide`・`/examples`・`/dishes`・`/side-dishes`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
+- [x] 読み物ページ（`/guide`・`/examples`・`/dishes`・`/side-dishes`・`/juice`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
       **読み物を足したらこの列挙も更新すること**（`src/layouts/ArticleLayout.astro` の手順注記と対）。
       この列挙は手で同期するため必ず腐る（実際 `/side-dishes` 追加時に取りこぼした。craftsman・devil 指摘 2026-08-04）。
       `src/lib/nav.test.ts` が `READING_PAGES` の各 `href` に対応する `src/pages/*.astro` の存在を検証するので、
@@ -117,8 +117,10 @@
 - [ ] env セット後、本番で `affiliate_click` が実際に届くことを確認。
 
 ### アフィリエイトの実設置（#16 と同時。コード側の足場は済み）
-`AffiliateLink.astro` / `AffiliateNotice.astro` は**まだどのページにも設置されていない**ため、ビルド出力に
-1バイトも出ていない。したがって「build 成功」はこの経路を検証しない。**初マウント時が実質の初回実行**になる。
+`AffiliateLink.astro` / `AffiliateNotice.astro` は 2026-08-04 に `/side-dishes`・`/kitchen-tools` へ実設置済み
+（A8・レントラックスの9本）。配信物に対する不変条件は `scripts/check-affiliate.mjs` が `pnpm build` の
+最後に検査する（開示表記の実配信・placement とルートの一致・rel・「向かない条件」の同数・計測リスナの単一性・
+プラポリの ASP 開示）。**ソース上のテストでは届かない**ため、この経路の検証はビルドに委ねている。
 - [ ] 初マウント後、生成 HTML で `rel="sponsored nofollow noopener"` が全アフィリンクに付いていることを確認。
 - [ ] 実機でクリック計測（`affiliate_click`）が発火することを確認（ミドルクリック＝別タブ含む）。
 - [ ] 開示表記: ページ冒頭に `<AffiliateNotice />`、Amazon 商品リンクの節に `<AffiliateNotice variant="amazon" />`。
@@ -138,7 +140,9 @@
       なお `AdSlot` を手段リストや商品比較の**途中**には置かないこと（節の切れ目に置く）。ここは自動判定していない。
 - [ ] **Amazon トラッキング ID の命名規則をリンク投入前に決める**。GA4 が記録するのは「クリック」だけで
       売上ではないため、導線別の成果を見るには ASP 側の ID を導線ごとに分けるしかない。`AffiliateLink` の
-      `placement` prop と 1 対 1 に対応させる。後から気づくと全リンクの URL を書き直すことになる。
+      `affiliatePlacement()` が組み立てる placement（`<ページのslug>:<案件のslug>`）と 1 対 1 に対応させる。
+      後から気づくと全リンクの URL を書き直すことになる。現状 A8・レントラックスの9本は導線別 ID を
+      分けていない（同じ案件を2ページ目に置く前に決めること）。
 
 ## 収益化の前提（P5・#1 で実施）
 - AdSense: 親ドメイン `gatowostudio.com` の承認を継承（個別審査不要・同一パブリッシャーコード）。

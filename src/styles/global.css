@@ -289,10 +289,68 @@ h3 {
   margin-bottom: 0;
 }
 
+/* 注記ボックスの見出し行。.note-box の先頭子要素として使う（2ページで同じ4宣言を複写していた）。 */
+.note-box-title {
+  margin: 0 0 0.4em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+/* 読み物の表。side-dishes と juice が6ルール中5つをバイト一致で複写していたので共通化する
+   （craftsman 指摘 2026-08-04。padding が 0.5em / 0.55em と根拠なく割れていたので 0.5em に揃えた）。
+   **guide.astro の .guide-targets は意図的に別系統**（全セル罫線＋中央揃え＋min-width）なので寄せない。
+   使う側は行のティントや折り返し制御など、文脈固有の指定だけを持つ。 */
+.article-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1em 0 0.5em;
+  font-size: 0.95rem;
+}
+.article-table caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 0.4em;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.article-table th,
+.article-table td {
+  padding: 0.5em 0.7em;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+.article-table thead th {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+.article-table tbody th {
+  font-weight: 700;
+}
+
+/* 出典からの引用ブロック。.note-box と併記して使う。
+   **当サイトの補足（.note-box-accent）と見分けがつく意匠にすること**が要件で、
+   引用は白地＋実線の左罫、補足はブランド色の左罫＋淡い地、で対比させる。
+   juice.astro が「公式と自説を視覚的に分ける」と宣言しながら、両方とも同じ地色・同じ4pxブランド左罫に
+   なっていた（craftsman 指摘 2026-08-04）。公式データの引用密度が高いサイトなので、ここは崩さない。 */
+.quote-box {
+  background: var(--color-bg);
+  border-left: 4px solid var(--color-muted);
+}
+.quote-box cite {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.88rem;
+  color: var(--color-muted-strong);
+  font-style: normal;
+}
+
 /* 補助テキスト（表の直下の注・出典注記など「本文より一段落ち着かせる文字」）の正本。
    .note-box の中でも外でも単独で使える。以前は同じ用途が 0.88 / 0.9 / 0.92rem に割れて
    9 箇所へ散っていた（craftsman 指摘 2026-08-04）。新しく注を書くときはこれを使い、
    ページ側で font-size / color を宣言しないこと（余白だけ文脈に合わせて持つ）。 */
+/* 根拠ブロックなど、強調したい注記の左罫（.note-box と併記して使う）。 */
 .note-box-accent {
   border-left: 4px solid var(--color-brand);
 }

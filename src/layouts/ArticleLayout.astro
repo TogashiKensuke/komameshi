@@ -28,8 +28,9 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
   {/* AdSense loader を head に 1 回。読み物レイアウトの責務として、広告枠(AdSlot)を出すページと loader を
       ここで一体に配線する（枠だけ出て loader が無い/その逆を防ぐ）。env に slot が無ければ何も出ない。#17
       新しい読み物ページを足すときの手順（漏れると静かに壊れるものだけ列挙する）:
-      1. 本文の最初の区切りに <AdSlot/> を 1 枠置く（loader はここが自動で出す）。ただし
-         **アフィリリンクを含むページには置かない**（docs/deploy.md が正本）
+      1. 本文の最初の区切りに <AdSlot/> を 1 枠置く（loader はここが自動で出す）。
+         アフィリリンクとの位置関係の規約は **docs/deploy.md「アフィリエイトの実設置」が正本**。
+         ここに要約を書かないこと（規約が2度変わり、その都度この再掲だけが古いまま残った）
       2. lib/seo の CONTENT_UPDATED（全記事共通の更新日）を触った日付に更新する
       3. articleJsonLd の第3引数に公開日を明示する（既定に流されると過去日を申告してしまう）
       4. docs/deploy.md の読み物列挙を更新する（src/lib/nav.test.ts が未更新を落とす） */}

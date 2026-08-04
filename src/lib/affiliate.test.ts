@@ -125,13 +125,25 @@ describe('createAffiliateClickHandler', () => {
     delete window.dataLayer;
   });
 
-  /** リンクの子要素で click / auxclick を1回ずつ起こし、積まれた件数を返す。 */
-  function clickThrough(handler: (event: Event) => void): number {
+  /**
+   * リンクの子要素でイベントを起こし、積まれた件数を返す。
+   * **button を明示できる**のが要点。省略すると button=0 になり、「primary の auxclick」という
+   * 現実に存在しないイベントを流すことになるので、ミドルクリック採用も右クリック除外も検証できない
+   * （reviewer が変異注入で実証 2026-08-04。ガードを消しても `> 0` に改変しても全緑だった）。
+   */
+  function clickThrough(
+    handler: (event: Event) => void,
+    events: readonly { type: 'click' | 'auxclick'; button: number }[] = [
+      { type: 'click', button: 0 },
+      { type: 'auxclick', button: 1 },
+    ],
+  ): number {
     const child = mountLink().querySelector('span')!;
     document.addEventListener('click', handler);
     document.addEventListener('auxclick', handler);
-    child.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    child.dispatchEvent(new MouseEvent('auxclick', { bubbles: true }));
+    for (const { type, button } of events) {
+      child.dispatchEvent(new MouseEvent(type, { bubbles: true, button }));
+    }
     document.removeEventListener('click', handler);
     document.removeEventListener('auxclick', handler);
     return (window.dataLayer ?? []).length;
@@ -139,6 +151,20 @@ describe('createAffiliateClickHandler', () => {
 
   it('有効なら click / auxclick の両方を積む（ミドルクリックも拾う）', () => {
     expect(clickThrough(createAffiliateClickHandler(true))).toBe(2);
+  });
+
+  it('左クリック（button=0）を積む', () => {
+    expect(clickThrough(createAffiliateClickHandler(true), [{ type: 'click', button: 0 }])).toBe(1);
+  });
+
+  it('ミドルクリック（button=1）を積む——auxclick を張った理由そのもの', () => {
+    // 別タブで開くリンクではミドルクリックの比率が無視できず、click だけだと実測が系統的に過小になる。
+    expect(clickThrough(createAffiliateClickHandler(true), [{ type: 'auxclick', button: 1 }])).toBe(1);
+  });
+
+  it('右クリック（button=2）は積まない——遷移しないので過大計上になる', () => {
+    // コンテキストメニューを開いただけ／URL をコピーしただけの操作をクリック数に入れない。
+    expect(clickThrough(createAffiliateClickHandler(true), [{ type: 'auxclick', button: 2 }])).toBe(0);
   });
 
   it('無効なら何も積まない（同意前のクリックを溜めない）', () => {

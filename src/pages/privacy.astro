@@ -1,11 +1,15 @@
 ---
 // プライバシーポリシー（spec §10。AdSense/アフィリ運用に必要）。#8
 // 運営者名・連絡先は実値（gatowostudio / 親ドメインの問い合わせ導線）。殿指定 2026-07-02（#12）。
+//
+// **第三者の列挙を手書きしないこと**。ASP は lib/affiliate-programs の USED_MERCHANTS から描く。
+// 手で列挙していたときは、実際に使っている A8・レントラックスが1行も無いのに Amazon（リンク0本）
+// だけが載っている状態になっていた（devil 指摘 2026-08-04）。開示漏れは affiliate-programs.test.ts が落とす。
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { AMAZON_ASSOCIATE_NOTICE } from '../lib/legal';
+import { MERCHANT_LABELS, USED_MERCHANTS } from '../lib/affiliate-programs';
 import { PAGES } from '../lib/nav';
 
-const updated = '2026-07-02';
+const updated = '2026-08-04';
 const CONTACT_URL = 'https://gatowostudio.com/contact';
 ---
 
@@ -37,7 +41,8 @@ const CONTACT_URL = 'https://gatowostudio.com/contact';
 
     <h2>3. Cookie と広告</h2>
     <p>
-      本サイトの読み物ページでは、第三者配信の広告サービス（Google AdSense）を利用することがあります。
+      本サイトでは、読み物ページとツール画面の双方で、第三者配信の広告サービス（Google AdSense）を
+      利用することがあります。
       これらの事業者は、ユーザーの興味に応じた広告を表示するために Cookie を使用することがあります。
       ユーザーは <a href="https://adssettings.google.com/" rel="nofollow noopener" target="_blank">Google の広告設定</a>
       で、パーソナライズド広告を無効にできます。第三者による Cookie 利用については
@@ -46,7 +51,20 @@ const CONTACT_URL = 'https://gatowostudio.com/contact';
     </p>
 
     <h2>4. アフィリエイトプログラム</h2>
-    <p>{AMAZON_ASSOCIATE_NOTICE}</p>
+    <p>
+      本サイトの一部のページには、アフィリエイトプログラムによる広告（他社サービス・商品への紹介リンク）を
+      掲載しています。掲載しているページには、その旨をページ冒頭に明記しています。
+      現在、次のアフィリエイト・サービス・プロバイダ（ASP）を利用しています。
+    </p>
+    <ul>
+      {USED_MERCHANTS.map((merchant) => <li>{MERCHANT_LABELS[merchant]}</li>)}
+    </ul>
+    <p>
+      紹介リンクをクリックすると、上記の ASP を経由して各社のサイトへ移動します。その際、成果の計測のために
+      ASP 側で Cookie が保存されることがあります。取り扱いの詳細は各 ASP・各社のプライバシーポリシーを
+      ご確認ください。本サイトが ASP から受け取るのは成果件数・報酬額などの集計情報で、
+      購入者を特定できる情報は含まれません。
+    </p>
 
     <h2>5. 免責事項</h2>
     <p>本サイトの内容は非公式です。詳細は各ページ下部の注意書きをご確認ください。</p>

@@ -1,7 +1,7 @@
 ---
 // 読み物: 副菜の増やし方（#1）。「区分から/料理から」が数える側なのに対し、ここは**足りないときに動く側**。
 // サイト全体が「不足がわかる」までしか案内できていなかった欠落を埋めるページで、食材宅配・ミールキット系
-// アフィリの受け皿にもなる（実リンクは提携完了後に「献立キット・食材宅配」の項へ AffiliateLink で差す。#1）。
+// アフィリの受け皿にもなる（リンクは本文に埋めず「宅配・キットを使うなら」の節へ集約する。#1）。
 //
 // 【論証の作り直し 2026-08-04】初版は「主菜を含む58品のうち副菜も入るのは22品」という**件数の共起率**を
 // 主根拠にしていたが、これは使えない。分母が「農水省が例示のために選んだ表の行数」で単品行を大量に含み、
@@ -27,7 +27,10 @@
 // **反証から傍証へ**position を変えた。早見表が支えられる範囲を超えて断定しないこと。
 import ArticleLayout from '../layouts/ArticleLayout.astro';
 import AdSlot from '../components/AdSlot.astro';
+import AffiliateNotice from '../components/AffiliateNotice.astro';
+import AffiliateProgramList from '../components/AffiliateProgramList.astro';
 import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
+import { MEAL_DELIVERY_PROGRAMS } from '../lib/affiliate-programs';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORY_LABELS, TIER_LABELS } from '../lib/labels';
 import { DISHES, TARGETS, averageSv } from '../core';
@@ -124,7 +127,7 @@ const STAGES = [
       },
       {
         name: '献立キット・食材宅配を使う',
-        body: '「献立を考える」「買い物に行く」「下ごしらえをする」のうち複数をまとめて外に出せます。ただし1食ぶんのキットで埋まる副菜はおおむね1〜2つで、1日の目安の一部です。残りは上の6つで埋めることになります。費用は確実に上がり、配送日時に生活を合わせる必要も出ます。買い物に行けていて作る時間もある人には要りません。上の6つで足りない週だけ、あるいは忙しい時期だけ使う、といった部分的な使い方が現実的です。',
+        body: '「献立を考える」「買い物に行く」「下ごしらえをする」のうち複数をまとめて外に出せます。ただし1食ぶんのキットで埋まる副菜はおおむね1〜2つで、1日の目安の一部です。残りは上の6つで埋めることになります。費用は確実に上がり、配送日時に生活を合わせる必要も出ます。買い物に行けていて作る時間もある人には要りません。上の6つで足りない週だけ、あるいは忙しい時期だけ使う、といった部分的な使い方が現実的です。具体的なサービスは次の節にまとめました。',
       },
     ],
   },
@@ -144,6 +147,9 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
   lead="副菜は「メインのついでに入る」ものではなく、意識して足さないと積み上がらない区分です。手間のかからない順に、今日からできる「あと1つ」の足し方をまとめました。"
   jsonLd={jsonLd}
 >
+  {/* ステマ規制（景表法）の PR 表記。**ページ冒頭に1回**が要件（ADR-0003）。 */}
+  <AffiliateNotice />
+
   <section>
     <h2>なぜ<CategoryChip category="fukusai" />は「ついでに」増えないのか</h2>
     <p>
@@ -157,7 +163,7 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
     </p>
 
     <div class="table-scroll">
-      <table class="sd-table">
+      <table class="article-table sd-table">
         <caption>主食・副菜・主菜の比較（早見表1行あたり）</caption>
         <thead>
           <tr>
@@ -203,7 +209,7 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
     </p>
 
     <div class="note-box note-box-accent">
-      <p class="sd-note-head">主食はどうなのか（先に断っておきます）</p>
+      <p class="note-box-title">主食はどうなのか（先に断っておきます）</p>
       <p>
         同じ計算をすると主食も1品{SV.shushoku.perDish}つで、目安の{SV.shushoku.target}には{
           SV.shushoku.needed
@@ -265,14 +271,29 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
         </div>
       ))
     }
-    {/* 提携完了後、「献立キット・食材宅配を使う」の項へ <AffiliateLink> を差す。同時にページ冒頭へ
-        <AffiliateNotice />（PR 表記）をマウントすること（リンクが1本も無いうちは開示を出さない:
-        ADR-0003 が正本）。エリア限定のサービスは対象地域の注記を必ず添える。 */}
     <p class="sd-followup">
-      作り置きを支える道具（保存容器・ピーラー・レンジ調理器）の選び方は<a href={PAGES.kitchen.href}
+      作り置きを支える道具（保存容器・ピーラー・レンジ調理器・フライパンと鍋）の選び方は<a href={PAGES.kitchen.href}
         >{PAGES.kitchen.title}</a
       >にまとめています。
     </p>
+  </section>
+
+  {/* 7つ目「献立キット・食材宅配」の具体例。**本文中に紛れ込ませず節として分ける**のが方針で、
+      読者が広告と編集内容の境界を見分けられるようにする。AdSlot はこの section の外（上部）にあるので
+      同一 section 内同居の禁止（docs/deploy.md）に触れない。枠をここへ動かさないこと。
+      案件の URL は lib/affiliate-programs が正本。ここには持たせない。 */}
+  <section>
+    <h2>宅配・キットを使うなら</h2>
+    <p>
+      7つ目の「献立キット・食材宅配」にあたるサービスです。
+      <strong>1食ぶんのキットで埋まる副菜はおおむね1〜2つ</strong>で、1日の目安{SV.fukusai.target}の一部です。
+      残りは上の6つで埋めることになります。
+    </p>
+    <p class="note-text">
+      いずれも費用は確実に上がり、配送日時に生活を合わせる必要も出ます。
+      買い物に行けていて作る時間もある人には、上の6つで足ります。
+    </p>
+    <AffiliateProgramList programs={MEAL_DELIVERY_PROGRAMS} page={PAGES.sideDishes.href} />
   </section>
 
   <section>
@@ -337,34 +358,10 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
 </ArticleLayout>
 
 <style>
-  /* 主根拠の比較表。副菜の行だけ淡く敷いて、読者の視線を主張の対象へ寄せる。 */
-  .sd-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.1em 0 0.5em;
-    font-size: 0.95rem;
-  }
-  .sd-table caption {
-    caption-side: top;
-    text-align: left;
-    padding-bottom: 0.4em;
-    font-size: 0.85rem;
-    color: var(--color-muted);
-  }
+  /* 表の体裁は global.css の .article-table。ここは副菜行のティントと折り返し制御だけ持つ。 */
   .sd-table th,
   .sd-table td {
-    padding: 0.5em 0.7em;
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
     white-space: nowrap;
-  }
-  .sd-table thead th {
-    font-size: 0.85rem;
-    color: var(--color-muted);
-    font-weight: 600;
-  }
-  .sd-table tbody th {
-    font-weight: 700;
   }
   .sd-table .is-focus {
     background: var(--color-brand-soft);
@@ -372,13 +369,6 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
   /* 文字色・サイズは global.css の .note-text が持つ。ここは余白だけ。 */
   .sd-table-note {
     margin: 0 0 1.2em;
-  }
-  /* 注記の箱は global.css の .note-box / .note-box-accent が持つ。見出し行だけここで足す。 */
-  .sd-note-head {
-    margin: 0 0 0.4em;
-    font-family: var(--font-display);
-    font-weight: 700;
-    color: var(--color-brand);
   }
   .sd-stage {
     margin-top: 1.8em;

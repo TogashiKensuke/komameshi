@@ -1,0 +1,224 @@
+---
+// 読み物: 野菜ジュース・果汁100%ジュース・スムージーの数え方（#1）。
+//
+// 【この記事の要点】公式には**ジュースの規定はあるがスムージーの規定は無い**。
+// 農水省「SV計算の難しいもの」を 2026-08-04 に確認し、野菜ジュース／果汁100%ジュースの
+// 換算規則（飲んだ重量の半分量）と「補助的なものとして考える」という但し書きの存在、
+// および**スムージーの記載が無いこと**を確かめている（出典は lib/links の MAFF_SV_DIFFICULT_URL）。
+//
+// 【公式と自説を混ぜないこと】このサイトは公式データの引用密度が高いぶん、
+// 「国が作成したかのような態様」に近づくリスクがある（ADR-0005 の PDL1.0 条件）。
+// 公式の規定は出典付きで、当サイトの補足は .note-box で視覚的に分けて出す。ここを崩さない。
+//
+// 【スムージーの扱い 2026-08-04・殿判断】規定が無い領域では**保守側（ジュースと同じ半分）1本**に固定する。
+// 初版は「スムージーは丸ごとだから材料の重さで数える（＝換算が2倍）」を太字の主推奨にしていたが、
+// これは公式が**明示している理由**（そのものの摂取が減らないようにという方針）を採らず、
+// 明示されていない組成の理由を推測で採用して、**数が増える側**へ倒したものだった。
+// しかも当時この記事にはスムージーキットのアフィリリンクがあり、換算が2倍になる区分で報酬を得る構造だった
+// （devil [FUNDAMENTAL] 2026-08-04）。**数え方の規則を利害の方向へ傾けない。**
+// アフィリリンクも同時に落としてある（広告主を特定できていない案件だったため。殿判断）。
+//
+// 果物区分の読み物はこれが初。/dishes（料理の早見表）には果物の行が無く、/examples（拡大図）は
+// 果物そのものしか扱っていないので、「飲み物で数えられるのか」に答える場所が無かった。
+import ArticleLayout from '../layouts/ArticleLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import CategoryChip from '../components/CategoryChip.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
+import { TARGETS, examplesFor } from '../core';
+import type { TargetTier } from '../core';
+import { PAGES } from '../lib/nav';
+import { MAFF_SV_CRITERIA_URL, MAFF_SV_DIFFICULT_URL } from '../lib/links';
+import { TIER_LABELS } from '../lib/labels';
+import { articleJsonLd } from '../lib/seo';
+
+// 目標SVは data/targets.json から引く（本文に手書きしない）。ティアは基本形に固定して本文で明示する。
+const TIER = 'basic' satisfies TargetTier;
+const TIER_LABEL = TIER_LABELS[TIER];
+const fruitTarget = TARGETS[TIER].fruit;
+const fukusaiTarget = TARGETS[TIER].fukusai;
+// 公式の拡大図が挙げる例。examples.test.ts がピン留めしている値を引く。
+const fruitList = examplesFor('fruit', 1);
+if (fruitList.length === 0) {
+  throw new Error('juice.astro: 果物1つの料理例が空（本文が「例は など」になる）');
+}
+const fruitExamples = fruitList.slice(0, 3).join('、');
+
+const description =
+  '野菜ジュースや果汁100%ジュースは「つ（SV）」に数えられます。公式の規則は「飲んだ重量の半分量」で、200mlの紙パックが1つ。一方でスムージーには公式の規定がありません。数え方と、公式が置いている但し書きをまとめました。';
+
+const jsonLd = articleJsonLd(PAGES.juice.title, description, PAGES.juice.published);
+---
+
+<ArticleLayout
+  title={PAGES.juice.title}
+  description={description}
+  lead="飲み物でも「つ（SV）」に数えられるものがあります。ただし数え方には決まりがあり、スムージーのように公式の規定が無いものもあります。"
+  jsonLd={jsonLd}
+>
+  <section>
+    <h2>公式の規則は「飲んだ量の半分」</h2>
+    <p>
+      農林水産省は、ジュース類の数え方を明文で定めています（<a
+        href={MAFF_SV_DIFFICULT_URL}
+        target="_blank"
+        rel="noopener">SV計算の難しいもの</a
+      >）。要点はひとつで、<strong>飲んだ重量の半分を、その区分として数える</strong>ことです。
+    </p>
+
+    <div class="table-scroll">
+      <table class="article-table juice-table">
+        <caption>ジュース類の数え方（公式）</caption>
+        <thead>
+          <tr>
+            <th scope="col">飲み物</th>
+            <th scope="col">数える区分</th>
+            <th scope="col">換算</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">野菜ジュース</th>
+            <td><CategoryChip category="fukusai" /></td>
+            <td>飲んだ重量の半分。紙パック200mlで<strong>1つ</strong></td>
+          </tr>
+          <tr>
+            <th scope="row">果汁100%ジュース</th>
+            <td><CategoryChip category="fruit" /></td>
+            <td>飲んだ重量の半分</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      1つぶんの基準は、副菜が主材料でおよそ70g、果物がおよそ100gです（<a
+        href={MAFF_SV_CRITERIA_URL}
+        target="_blank"
+        rel="noopener">適量と料理区分</a
+      >）。量が違うときは<strong>「飲んだ量の半分 ÷ 1つぶんの重さ」</strong>で見当がつきます。
+    </p>
+
+    <div class="note-box note-box-accent">
+      <p class="note-box-title">200ml で「1つ」と割り切れない点について（当サイトの補足）</p>
+      <p>
+        公式が「紙パック200mlで副菜1つ」と示しているのは<strong>野菜ジュースについて</strong>です。
+        いっぽう副菜1つは70gなので、200mlの半分（約100g）を機械的に割ると1.4つぶんになります。
+        公式の「1つ」は扱いやすいように区切った目安だと考えられますが、理由は明示されていません。
+        <strong>当サイトは公式の「200mlで1つ」に従うことをおすすめします</strong>——
+        少なめに数えておくほうが、実際より足りているように見える事故が起きないためです。
+      </p>
+      <p>
+        900mlのペットボトルのように量が違うときは、上の式で計算すると
+        450g ÷ 70g ＝ 6.4つ、200ml＝1つの換算では4.5つと差が出ます。
+        ここでも<strong>数の小さい4.5つ側</strong>を採るのが安全です。
+      </p>
+    </div>
+  </section>
+
+  {/* 最初のまとまりの直後に in-content 枠を1つ（#17・ArticleLayout の規約）。
+      アフィリ案件は下の独立した section にあるので、同一 section 内同居の禁止に触れない。 */}
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
+
+  <section>
+    <h2>公式が置いている但し書き</h2>
+    <p>
+      同じページには、数え方とセットで次の但し書きがあります。数えられること以上に、こちらが本題です。
+    </p>
+    <blockquote class="note-box quote-box">
+      <p>
+        ただし、ジュース（100％）はあくまでも補助的なものとして考え、野菜や果物そのものの摂取が
+        減ることがないよう、情報提供のしかたに注意が必要です。
+      </p>
+      <cite>農林水産省「SV計算の難しいもの」</cite>
+    </blockquote>
+    <p>
+      つまり<strong>「ジュースで全部まかなえる」とは公式も言っていません</strong>。
+      1日の目安は果物が{fruitTarget.min}つ、副菜が{fukusaiTarget.min}〜{fukusaiTarget.max}つ（{TIER_LABEL}の場合）。
+      これをジュースだけで埋める前提の数え方ではない、ということです。
+      果物そのものの例は{fruitExamples}など（<a href={PAGES.examples.href}>料理例のページ</a>）。
+    </p>
+  </section>
+
+  <section>
+    <h2>スムージーの数え方は、公式の換算表に載っていません</h2>
+    <p>
+      よく聞かれるところですが、公式が「SV計算の難しいもの」として挙げている一覧に
+      <strong>スムージーの項はありません</strong>（2026-08-04 に確認）。挙げられているのは、複数の料理がセットの場合・一皿に複数区分が
+      入る料理・野菜ジュース・果汁100%ジュース・汁もの・水やお茶の6つです。
+    </p>
+
+    <div class="note-box note-box-accent">
+      <p class="note-box-title">当サイトの扱い（公式の規定ではありません）</p>
+      <p>
+        <strong>ジュースと同じく「飲んだ量の半分」で数えることをおすすめします。</strong>
+        理由は、公式が半分に換算している根拠が「野菜や果物<strong>そのものの摂取が減らないように</strong>」
+        という方針だからです。上の但し書きがそう明示しています。スムージーも飲み物で、
+        そのまま食べる代わりになりうる以上、同じ方針が同じように及ぶと読むのが自然です。
+      </p>
+      <p>
+        「丸ごと使っているのだから材料の重さで数えてよいのでは」という考え方もありえます。
+        ただしそれは公式が示していない理由づけで、しかも<strong>数が増える側</strong>の解釈です。
+        少なめに見積もっておけば、実際より足りているように見える事故は起きません。
+        当サイトは公式の方針に沿う側を採ります。
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>数えるときに気をつけたいこと</h2>
+    <dl class="card-list">
+      <div class="surface-card">
+        <dt class="surface-card-title">「野菜・果実ミックス」はどちらに数えるか</dt>
+        <dd>
+          <p>
+            公式は野菜ジュースと果汁100%ジュースを別に扱っていますが、混合タイプの規定はありません。
+            当サイトとしては、原材料表示で分量の多いほうに寄せて数えることをおすすめします。
+            なお同じ100gでも、副菜として数えると1.4つ、果物として数えると1つになります
+            （1つぶんの重さが違うため）。迷うなら<strong>数の小さくなるほう</strong>を採ってください。
+            そのうえで<strong>どちらで数えたかを日によって変えないこと</strong>が、傾向を見るうえでは大事です。
+          </p>
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">果汁100%でない果汁飲料の扱い</dt>
+        <dd>
+          <p>
+            公式が果物として数えると示しているのは<strong>果汁100%</strong>のジュースです。
+            果汁の一部しか入っていない果汁飲料について、公式は触れていません。
+            当サイトとしては数えないことをおすすめします。パッケージの「果汁100%」表示が目印です
+            （野菜ジュースについては、公式は果汁割合の条件を付けていません）。
+          </p>
+        </dd>
+      </div>
+      <div class="surface-card">
+        <dt class="surface-card-title">飲み物で埋めるより、まず食べるほうが早いことが多い</dt>
+        <dd>
+          <p>
+            副菜は1日{fukusaiTarget.min}〜{fukusaiTarget.max}つが目安で、200mlの紙パック1本では1つぶんです。
+            全部をジュースで埋めようとすると本数が要ります。
+            <a href={PAGES.sideDishes.href}>副菜を「あと1つ」増やす方法</a>のほうが手数は少なく済みます。
+          </p>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>記録して確かめる</h2>
+    <p>
+      数えた「つ」を<a href={PAGES.app.href}>ツール</a>に入れると、その日の5区分の過不足が色でわかります。
+      ジュースで埋めた日と、そのまま食べた日の違いも見えてきます。
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  /* 表の体裁は global.css の .article-table。ここは換算列が2行になる事情だけ持つ。 */
+  .juice-table th,
+  .juice-table td {
+    vertical-align: top;
+  }
+  .juice-table tbody th {
+    white-space: nowrap;
+  }
+</style>
