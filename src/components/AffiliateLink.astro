@@ -12,7 +12,12 @@
 // **ASP 素材同梱の 1×1 計測ピクセルは描画しない**（殿判断 2026-08-04）。理由は lib/affiliate-programs の
 // 冒頭が正本。要約すると収益への寄与がゼロで、同意管理の外側で全訪問者のリクエストが飛ぶため。
 import { isValidHttpUrl } from '../core';
-import { AFFILIATE_REL, affiliateLinkAttrs, affiliatePlacement } from '../lib/affiliate';
+import {
+  AFFILIATE_REL,
+  affiliateHref,
+  affiliateLinkAttrs,
+  affiliatePlacement,
+} from '../lib/affiliate';
 import type { AffiliateProgram } from '../lib/affiliate-programs';
 
 interface Props {
@@ -41,14 +46,18 @@ if (!program.href.startsWith('https://')) {
 }
 
 // 計測用 data 属性の綴りと placement の組み立ては lib/affiliate が唯一の出所。
+const placement = affiliatePlacement(page, program.slug);
 const trackingAttrs = affiliateLinkAttrs({
   program: program.slug,
   merchant: program.merchant,
-  placement: affiliatePlacement(page, program.slug),
+  placement,
 });
+// 遷移先 URL には ASP 側のトラッキング ID を載せる（GA4 の placement と同じ意味の鍵）。
+// これが無いと「どの記事から売れたか」が ASP レポート側で分からない。A8 のみ対応（lib/affiliate 参照）。
+const href = affiliateHref(program.href, program.merchant, placement);
 ---
 
-<a class="affiliate-link" href={program.href} rel={AFFILIATE_REL} target="_blank" {...trackingAttrs}>
+<a class="affiliate-link" href={href} rel={AFFILIATE_REL} target="_blank" {...trackingAttrs}>
   <slot>{program.name}</slot>
   <span class="affiliate-link-mark" aria-hidden="true">↗</span>
 </a>

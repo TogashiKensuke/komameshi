@@ -6,6 +6,8 @@ import '../styles/global.css';
 import { pwaInfo } from 'virtual:pwa-info';
 import Disclaimer from '../components/Disclaimer.astro';
 import DisclaimerNotice from '../components/DisclaimerNotice.astro';
+import { GA4_BOOTSTRAP_SCRIPT, GA4_LOADER_SRC, analyticsEnabled } from '../lib/analytics';
+import { jsonForScript } from '../lib/html';
 import { PAGES, SITE_NAV, isNavActive } from '../lib/nav';
 
 interface Props {
@@ -19,14 +21,8 @@ interface Props {
 
 const { title, description, ogType = 'website', jsonLd } = Astro.props;
 const siteName = 'komameshi';
-// JSON-LD を <script> raw text へ安全に埋める。set:html も JSON.stringify も HTML エスケープしないため、
-// データに </script が紛れても script を破らないよう < > & を \uXXXX へ逃がす（JSON の値としては不変）。
-const jsonLdText = jsonLd
-  ? JSON.stringify(jsonLd)
-      .replace(/</g, '\\u003c')
-      .replace(/>/g, '\\u003e')
-      .replace(/&/g, '\\u0026')
-  : null;
+// JSON-LD を <script> raw text へ安全に埋める（エスケープの理由と実体は lib/html が正本）。
+const jsonLdText = jsonLd ? jsonForScript(jsonLd) : null;
 // ヘッダの active 判定に使う現在パス。判定ロジックは lib/nav の isNavActive に一任する（末尾スラッシュ吸収もそちら）。
 const path = Astro.url.pathname;
 const pageTitle = title === siteName ? siteName : `${title} | ${siteName}`;
@@ -84,6 +80,17 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
       import { registerSW } from 'virtual:pwa-register';
       registerSW({ immediate: true });
     </script>
+    {/* アクセス解析（GA4・#20）。広告と違い読み物とツールの両方を測るので ArticleLayout ではなくここ。
+        **この2つの順序は仕様**——同意の既定値が先、loader が後。入れ替えないこと
+        （理由は lib/analytics の ga4BootstrapScript、検査は analytics.test.ts と check-dist.mjs）。 */}
+    {
+      analyticsEnabled && (
+        <Fragment>
+          <script is:inline set:html={GA4_BOOTSTRAP_SCRIPT} />
+          <script is:inline async src={GA4_LOADER_SRC} />
+        </Fragment>
+      )
+    }
     {/* 子レイアウトが追加の head タグを注入する汎用口（現在の利用者は読み物の AdSense loader・#17）。広告固有の
         in/out 判断は BaseLayout に持ち込まず、loader と広告枠を一体で配線する ArticleLayout 側に閉じる。 */}
     <slot name="head" />

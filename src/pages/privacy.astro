@@ -7,9 +7,12 @@
 // だけが載っている状態になっていた（devil 指摘 2026-08-04）。開示漏れは affiliate-programs.test.ts が落とす。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { MERCHANT_LABELS, USED_MERCHANTS } from '../lib/affiliate-programs';
+import { CONSENT_DENIED_REGIONS_LABEL, analyticsEnabled } from '../lib/analytics';
 import { PAGES } from '../lib/nav';
 
-const updated = '2026-08-04';
+// 法務ページの最終更新日。**本文（節の中身）を変えたら必ず上げること**——§6 が「改定時は最新版を掲載する」と
+// 宣言しているので、据え置くと表示上の嘘になる。読み物の CONTENT_UPDATED（lib/seo）とは別軸で、こちらは法務専用。
+const updated = '2026-08-06';
 const CONTACT_URL = 'https://gatowostudio.com/contact';
 ---
 
@@ -39,7 +42,9 @@ const CONTACT_URL = 'https://gatowostudio.com/contact';
       </li>
     </ul>
 
-    <h2>3. Cookie と広告</h2>
+    {/* 見出しも実態に合わせる。計測していないのに「アクセス解析」を名乗ると、
+        本文が1行も無い節見出しだけが残る（craftsman 指摘 2026-08-06）。 */}
+    <h2>3. Cookie・広告{analyticsEnabled && 'とアクセス解析'}</h2>
     <p>
       本サイトでは、読み物ページとツール画面の双方で、第三者配信の広告サービス（Google AdSense）を
       利用することがあります。
@@ -49,6 +54,48 @@ const CONTACT_URL = 'https://gatowostudio.com/contact';
       <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">Google のポリシー</a>
       をご確認ください。
     </p>
+
+    {/* アクセス解析（#20）。**計測が有効なときだけ出す**——ASP の列挙（USED_MERCHANTS）と同じで、
+        開示は実態から導く。使っていない解析を「使っています」と書くのも不正確なため。
+        逆向き（計測しているのに開示が無い）は scripts/check-dist.mjs がビルド出力で落とす。
+        節番号を増やさず §3 に同居させるのは、有効・無効で以降の
+        節番号がずれるのを避けるため（三項で番号を書くと節を足すたびに全部直すことになる）。 */}
+    {
+      analyticsEnabled && (
+        <Fragment>
+          <p>
+            本サイトは、ページの閲覧状況を把握するために Google LLC のアクセス解析ツール
+            「Google アナリティクス（GA4）」を利用しています。GA4 は Cookie を使用して、
+            閲覧されたページ、参照元、リンクのクリックなどの情報を収集します。これらの情報は
+            匿名で収集されており、個人を特定するものではありません。
+          </p>
+          <p>
+            収集を望まない場合は、
+            <a
+              href="https://tools.google.com/dlpage/gaoptout"
+              rel="nofollow noopener"
+              target="_blank"
+            >
+              Google アナリティクス オプトアウト アドオン
+            </a>
+            を利用するか、ブラウザの設定で Cookie を無効にすることで停止できます。
+            収集される情報の取り扱いについては
+            <a
+              href="https://policies.google.com/technologies/partner-sites"
+              rel="nofollow noopener"
+              target="_blank"
+            >
+              Google のポリシーと規約
+            </a>
+            をご確認ください。
+          </p>
+          <p>
+            {CONSENT_DENIED_REGIONS_LABEL}からのアクセスでは、同意管理ツールでの同意が得られるまで、
+            アクセス解析の Cookie を使用しません。
+          </p>
+        </Fragment>
+      )
+    }
 
     <h2>4. アフィリエイトプログラム</h2>
     <p>

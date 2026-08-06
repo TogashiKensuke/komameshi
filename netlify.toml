@@ -36,6 +36,11 @@
     Cache-Control = "no-cache"
 
 # 基本のセキュリティヘッダ（CSP は AdSense 導入時 P5 に別途検討）。
+# **CSP を入れるときの注意（2026-08-06・#20 で前提が変わった）**: GA4 の同意既定値は inline script で、
+# しかも gtag.js の loader より前に**同期で**走る必要がある（順序が仕様）。unsafe-inline 無しの CSP を
+# 素で入れると、外部 src の loader は生き残るのに inline の既定値だけが落ち、EEA で同意の既定が
+# 無いまま計測が走る。CSP は nonce 方式一択になったうえ、この壊れ方は HTML を見る check-dist.mjs では
+# 検出できないので、導入時は nonce 配線と検査を同時に入れること。
 [[headers]]
   for = "/*"
   [headers.values]

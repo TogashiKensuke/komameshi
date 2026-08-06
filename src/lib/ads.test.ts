@@ -1,22 +1,32 @@
-import { describe, it, expect } from 'vitest';
-import { hasAdSlot } from './ads';
+import { describe, expect, it } from 'vitest';
+import { ADSENSE_CLIENT, ADSENSE_LOADER_SRC, AD_LABEL, hasAdSlot } from './ads';
 
-// 配信 on/off の唯一の判定。env の slot 値の揺れ（未設定・空白）を安全側に倒せるかを固定する（#17）。
+// 「slot が設定済みか」という判定そのものの性質は lib/env の isConfigured 側（env.test.ts）で固定する。
+// ここは ads.ts 固有のこと——loader URL の組み立てと、呼び出し側から見た hasAdSlot の名前——を見る。
+
+describe('ADSENSE_LOADER_SRC', () => {
+  it('パブリッシャー ID を定数から組み立てる（loader と ins で pub がずれない）', () => {
+    expect(ADSENSE_LOADER_SRC).toContain(ADSENSE_CLIENT);
+    expect(ADSENSE_LOADER_SRC).toBe(
+      `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`,
+    );
+  });
+
+  it('パブリッシャー ID は ca-pub- 形式（親ドメイン共通の固定値）', () => {
+    expect(ADSENSE_CLIENT).toMatch(/^ca-pub-\d+$/);
+  });
+});
+
+describe('AD_LABEL', () => {
+  it('広告と分かる文言（誤クリック防止・規約対応。ADR-0003）', () => {
+    expect(AD_LABEL).toContain('広告');
+  });
+});
+
 describe('hasAdSlot', () => {
-  it('実値の slot なら true（配信する）', () => {
+  // AdSlot.astro が hasAdSlot(unitId) の形で呼ぶので、名前ごと生きていることだけ確かめる。
+  it('slot の有無で配信可否を返す', () => {
     expect(hasAdSlot('1234567890')).toBe(true);
-  });
-
-  it('空文字なら false（env 未設定 → 出さない）', () => {
     expect(hasAdSlot('')).toBe(false);
-  });
-
-  it('空白のみなら false（env の空設定の揺れを吸収）', () => {
-    expect(hasAdSlot('   ')).toBe(false);
-    expect(hasAdSlot('\t\n')).toBe(false);
-  });
-
-  it('前後に空白があっても中身があれば true', () => {
-    expect(hasAdSlot('  1234567890  ')).toBe(true);
   });
 });

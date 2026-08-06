@@ -9,29 +9,10 @@
 // （#16 でリンクを貼る前に命名規則を決める。docs/deploy.md 参照）。ASP 独自のトラッキングパラメータは
 // リンク URL 自体に含めて渡す。
 
+import { analyticsEnabled, pushGa4Event } from './analytics';
+
 /** GA4 のイベント名。どの導線が押されたかを自サイト側で記録する唯一の経路。 */
 export const AFFILIATE_CLICK_EVENT = 'affiliate_click';
-
-/**
- * GA4 測定 ID（ダッシュボード発行の変動値）。**未設定なら計測しない**。
- *
- * 判定の軸は lib/ads と同じ「変動する値が env に入って初めて有効になる」だが、**ゲートの守備範囲は
- * ads より狭い**。ads は loader と広告枠の両方を env で制御するのに対し、ここが抑えているのは
- * dataLayer への push だけで、**gtag.js の loader はまだ実装していない**（リポジトリ内に存在しない）。
- *
- * したがって現状はこの env をセットしても**計測は 0 件のまま**。有効化は「loader の実装 → プラポリへの
- * 解析の記載 → Consent Mode 確認 → env セット」の順で、手順は docs/deploy.md の GA4 節が正本
- * （devil 指摘 2026-08-03。当初 doc が「ads と同型」と書いていたのは不正確だった）。
- */
-const GA4_MEASUREMENT_ID = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID ?? '').trim();
-
-/** 測定 ID が実値（前後空白を除いて非空）か＝計測するかの唯一の判定（純関数・テスト対象）。 */
-export function hasMeasurementId(id: string): boolean {
-  return id.trim() !== '';
-}
-
-/** 計測が有効か（＝測定 ID が発行済みか）。委譲リスナはこれが false なら発火しない。 */
-export const analyticsEnabled = hasMeasurementId(GA4_MEASUREMENT_ID);
 
 /**
  * アフィリンクに必ず付ける rel。
@@ -110,6 +91,47 @@ export function affiliatePlacement(pageHref: string, programSlug: string): strin
   return placement;
 }
 
+/**
+ * ASP のレポートを導線別に割るためのトラッキング ID（#20 の続き・devil 指摘 2026-08-06）。
+ *
+ * **GA4 の placement と同じ意味を持たせる**（`side-dishes:kit-oisix` ⇔ `sideDishesKitOisix`）。
+ * GA4 が持つのは「押された」まで、ASP が持つのは「売れた」だけで、両者を突き合わせないと
+ * 「どの記事が稼いだか」が永久に分からない。**同じ粒度の鍵を両方に配る**のが要点。
+ *
+ * A8 の id1〜id5 は**半角英数字のみ・50byte まで**（記号不可）なので、`-` と `:` を畳んで
+ * camelCase にする。区切りを落とすだけだと語境界が消えてレポートで読めなくなる。
+ */
+export function aspTrackingId(placement: string): string {
+  const token = placement
+    .split(/[:-]/)
+    .filter(Boolean)
+    .map((part, index) => (index === 0 ? part : part[0].toUpperCase() + part.slice(1)))
+    .join('');
+  // A8 の制約に合わない値は**ビルドで落とす**。黙って切り詰められると、成果が別の枠に混ざる。
+  if (!/^[A-Za-z0-9]+$/.test(token)) {
+    throw new Error(`aspTrackingId: 半角英数字以外が残っています（${placement} → ${token}）`);
+  }
+  if (token.length > 50) {
+    throw new Error(`aspTrackingId: 50byte を超えます（${token.length}byte・${token}）`);
+  }
+  return token;
+}
+
+/**
+ * 案件の href に ASP 側のトラッキング ID を付ける。
+ *
+ * **A8 のみ**。レントラックスは媒体向けの仕様が公開されておらず（クローズド ASP で管理画面が
+ * ログイン必須）、パラメータ名を推測で足すとリンクを壊すか成果が消える。仕組みを確認するまで
+ * 素材のまま出す（docs/deploy.md の確認項目が正本）。
+ *
+ * クエリは**文字列として足す**。URL/URLSearchParams を通すと a8mat の値に含まれる `+` が
+ * 再エンコードの往復に晒されるため、既存の素材文字列には一切触れない。
+ */
+export function affiliateHref(href: string, merchant: string, placement: string): string {
+  if (merchant !== 'a8') return href;
+  return `${href}${href.includes('?') ? '&' : '?'}id1=${aspTrackingId(placement)}`;
+}
+
 /** 委譲リスナが対象リンクを見つけるセレクタ。program 属性の有無が計測対象の定義そのもの。 */
 export const AFFILIATE_LINK_SELECTOR = `[${DATA_ATTRS.program}]`;
 
@@ -159,9 +181,9 @@ export function createAffiliateClickHandler(enabled: boolean): (event: Event) =>
     // 計測が無効なあいだは何も積まない（GA4 導入前のクリックが dataLayer に溜まり、後から
     // gtag.js が載ったときにまとめて送られる経路を塞ぐ）。
     //
-    // **これは同意管理ではない**。判定材料は測定 ID の有無だけで、ID をセットした後は同意状態と
-    // 無関係に push される。EEA の同意ゲートは Google 純正 CMP と Consent Mode 側の責務で、
-    // 有効化前に docs/deploy.md のチェックリストで確認する（コードにシグナルは出ない）。
+    // **これは同意管理ではない**。判定材料は測定 ID の有無だけで、押した事実が dataLayer に
+    // 載ること自体は同意状態と無関係に起きる。同意の判定は Consent Mode と純正 CMP が持つ
+    // （lib/analytics）。ここを同意ゲートとして読まないこと。
     if (!enabled) return;
     const params = affiliateClickFrom(event);
     if (params) trackAffiliateClick(params);
@@ -175,23 +197,11 @@ export function createAffiliateClickHandler(enabled: boolean): (event: Event) =>
  */
 export const handleAffiliateClick = createAffiliateClickHandler(analyticsEnabled);
 
-declare global {
-  interface Window {
-    dataLayer?: unknown[];
-  }
-}
-
 /**
- * クリックを dataLayer へ積む。**有効判定はここではなく呼び出し側（handleAffiliateClick）が持つ**
- * ので、この関数を直接呼ぶのは計測が有効と分かっている文脈だけにすること。
+ * クリックを GA4 へ送る。**有効判定はここではなく呼び出し側（handleAffiliateClick）が持つ**ので、
+ * この関数を直接呼ぶのは計測が有効と分かっている文脈だけにすること。
+ * 送る手段（dataLayer への積み方）は lib/analytics が持つ——本ファイルは「何を送るか」だけを決める。
  */
 export function trackAffiliateClick(params: AffiliateClickParams): void {
-  if (typeof window === 'undefined') return;
-  const queue = (window.dataLayer = window.dataLayer ?? []);
-  // gtag.js 公式スニペットの shim と同形で積む。gtag は dataLayer の各要素を `arguments` オブジェクト
-  // として読むため、配列リテラルではなく arguments をそのまま渡す（引数は rest で受けるが使わない）。
-  function gtag(..._args: unknown[]): void {
-    queue.push(arguments);
-  }
-  gtag('event', AFFILIATE_CLICK_EVENT, params);
+  pushGa4Event(AFFILIATE_CLICK_EVENT, { ...params });
 }

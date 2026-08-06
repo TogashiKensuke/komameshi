@@ -199,7 +199,7 @@ describe('プライバシーポリシーの第三者開示', () => {
 
   it('プラポリがデータから列挙している（手書きに戻すと落ちる）', () => {
     // **これはソース上の検査にすぎない**。import 行だけで満たせてしまうので、
-    // 「実際に開示されているか」は scripts/check-affiliate.mjs がビルド出力で確かめる
+    // 「実際に開示されているか」は scripts/check-dist.mjs がビルド出力で確かめる
     // （手書き <li> に戻す変異が緑で通った。reviewer 実証 2026-08-04）。
     expect(privacySource).toMatch(/USED_MERCHANTS\.map/);
   });

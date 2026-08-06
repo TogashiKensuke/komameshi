@@ -8,13 +8,15 @@ import {
   PR_NOTICE,
   affiliateClickFrom,
   affiliateClickParams,
+  affiliateHref,
   affiliateLinkAttrs,
-  analyticsEnabled,
+  aspTrackingId,
   createAffiliateClickHandler,
   handleAffiliateClick,
-  hasMeasurementId,
   trackAffiliateClick,
 } from './affiliate';
+// 測定 ID の判定は lib/analytics へ移した（#20 で loader を足すにあたり、サイト全体の解析設定として分離）。
+import { readRepoSource } from './test-support';
 
 /** AffiliateLink.astro と同じ手順（affiliateLinkAttrs を展開）で <a> を組む。 */
 function mountLink(
@@ -109,14 +111,6 @@ describe('計測用 data 属性の書き／読みの往復', () => {
   });
 });
 
-describe('hasMeasurementId', () => {
-  it('実値なら true、未設定・空白のみなら false（env の揺れを吸収する）', () => {
-    expect(hasMeasurementId('G-XXXXXXX')).toBe(true);
-    expect(hasMeasurementId('')).toBe(false);
-    expect(hasMeasurementId('   ')).toBe(false);
-  });
-});
-
 // ゲートは有効・無効の**両分岐**を固定する。無効側だけを見ると、判定を反転させてもテストが
 // 素通りしてしまう（環境の事実を述べているだけになる）。そのためフラグを注入して確かめる。
 describe('createAffiliateClickHandler', () => {
@@ -188,9 +182,74 @@ describe('createAffiliateClickHandler', () => {
   });
 });
 
+describe('aspTrackingId', () => {
+  it('GA4 の placement と1対1で対応する（同じ導線が同じ鍵になる）', () => {
+    expect(aspTrackingId('side-dishes:kit-oisix')).toBe('sideDishesKitOisix');
+    expect(aspTrackingId('kitchen-tools:best-pot')).toBe('kitchenToolsBestPot');
+    expect(aspTrackingId('home:ziptop')).toBe('homeZiptop');
+  });
+
+  it('異なる placement は異なる ID になる（成果が混ざらない）', () => {
+    const ids = [
+      'side-dishes:kit-oisix',
+      'kitchen-tools:kit-oisix',
+      'side-dishes:coop-takuhai',
+    ].map(aspTrackingId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('A8 の制約（半角英数字のみ）を満たす', () => {
+    for (const placement of ['side-dishes:kit-oisix', 'juice:chef-tsukurioki']) {
+      expect(aspTrackingId(placement)).toMatch(/^[A-Za-z0-9]+$/);
+    }
+  });
+
+  it('制約を外れる値はビルドで落とす（黙って切り詰めない）', () => {
+    // 全角・記号が placement に混ざった場合。affiliatePlacement が先に弾くが、二重に守る。
+    expect(() => aspTrackingId('side_dishes:oisix')).toThrow(/半角英数字/);
+    expect(() => aspTrackingId(`${'a'.repeat(60)}:b`)).toThrow(/50byte/);
+  });
+});
+
+describe('affiliateHref', () => {
+  const A8 = 'https://px.a8.net/svt/ejp?a8mat=4B9XTE+EYTC0Q+3RK+2TX71U';
+  const RENTRACKS = 'https://www.rentracks.jp/adx/r.html?idx=0.31310.385247.9579.13608&dna=157832';
+
+  it('A8 のリンクに id1 を足す', () => {
+    expect(affiliateHref(A8, 'a8', 'side-dishes:kit-oisix')).toBe(`${A8}&id1=sideDishesKitOisix`);
+  });
+
+  it('素材の文字列に一切触れない（a8mat の + を再エンコードしない）', () => {
+    const result = affiliateHref(A8, 'a8', 'side-dishes:kit-oisix');
+    expect(result.startsWith(A8)).toBe(true);
+    expect(result).toContain('a8mat=4B9XTE+EYTC0Q+3RK+2TX71U');
+    expect(result).not.toContain('%2B');
+  });
+
+  it('レントラックスは素材のまま（仕様が未確認のパラメータを推測で足さない）', () => {
+    expect(affiliateHref(RENTRACKS, 'rentracks', 'side-dishes:wanmairu')).toBe(RENTRACKS);
+  });
+
+  it('クエリの無い URL でも壊れない', () => {
+    expect(affiliateHref('https://example.com/x', 'a8', 'home:ziptop')).toBe(
+      'https://example.com/x?id1=homeZiptop',
+    );
+  });
+});
+
 describe('handleAffiliateClick（本番配線）', () => {
-  it('測定 ID 未設定の環境では無効側に配線されている', () => {
-    expect(analyticsEnabled).toBe(false);
+  // かつては expect(analyticsEnabled).toBe(false) と書いていたが、これは**恒真**だった。
+  // vitest.config に envPrefix が無く Vite 既定の VITE_ なので、PUBLIC_GA4_MEASUREMENT_ID は
+  // テストの import.meta.env に載りようがない。「本番の配線」ではなくテスト環境の事実を
+  // 述べているだけで、判定を反転させても素通りする（reviewer 指摘 2026-08-06）。
+  //
+  // 実際に守りたいのは「本番で使うハンドラが analyticsEnabled から作られていること」なので、
+  // そちらをソースで固定する。有効・無効の挙動そのものは createAffiliateClickHandler の
+  // 両分岐テストが担保している。
+  it('analyticsEnabled から作られている（フラグを迂回していない）', () => {
+    const source = readRepoSource('src/lib/affiliate.ts');
+    expect(source, 'affiliate.ts を読めていない（cwd の想定違い）').toContain('handleAffiliateClick');
+    expect(source).toContain('createAffiliateClickHandler(analyticsEnabled)');
     expect(typeof handleAffiliateClick).toBe('function');
   });
 });

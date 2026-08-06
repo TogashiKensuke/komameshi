@@ -74,7 +74,7 @@ describe('読み物ページの構成規約', () => {
 
   // 案件データにあるのにページから消えた（またはその逆）を落とす。
   // **これはソース上の文字列検査にすぎない**（識別子が書かれているかだけを見る）。
-  // 実際に何本描画されたかは scripts/check-affiliate.mjs がビルド出力で数える。
+  // 実際に何本描画されたかは scripts/check-dist.mjs がビルド出力で数える。
   it('案件データの掲載先が、実際にページへ描画されている', () => {
     const rendered = pageFiles.map((name) => stripNonMarkup(sourceOf(name))).join('');
     for (const [label, symbol] of [

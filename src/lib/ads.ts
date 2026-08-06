@@ -7,25 +7,25 @@
 // loader も広告枠も出ない（殿がダッシュボードで CMP を公開し slot を発行して env をセットするまで出さない）。
 // 「CMP 公開を slot セットより先に」の順序は docs/deploy.md で担保する（コードでは強制できないため）。
 
+import { isConfigured, normalizePublicEnv } from './env';
+
 /** AdSense パブリッシャー ID（親ドメイン共通の固定・公開値）。 */
 export const ADSENSE_CLIENT = 'ca-pub-3511287061760981';
 
 /** 読み物本文用の広告ユニット slot（ダッシュボード発行の変動値）。前後空白は使用前に落とす。 */
-export const ADSENSE_SLOT_ARTICLE = (import.meta.env.PUBLIC_ADSENSE_SLOT_ARTICLE ?? '').trim();
+export const ADSENSE_SLOT_ARTICLE = normalizePublicEnv(import.meta.env.PUBLIC_ADSENSE_SLOT_ARTICLE);
 
 /** ツール画面(/app)用の広告ユニット slot（#15）。読み物とは別ユニットにする。前後空白は落とす。 */
-export const ADSENSE_SLOT_APP = (import.meta.env.PUBLIC_ADSENSE_SLOT_APP ?? '').trim();
+export const ADSENSE_SLOT_APP = normalizePublicEnv(import.meta.env.PUBLIC_ADSENSE_SLOT_APP);
 
 /** loader スクリプトの src。pub は固定なので定数として組み立てる。 */
 export const ADSENSE_LOADER_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
 
 /**
- * slot が実値（前後空白を除いて非空）か＝広告を出すかの唯一の判定（純関数・テスト対象）。
- * env の揺れ（未設定・空白のみ）を吸収し、loader 出力と広告枠描画で同じ判定を共有する。
+ * slot が実値（前後空白を除いて非空）か＝広告を出すかの唯一の判定。
+ * 判定の実体は lib/env の isConfigured（GA4 側と同じ機構。実装とテストを1本にしてある）。
  */
-export function hasAdSlot(slot: string): boolean {
-  return slot.trim() !== '';
-}
+export const hasAdSlot = isConfigured;
 
 /** 読み物で配信が有効か（loader を出すか / 広告枠を描くか）。記事 slot が発行済みのときだけ true。 */
 export const adsEnabled = hasAdSlot(ADSENSE_SLOT_ARTICLE);

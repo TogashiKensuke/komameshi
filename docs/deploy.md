@@ -78,8 +78,10 @@
         - [x] /app の初期 HTML に**独自本文**（使い方＋「1つの目安」の料理例抜粋＝`core` の EXAMPLES から静的描画）。
         - [ ] それでも配信後は、本番 /app の初期 HTML（View source）に h1 と本文・料理例が出ていること、広告が本文を割らないことを実機確認。
               薄いままだと共有 pub 全体に波及するため、内容が痩せていないかは配信前に一度目視する。
-      - [ ] `ads.txt`: 同一 pub のため subdomain 宣言は原則不要（ikezu ADR-0001）。ただし**親 `gatowostudio.com/ads.txt` が
-            当該 pub（ca-pub-3511287061760981）を宣言済み**であることを確認（欠けると「未認証」で配信停止）。
+      - [x] `ads.txt`: 同一 pub のため subdomain 宣言は原則不要（ikezu ADR-0001）。親
+            `gatowostudio.com/ads.txt` に当該 pub の宣言があることを確認済み（殿確認 2026-08-06）:
+            `google.com, pub-3511287061760981, DIRECT, f08c47fec0942fa0`。
+            欠けると「未認証」で配信停止になるので、親ドメイン側を触ったときは再確認する。
       - [ ] **Auto ads（自動広告）を無効化し、手動 ins のみで配信する**（devil FUNDAMENTAL 2026-07-03）。Auto ads が on だと
             Google が in-content の手動配置を無視して anchor/vignette を任意挿入し、今回の配置制御（viewability・ナビ非隣接）が
             無効化される。**親アカウント側で on だと loader を出していない `/app` にも vignette が差し込まれ**「核心動線を邪魔しない」
@@ -99,26 +101,35 @@
       とくに `MAFF_SV_TABLE_URL` は **ADR-0005 の「出典明示」と「再現性（PDF から再抽出できる）」を単独で支えている**ため、
       切れると条件2つが同時に空文になる。切れた場合は ADR-0005 に退避先（PDF のローカル保管所在）を記録する。
 
-### 計測 GA4（2026-08-03 追加・**loader 未実装**／有効化は未）
-> **重要**: 現時点で実装されているのは「クリックを dataLayer へ積む側」だけで、**gtag.js の loader は
-> リポジトリに存在しない**。`PUBLIC_GA4_MEASUREMENT_ID` をセットしても**計測は 0 件のまま**なので、
-> env セットだけで済ませないこと。`src/lib/affiliate.ts` の `analyticsEnabled` が false のあいだは
-> dataLayer にも積まないので、順序を守れば同意前のクリックが溜まることはない。
+### 計測 GA4（2026-08-03 追加・**コード側は実装済み**／有効化は殿の手番）
+> **状態**: loader・Consent Mode・プラポリの記載は 2026-08-06 に実装した（#20）。残っているのは
+> **ダッシュボード操作と実測確認だけ**。`PUBLIC_GA4_MEASUREMENT_ID` をセットした瞬間から、
+> 全ページで gtag.js が読まれ `affiliate_click` が飛ぶ。**セットが計測開始のスイッチ**なので、
+> 下の未チェック項目を先に済ませること。
+>
+> 配信物の不変条件（開示と実態の一致・同意の順序）は `scripts/check-dist.mjs` が `pnpm build` で落とす。
 
-- [ ] **gtag.js の loader を実装する**（`ArticleLayout.astro` の AdSense loader と同型に、
-      `analyticsEnabled` で出し分け）。あわせて Consent Mode の default denied を配線する。
-      **これを飛ばすと以降のチェックが全部素通りする。**
-- [ ] GA4 プロパティ作成・測定 ID 発行（殿ダッシュボード）。
-- [ ] **先に** `src/pages/privacy.astro` へアクセス解析（GA4・Cookie・オプトアウト手段）の記載を追加する。
-      現状のプラポリは AdSense の Cookie にしか触れていない。記載前に計測を始めない。
-- [ ] Consent Mode と Google 純正 CMP の関係を確認（同意前に解析タグが発火しないこと）。ADR-0003 は
-      AdSense を前提に書かれており GA4 の項が無いので、確認結果を ADR-0003 に追記する。
-- [ ] 自 IP を GA4 から除外。
-- [ ] env セット後、本番で `affiliate_click` が実際に届くことを確認。
+- [x] **コード側は実装済み**（#20・2026-08-06）: loader（`BaseLayout.astro`）／ Consent Mode
+      （`analytics_storage` のみ・EU27＋IS/LI/NO＋英国・スイスは denied）／ `/privacy` の記載／ `.env.example`。
+      **配置と地域の決定理由・広告 signal に触れない理由は ADR-0003 の追記節が正本**（ここに再掲しない）。
+- [x] **AdSense を dormant（slot を空）に戻すときは、GA4 の env も同時に空にする。**
+      純正 CMP は AdSense タグ経由で配信されるので、AdSense だけ止めると EEA で
+      「同意する手段が無いまま denied」になり、/privacy の記述とも食い違う（ADR-0003「壊れる条件」2）。
+      **この組み合わせは `scripts/check-dist.mjs` がビルドで落とす**ので、手順の記憶に頼らない。
+- [ ] 測定 ID は **`netlify.toml` の `[context.production.environment]`** に、AdSense slot と
+      **同じ場所**へ置く（別の場所に置くと Deploy Preview が「解析だけ有効」になり上の検査で落ちる）。
+- [ ] GA4 プロパティ作成・測定 ID 発行（★殿ダッシュボード）。
+- [ ] **Google 純正 CMP の対象地域が EEA/英国に限定されているかをダッシュボードで確認する。**
+      コード側は「CMP が EEA でのみ同意を求める」前提で granted の既定を置いている。CMP を
+      全世界表示に変えるなら、`CONSENT_DENIED_REGIONS` の設計ごと見直しが要る（ADR-0003）。
+- [ ] 自 IP を GA4 から除外（★殿ダッシュボード）。
+- [ ] env セット後、本番で `affiliate_click` が実際に届くことを確認（ミドルクリック＝別タブ含む）。
+- [ ] EEA からのアクセスで、同意前に解析 Cookie が保存されないことを実機で確認
+      （VPN 等。`_ga` Cookie の有無で判定できる）。
 
 ### アフィリエイトの実設置（#16 と同時。コード側の足場は済み）
 `AffiliateLink.astro` / `AffiliateNotice.astro` は 2026-08-04 に `/side-dishes`・`/kitchen-tools` へ実設置済み
-（A8・レントラックスの9本）。配信物に対する不変条件は `scripts/check-affiliate.mjs` が `pnpm build` の
+（A8・レントラックスの9本）。配信物に対する不変条件は `scripts/check-dist.mjs` が `pnpm build` の
 最後に検査する（開示表記の実配信・placement とルートの一致・rel・「向かない条件」の同数・計測リスナの単一性・
 プラポリの ASP 開示）。**ソース上のテストでは届かない**ため、この経路の検証はビルドに委ねている。
 - [ ] 初マウント後、生成 HTML で `rel="sponsored nofollow noopener"` が全アフィリンクに付いていることを確認。
@@ -139,11 +150,28 @@
       3. 現行「同一 `<section>` 内で同居させない」→ 機械判定でき、裁量が入らず、誤認防止という規約の目的に
          直接対応し、収益も残る（devil 指摘 2026-08-04）
       なお `AdSlot` を手段リストや商品比較の**途中**には置かないこと（節の切れ目に置く）。ここは自動判定していない。
-- [ ] **Amazon トラッキング ID の命名規則をリンク投入前に決める**。GA4 が記録するのは「クリック」だけで
-      売上ではないため、導線別の成果を見るには ASP 側の ID を導線ごとに分けるしかない。`AffiliateLink` の
-      `affiliatePlacement()` が組み立てる placement（`<ページのslug>:<案件のslug>`）と 1 対 1 に対応させる。
-      後から気づくと全リンクの URL を書き直すことになる。現状 A8・レントラックスの9本は導線別 ID を
-      分けていない（同じ案件を2ページ目に置く前に決めること）。
+### ASP トラッキング ID（導線別の成果計測）
+
+GA4 が記録するのは「クリック」だけで**売上ではない**。どの記事が稼いだかを知るには ASP 側の ID を
+導線ごとに分けるしかなく、後から気づくと全リンクの URL を書き直すことになる。
+
+**命名規則（2026-08-06 決定）**: GA4 の placement と**同じ意味の鍵**を ASP にも渡す。
+`affiliatePlacement()` の `<ページのslug>:<案件のslug>` を camelCase に畳んだものを使う
+（`side-dishes:kit-oisix` ⇔ `sideDishesKitOisix`）。変換は `lib/affiliate` の `aspTrackingId()` が正本で、
+A8 の制約（**半角英数字のみ・50byte**）を外れる値はビルドで落とす。
+これで「クリック（GA4）」と「成果（ASP）」を同じ粒度で突き合わせられる。
+
+- [x] **A8（6本）**: リンク URL に `id1` を付与済み。管理画面の「パラメータ計測レポート」で
+      導線別に見える。付け忘れ・別ページの値の焼き込みは `scripts/check-dist.mjs` が落とす。
+      ※ A8 のパラメータ計測は **Amazon・楽天のプログラムは非対応**（公式ヘルプ）。
+- [ ] **レントラックス（3本）★殿**: 媒体向けのパラメータ仕様が**公開されていない**（クローズド ASP で
+      ヘルプがログイン必須）。推測でパラメータを足すとリンクを壊すか成果が消えるため、素材のまま出している。
+      管理画面で次のどちらが使えるかを確認してほしい:
+      (a) リンク URL に付けられる任意パラメータ枠があるか（A8 の id1 相当）
+      (b) 無ければ、**掲載場所ごとに別リンクを発行**できるか（サイト/枠の登録単位を分ける）
+      どちらか分かれば `affiliateHref()` に1分岐足すだけで揃う。
+- [ ] **Amazon（#16）**: アソシエイトのトラッキング ID（`xxxx-22`）を導線ごとに発行し、同じ規則で対応させる。
+      Amazon は URL パラメータではなく**トラッキング ID 自体を分ける**方式なので、ID の発行が先。
 
 ## 収益化の前提（P5・#1 で実施）
 - AdSense: 親ドメイン `gatowostudio.com` の承認を継承（個別審査不要・同一パブリッシャーコード）。

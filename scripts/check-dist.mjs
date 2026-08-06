@@ -1,0 +1,216 @@
+// ビルド出力（dist/）に対して、配信物の不変条件を検査する。
+// 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）。
+// `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
+//
+// なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
+// 読めないため、次のような変異が緑で通ってしまう（reviewer が変異注入で実証 2026-08-04）:
+// - `<!-- <AffiliateNotice /> -->` でコメントアウト → 開示表記が消えるのにテストは緑
+// - `Object.values(...).slice(0, 0)` で案件配列を空に → リンクが消えるのに識別子は書かれたままなので緑
+// - プラポリの列挙を手書き <li> に戻す → import 行が残るのでシンボル検査は緑
+// - `page={PAGES.kitchen.href}` を別ページに渡す → placement が別ページ名で焼かれるのに緑
+// ここでは**実際に配信される HTML**を数えるので、上記が全て落ちる。
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+const problems = [];
+const fail = (message) => problems.push(message);
+
+/** dist 配下の全 index.html を { route, html } で返す（route はトップが '/'）。 */
+function pages() {
+  const found = [];
+  // route は配信される実 URL に合わせる（先頭スラッシュ付き・トップは '/'）。
+  const walk = (dir, route) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full, `${route}${entry.name}/`);
+      else if (entry.name === 'index.html')
+        found.push({ route, html: fs.readFileSync(full, 'utf8') });
+    }
+  };
+  walk(DIST, '/');
+  return found;
+}
+
+const all = pages();
+if (all.length === 0) {
+  console.error('check-dist: dist に index.html が無い（astro build より後に実行すること）');
+  process.exit(1);
+}
+if (!all.some((page) => page.route === '/')) {
+  console.error('check-dist: トップの index.html を拾えていない（走査パスの誤り）');
+  process.exit(1);
+}
+
+const matchAll = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
+
+let totalLinks = 0;
+// === ここから: 配信された各ページに対して走る検査 ===
+for (const { route, html } of all) {
+  const placements = matchAll(html, /data-affiliate-placement="([^"]+)"/g);
+  const programs = matchAll(html, /data-affiliate-program="([^"]+)"/g);
+  totalLinks += placements.length;
+  if (placements.length === 0) continue;
+
+  // 開示表記（ステマ規制）。リンクがあるページには必ず出ていること。
+  if (!html.includes('アフィリエイトリンク')) {
+    fail(`${route}: アフィリリンクが ${placements.length} 本あるのに PR 表記が配信されていない`);
+  }
+
+  // placement の接頭辞が、実際に配信されているルートと一致すること。
+  // 呼び出し側が page を手渡しするので、コピペで別ページの名前が焼き込まれても型では落ちない。
+  const expected = route.replace(/^\/|\/$/g, '') || 'home';
+  for (const placement of placements) {
+    const prefix = placement.split(':')[0];
+    if (prefix !== expected) {
+      fail(`${route}: placement "${placement}" の接頭辞が実ルート "${expected}" と違う`);
+    }
+  }
+
+  // リンク1本につき program 属性が1つ（計測対象の定義そのもの）。
+  if (programs.length !== placements.length) {
+    fail(`${route}: program 属性 ${programs.length} 件 / placement ${placements.length} 件で不一致`);
+  }
+
+  // 全リンクが https で rel を持つこと。**件数を placement と突き合わせる**——
+  // class 名や属性順が変わるとマッチが 0 件になり、検査が黙って消えるため（reviewer 指摘 2026-08-06）。
+  const hrefs = matchAll(html, /class="affiliate-link"[^>]*href="([^"]+)"/g);
+  if (hrefs.length !== placements.length) {
+    fail(`${route}: href を拾えたのが ${hrefs.length} 本 / リンク ${placements.length} 本（検査が空振り）`);
+  }
+  for (const href of hrefs) {
+    if (!href.startsWith('https://')) fail(`${route}: アフィリリンクが https でない（${href}）`);
+  }
+  const rels = matchAll(html, /class="affiliate-link"[^>]*rel="([^"]+)"/g);
+  if (rels.length !== placements.length) {
+    fail(`${route}: rel を拾えたのが ${rels.length} 本 / リンク ${placements.length} 本（検査が空振り）`);
+  }
+  for (const rel of rels) {
+    if (!rel.includes('sponsored') || !rel.includes('nofollow')) {
+      fail(`${route}: rel に sponsored/nofollow が無い（${rel}）`);
+    }
+  }
+
+  // A8 のリンクには ASP 側のトラッキング ID（id1）が載っていること。これが欠けると
+  // 「どの記事から売れたか」が ASP レポートで分からなくなる——**成果は出るので静かに失われる**。
+  // 値は GA4 の placement と対（`side-dishes:kit-oisix` ⇔ `sideDishesKitOisix`）なので、
+  // placement 側から期待値を組み立てて突き合わせる（lib/affiliate の aspTrackingId と同じ変換）。
+  const a8Links = matchAll(html, /class="affiliate-link"[^>]*href="(https:\/\/px\.a8\.net[^"]*)"/g);
+  for (const link of a8Links) {
+    const id1 = /[?&]id1=([^&"]+)/.exec(link)?.[1];
+    if (!id1) {
+      fail(`${route}: A8 のリンクに id1 が無い（成果を導線別に割れない）: ${link}`);
+      continue;
+    }
+    const expectedIds = placements.map((placement) =>
+      placement
+        .split(/[:-]/)
+        .filter(Boolean)
+        .map((part, index) => (index === 0 ? part : part[0].toUpperCase() + part.slice(1)))
+        .join(''),
+    );
+    if (!expectedIds.includes(id1)) {
+      fail(`${route}: id1="${id1}" が placement のどれとも対応しない（${expectedIds.join(', ')}）`);
+    }
+  }
+
+  // 「向かない条件」がリンクと同数出ていること（欠点の有無をリンクの有無と無相関に保つ）。
+  const notFor = (html.match(/向かないのは：/g) ?? []).length;
+  if (notFor !== placements.length) {
+    fail(`${route}: 「向かないのは：」が ${notFor} 件 / リンク ${placements.length} 本で不一致`);
+  }
+
+  // 計測の委譲リスナがページに1組だけ（2本出ると全クリックが2倍に計上される）。
+  const listeners = (html.match(/addEventListener\("click"/g) ?? []).length;
+  if (listeners !== 1) {
+    fail(`${route}: クリック計測リスナの登録が ${listeners} 箇所（1箇所であること）`);
+  }
+}
+
+if (totalLinks === 0) {
+  fail('アフィリリンクが1本も配信されていない（案件データはあるのにページから消えている可能性）');
+}
+
+// === ここから: サイト全体に対して走る検査 ===
+
+// アクセス解析（#20）の在否を測る目印。**生成側（src/lib/analytics.ts）の出力と対になる契約文字列**で、
+// 向こうの綴りを1文字変えると検査が黙って空振りする。対であることが分かるよう名前を付けて集める。
+const GA_LOADER_MARK = 'googletagmanager.com/gtag/js';
+const GA_CONSENT_MARK = "gtag('consent','default'";
+const GA_DISCLOSURE_MARK = 'tools.google.com/dlpage/gaoptout';
+const gaPages = all.filter((page) => page.html.includes(GA_LOADER_MARK));
+const measuring = gaPages.length > 0;
+
+// プライバシーポリシーが、実際に使っている ASP を**配信される本文で**開示していること。
+const privacy = all.find((page) => page.route === '/privacy/');
+if (!privacy) fail('/privacy/ が配信されていない');
+else {
+  const source = fs.readFileSync(new URL('../src/lib/affiliate-programs.ts', import.meta.url), 'utf8');
+  const merchants = [...source.matchAll(/^\s{2}(\w+): '([^']+)',$/gm)]
+    .filter(([, key]) => key === 'a8' || key === 'rentracks')
+    .map(([, , label]) => label);
+  if (merchants.length === 0) fail('MERCHANT_LABELS を読み取れなかった（形式が変わった可能性）');
+  for (const label of merchants) {
+    if (!privacy.html.includes(label)) {
+      fail(`/privacy/: ASP「${label}」が開示本文に出ていない`);
+    }
+  }
+  // 掲載していないプログラムを開示しない（文字列そのもので検査する。変数名の grep では
+  // 素の文章で書き足した場合に素通りする。reviewer 実証 2026-08-04）。
+  if (!source.includes("advertiser: 'amazon'") && privacy.html.includes('Amazonアソシエイト')) {
+    fail('/privacy/: Amazon リンクが1本も無いのに Amazon の参加表明が出ている');
+  }
+
+  // アクセス解析（#20）の開示と実態の一致を、**両方向**で検査する。
+  // どちらも env で出し分かるので、ソースの目視では担保できない（ビルド出力でしか分からない）。
+  // 計測しているのに開示が無い状態は、日本の外部送信規律・EEA の同意要件の両方に触れる。
+  // 開示の在否は散文ではなく**オプトアウト URL** で判定する。文言の推敲で緑/赤が変わると、
+  // 検査が「文章を消していないこと」ではなく「特定の言い回しを保つこと」を強制してしまう。
+  const disclosed = privacy.html.includes(GA_DISCLOSURE_MARK);
+  if (measuring && !disclosed) {
+    fail('/privacy/: GA4 を読み込んでいるのにアクセス解析の開示が本文に出ていない');
+  }
+  if (!measuring && disclosed) {
+    fail('/privacy/: GA4 を読み込んでいないのにアクセス解析の開示が出ている');
+  }
+}
+
+// **GA4 だけが有効で AdSense が無い状態**を落とす（殿判断 2026-08-06・ADR-0003「壊れる条件」2）。
+// 純正 CMP は AdSense タグ経由で配信されるので、AdSense を dormant（slot を空）にすると CMP も消える。
+// GA4 は別 env なので動き続け、EEA では**同意する手段が無いまま denied** のままになる。
+// /privacy の「同意管理ツールでの同意が得られるまで」という記述とも食い違う。
+//
+// 意図的に「広告なしで解析だけ」をやるなら、この検査を外す判断を明示的にすること。
+const ADS_LOADER_MARK = 'adsbygoogle.js';
+if (measuring && !all.some((page) => page.html.includes(ADS_LOADER_MARK))) {
+  fail(
+    'GA4 を配信しているのに AdSense loader がどのページにも無い（純正 CMP の供給元が消えている）。' +
+      'PUBLIC_GA4_MEASUREMENT_ID は PUBLIC_ADSENSE_SLOT_* と同じ環境に置くこと',
+  );
+}
+
+// 同意の既定値は gtag.js より前に積まれていなければ意味がない（後から積んでも既に送信済み）。
+// **/privacy の有無とは無関係な検査なので else の外に出してある**（ネストに入れると /privacy が
+// 配信されなくなった瞬間に黙って走らなくなる。craftsman 指摘 2026-08-06）。
+// 該当する全ページを回す（先頭1ページだけ見ると、別経路で loader が入ったページを見逃す）。
+for (const page of gaPages) {
+  const consentAt = page.html.indexOf(GA_CONSENT_MARK);
+  const loaderAt = page.html.indexOf(GA_LOADER_MARK);
+  if (consentAt < 0) {
+    fail(`${page.route}: Consent Mode の既定値が出力されていない`);
+  } else if (consentAt > loaderAt) {
+    fail(`${page.route}: Consent Mode の既定値が gtag.js の loader より後に出ている`);
+  }
+}
+
+if (problems.length > 0) {
+  console.error('check-dist: 配信物の検査に失敗\n' + problems.map((p) => `  - ${p}`).join('\n'));
+  process.exit(1);
+}
+// 解析の在否もログに出す。出力に現れないと、CI ログを見た人は検査されたことが分からない
+// （measuring が false のとき順序検査はスキップされるので、なおさら明示が要る）。
+console.log(
+  `check-dist: OK（アフィリリンク ${totalLinks} 本 / ${all.length} ページを検査` +
+    ` / 解析 ${measuring ? `有効 ${gaPages.length} ページ` : '無効'}）`,
+);
