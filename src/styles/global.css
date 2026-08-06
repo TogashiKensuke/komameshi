@@ -269,8 +269,8 @@ h3 {
    .surface-card を抽出したのと同じ基準で寄せる。
    - 根拠ブロックのように強調したいときは .note-box-accent を併記して左罫を足す
    - 本文より小さく落ち着かせたいときは .note-text を併記する（出典注記・棲み分け注記など）
-   **未移行**: AffiliateNotice / AmazonNotice（開示表記）。AmazonNotice は削除承認待ちなので、
-   削除が通ったタイミングで AffiliateNotice ともどもここへ寄せる（今寄せると消す物を触ることになる）。
+   **未移行**: AffiliateNotice（開示表記）。ステマ規制の「明瞭に」が要件で本文と同等の文字サイズを
+   保つ必要があり、.note-text（0.9rem）に寄せられない。意匠を変えるときは ADR-0003 を確認すること。
    margin を .article .note-box で持つのは詳細度の都合。.article p (0,1,1) が .note-box (0,1,0) に
    勝つため、<p class="note-box"> の箇所だけ上下余白が 0.6em に潰れていた（craftsman 指摘 2026-08-04）。 */
 .note-box {

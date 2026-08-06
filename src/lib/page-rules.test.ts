@@ -29,10 +29,6 @@ function sectionsOf(source: string): string[] {
   );
 }
 
-/** import 行の有無でコンポーネントの使用を判定する（コメントに import 文は現れない）。 */
-const importsComponent = (source: string, component: string) =>
-  source.includes(`import ${component} from`);
-
 describe('読み物ページの構成規約', () => {
   it('.astro が1枚以上ある（走査対象を取り違えていないことの確認）', () => {
     expect(pageFiles.length).toBeGreaterThan(0);
@@ -91,11 +87,18 @@ describe('読み物ページの構成規約', () => {
     }
   });
 
-  // AmazonNotice は非推奨・削除承認待ち（docs/deploy.md）。AffiliateNotice と両方出すと開示が二重になる。
-  it('非推奨の AmazonNotice を新しく使っていない', () => {
+  // Amazon の規約指定主文は AffiliateNotice の variant='amazon' で出す。
+  // 専用の AmazonNotice.astro は 2026-08-04 に削除済み（開示が二重に出る事故を構造的に消した）。
+  // ここでは「開示コンポーネントが AffiliateNotice に一本化されている」ことを確かめる。
+  it('開示表記は AffiliateNotice に一本化されている', () => {
     for (const name of pageFiles) {
-      const usesAmazonNotice = importsComponent(sourceOf(name), 'AmazonNotice');
-      expect(usesAmazonNotice, `${name}: AmazonNotice は非推奨（AffiliateNotice を使う）`).toBe(false);
+      const markup = stripNonMarkup(sourceOf(name));
+      const notices = [...markup.matchAll(/<(\w*Notice)[\s/>]/g)].map((m) => m[1]);
+      for (const notice of notices) {
+        expect(notice, `${name}: 開示は AffiliateNotice を使う（${notice} は不可）`).toBe(
+          'AffiliateNotice',
+        );
+      }
     }
   });
 });

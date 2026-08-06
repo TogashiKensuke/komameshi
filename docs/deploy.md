@@ -124,7 +124,8 @@
 - [ ] 初マウント後、生成 HTML で `rel="sponsored nofollow noopener"` が全アフィリンクに付いていることを確認。
 - [ ] 実機でクリック計測（`affiliate_click`）が発火することを確認（ミドルクリック＝別タブ含む）。
 - [ ] 開示表記: ページ冒頭に `<AffiliateNotice />`、Amazon 商品リンクの節に `<AffiliateNotice variant="amazon" />`。
-      **`AmazonNotice.astro` は非推奨・削除承認待ちなので使わない**（両方出すと開示が二重になる）。
+      Amazon の規約指定主文も `AffiliateNotice` の `variant="amazon"` で出す
+      （専用の `AmazonNotice.astro` は開示が二重に出る事故を避けるため 2026-08-04 に削除済み）。
 - [ ] **`AdSlot` と `AffiliateLink` を同じ `<section>` に置かない**（殿判断 2026-08-04・このルールの正本）。
       `src/lib/page-rules.test.ts` が全ページを走査して自動で落とすので、人の注意力に預けない。
       あわせて `AffiliateLink` を使うページは `AffiliateNotice`（PR 表記）をページ冒頭に置く（同テストで担保）。
