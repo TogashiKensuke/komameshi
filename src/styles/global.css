@@ -130,12 +130,32 @@ h3 {
   letter-spacing: 0.01em;
   color: var(--color-brand);
   text-decoration: none;
+  /* ナビが縮むときにワードマークまで潰れないようにする（ナビ側が overflow を引き受ける）。 */
+  flex: 0 0 auto;
 }
+
+/* ナビは**折り返さず横スクロール**する（#21）。
+   折り返し（flex-wrap: wrap）だと項目数に比例して行数が増える。390px 幅では8項目で
+   必要幅 594px に対しナビ可用幅が 254px しかなく、実測（CSS 実値からの算出 2026-08-06）で
+   **3行**、320px 端末では4行になっていた。PWA でスマホ常用が前提なのでファーストビューを圧迫する。
+   項目を減らす案では解決しない（「固定4項目」でも 390px で2行）ため、行数が項目数に依存しない
+   この方式を採った。
+
+   justify-content を flex-end にしないのは、あふれたときに**先頭側がスクロールで到達できなくなる**
+   flexbox の既知の挙動を避けるため。右寄せは親（.site-header-inner の space-between）が担うので
+   見た目は変わらない。min-width: 0 が無いと flex item は内容幅より縮まず、ヘッダごと横に溢れる。 */
 .site-nav {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   gap: 0.3em;
+  min-width: 0;
+  overflow-x: auto;
+  /* ナビを端まで振り切ったときにページ全体やブラウザの戻る操作へ伝播させない。 */
+  overscroll-behavior-x: contain;
+  /* スクロールバーは隠さない——入りきらないことの唯一の手掛かりなので、細くするに留める
+     （収まる幅では表示されないので、通常の閲覧では出てこない）。 */
+  scrollbar-width: thin;
 }
 .site-nav-link {
   padding: 0.35em 0.85em;
@@ -144,6 +164,11 @@ h3 {
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 500;
+  /* 横スクロール前提なので、縮めずラベルも折らない。 */
+  flex: 0 0 auto;
+  white-space: nowrap;
+  /* 現在地をスクロールで見せるとき、端に貼り付かせない（BaseLayout の scrollIntoView と対）。 */
+  scroll-margin-inline: 0.6em;
 }
 
 /* 選択ピルの hover/選択状態（サイトナビ .site-nav-link とツール内タブ .view-tab で共有する）。

@@ -114,6 +114,14 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
         </nav>
       </div>
     </header>
+    <script>
+      // 横スクロールするナビ（#21）では、現在地のピルが画面外にあることがある（/kitchen-tools は7番目）。
+      // 読み込み時に見える位置へ寄せる。block:'nearest' を付けるのはページ自体を縦に動かさないため。
+      // ナビが収まっている幅ではスクロールできる祖先が無いので、何も起きない。
+      document
+        .querySelector('.site-nav-link.is-active')
+        ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    </script>
     <slot />
     {/* 法的表記は全ページで機構的に担保する（各ページでの手置きをやめ、ここに一度だけ置く）。 */}
     <div class="container">

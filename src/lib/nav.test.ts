@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGES, READING_PAGES, SITE_NAV, isNavActive } from './nav';
 import { CATEGORY_LABELS } from './labels';
 import { CONTENT_UPDATED } from './seo';
+import { readRepoSource } from './test-support';
 
 // 本番 directory ビルドの pathname を模す（末尾スラッシュ付き。ホームは '/'）。
 // href が既に末尾スラッシュ付き（読み物）でも二重にしない。
@@ -153,5 +154,47 @@ describe('ReadingPage.published（Article JSON-LD の datePublished）', () => {
     for (const page of READING_PAGES) {
       expect(page.published <= CONTENT_UPDATED, `${page.href} の公開日が更新日より後`).toBe(true);
     }
+  });
+});
+
+// ナビの折り返し対策（#21）は CSS 側にあり、TypeScript からは見えない。
+// flex-wrap: wrap に戻すと**項目数に比例して行数が増える状態**へ静かに退行するので、
+// 契約としてここで固定する（390px 幅で8項目＝3行、320px 端末で4行になっていた）。
+describe('ヘッダのナビが折り返さない（#21）', () => {
+  const css = readRepoSource('src/styles/global.css');
+  const block = css.slice(css.indexOf('.site-nav {'), css.indexOf('.site-nav-link {'));
+
+  it('.site-nav が折り返さず横スクロールする', () => {
+    expect(block, '.site-nav の定義を取り出せていない').toContain('display: flex');
+    expect(block, 'flex-wrap が nowrap でない（項目数だけ行が増える）').toContain(
+      'flex-wrap: nowrap',
+    );
+    expect(block, 'overflow-x が auto でない（あふれた項目に到達できない）').toContain(
+      'overflow-x: auto',
+    );
+  });
+
+  it('flex item として内容幅より縮められる（ヘッダごと横に溢れない）', () => {
+    expect(block, 'min-width: 0 が無いと flex item は縮まない').toContain('min-width: 0');
+  });
+
+  it('右寄せを justify-content で行わない（あふれた先頭に到達できなくなるため）', () => {
+    expect(block, 'flex-end だと先頭側がスクロールで出せない').not.toContain(
+      'justify-content: flex-end',
+    );
+  });
+
+  it('ナビ項目がラベルを折り返さない', () => {
+    const linkBlock = css.slice(css.indexOf('.site-nav-link {'), css.indexOf('.pill-tab:hover'));
+    expect(linkBlock).toContain('white-space: nowrap');
+    expect(linkBlock, '縮むとピルが潰れる').toContain('flex: 0 0 auto');
+  });
+
+  it('現在地を見える位置へ寄せる配線が BaseLayout にある', () => {
+    // 7番目の「道具」などは初期表示で画面外に出る。スクロールで見せないと現在地が分からない。
+    const layout = readRepoSource('src/layouts/BaseLayout.astro');
+    expect(layout).toContain('.site-nav-link.is-active');
+    expect(layout).toContain('scrollIntoView');
+    expect(layout, 'block:nearest が無いとページごと縦に動く').toContain("block: 'nearest'");
   });
 });
