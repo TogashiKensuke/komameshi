@@ -182,6 +182,14 @@ else {
 // /privacy の「同意管理ツールでの同意が得られるまで」という記述とも食い違う。
 //
 // 意図的に「広告なしで解析だけ」をやるなら、この検査を外す判断を明示的にすること。
+//
+// **判定はサイト全体の some() で、ページ単位では見ていない**（2026-08-07 実測・#26）。次は緑で通る:
+// 1. `/` と `/privacy` は GA4 だけが載る。AdSense loader は ArticleLayout と pages/app.astro が
+//    slot 判定つきで出すので、BaseLayout 直下のこの2ページには無い。EEA では他ページで同意済みでも
+//    consent の update を呼ぶ主体が居ないため denied 固定になる。
+// 2. slot を片側だけ空にすると、残った側に loader が1つでもあれば真になる。_ARTICLE を空にした場合は
+//    9ページ中8ページが CMP 無しの GA4 になるが、この検査は通る。
+// per-page 検査（measuring なページには CMP 供給元があること）へ変えるかは #26 で判断する。
 const ADS_LOADER_MARK = 'adsbygoogle.js';
 if (measuring && !all.some((page) => page.html.includes(ADS_LOADER_MARK))) {
   fail(

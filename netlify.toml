@@ -9,12 +9,20 @@
   # Astro/PWA ビルドに使う Node。開発機は v24 系だが LTS で固定しておく。
   NODE_VERSION = "20"
 
-# AdSense 配信 slot（#17/#15）。pub は定数直書き、slot は公開情報（HTML に出る）なので git 管理でよい。
-# **production context 限定**＝本番デプロイでのみ広告を出し、Deploy Preview には出さない。
-# 値を空にして再デプロイすれば dormant（広告なし）に戻せる。lib/ads が env 未設定なら loader も枠も出さない。
+# 本番配信の env。AdSense 配信 slot（#17/#15）と GA4 測定 ID（#24）。pub は定数直書き、slot と測定 ID は
+# 公開情報（HTML に出る）なので git 管理でよい。
+# **production context 限定**＝本番デプロイでのみ広告と計測を出し、Deploy Preview には出さない。
+# 値を空にして再デプロイすれば dormant に戻せる（未設定時の挙動は lib/ads・lib/analytics のコメントが正本）。
+#
+# **AdSense を dormant にするなら GA4 の env も同時に空にすること**
+# （理由 → ADR-0003「壊れる条件」2 / 手順 → docs/deploy.md「計測 GA4」節 / 検査 → scripts/check-dist.mjs）。
+#
+# **キー名を間違えると env が読めず、広告も計測も出ないまま検査は緑になる**（機械検査は #27）。
+# 唯一の兆候はビルドログの check-dist 行（「解析 無効」等）なので、値を触ったらそこを見ること。
 [context.production.environment]
   PUBLIC_ADSENSE_SLOT_ARTICLE = "9243017466"
   PUBLIC_ADSENSE_SLOT_APP = "7338873464"
+  PUBLIC_GA4_MEASUREMENT_ID = "G-D6VPMBPXY1"
 
 # Functions v2（sync.mts は export const config.path = '/api/sync' で自ルーティング。コードはヘッダで受ける）。
 [functions]

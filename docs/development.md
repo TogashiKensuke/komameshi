@@ -17,6 +17,24 @@
   `pnpm dev` では SW は無効＝`devOptions.enabled: false`）
 - `pnpm icons` … `public/favicon.svg` から PWA アイコン(PNG, `public/icons/`) と raster フォールバック favicon(`public/favicon.ico`) を再生成（いずれもコミット）
 
+### 広告・計測の配線を触ったときのローカル検証
+`scripts/check-dist.mjs` の広告／GA 系の検査は **env が設定されているときだけ走る**。素の `pnpm build` や
+Deploy Preview では走らないので、`src/lib/ads.ts` / `src/lib/analytics.ts` / `BaseLayout` / `ArticleLayout` を
+触ったらダミー値で本番相当のビルドを1回通すこと（捨て値でよい。実際の送信は起きない）。
+
+```powershell
+# PowerShell（開発機の主シェル）
+$env:PUBLIC_GA4_MEASUREMENT_ID='G-TEST123'; $env:PUBLIC_ADSENSE_SLOT_ARTICLE='dummy'; $env:PUBLIC_ADSENSE_SLOT_APP='dummy'; pnpm build
+```
+
+```bash
+# Git Bash
+PUBLIC_GA4_MEASUREMENT_ID=G-TEST123 PUBLIC_ADSENSE_SLOT_ARTICLE=dummy PUBLIC_ADSENSE_SLOT_APP=dummy pnpm build
+```
+
+PowerShell は `$env:` がセッションに残るので、続けて素のビルドを回すときは
+`Remove-Item Env:PUBLIC_GA4_MEASUREMENT_ID,Env:PUBLIC_ADSENSE_SLOT_ARTICLE,Env:PUBLIC_ADSENSE_SLOT_APP` で消す。
+
 ## テスト / 型チェック
 計算ロジック（SV合計・過不足判定・買い物リスト合算）は単体テスト必須。
 - `pnpm test`（vitest, 1回実行）/ `pnpm test:watch`（監視）
