@@ -77,7 +77,8 @@ describe('アフィリエイト案件の素材', () => {
 
   it('同じ広告主を2本同時に掲載しない（単価の高い側へ寄せる）', () => {
     // コープデリはレントラックス（資料請求）と A8（お試し）の両方に案件がある。両方貼ると
-    // 読者には同じサービスが2回出て、成果も分散する。審査が通ったらここが落ちるので判断を強制する。
+    // 読者には同じサービスが2回出て、成果も分散する。A8 側は 2026-08-07 に審査落ちで現在は1本だけだが、
+    // 再申請が通ればここが落ちて判断を強制する。
     const advertisers = ALL_PROGRAMS.map((entry) => entry.advertiser);
     expect(new Set(advertisers).size, `重複: ${advertisers}`).toBe(advertisers.length);
   });
