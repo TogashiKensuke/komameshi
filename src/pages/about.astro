@@ -1,0 +1,66 @@
+---
+// 運営者情報（#34）。食事・健康は YMYL に近い分野なので、誰が・何を根拠に・どんな方針で書いているかを
+// 1ページで示す。記事の署名（ArticleLayout）とフッターからリンクする。
+// - 書くのは既存の確定事項だけ。新しい約束をこのページで増やさないこと
+// - 運営者名・問い合わせ窓口はプラポリと同じ（lib/links の OPERATOR_CONTACT_URL）
+// - 出典の URL は lib/links が正本
+// - ディスクレーマの全文はフッターが全ページに出すので、ここでは再掲しない
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  MAFF_BALANCE_GUIDE_URL,
+  MAFF_SV_TABLE_URL,
+  MAFF_TERMS_URL,
+  OPERATOR_CONTACT_URL,
+} from '../lib/links';
+import { PAGES } from '../lib/nav';
+import { PUBLISHER_NAME, SITE_NAME } from '../lib/site';
+---
+
+<BaseLayout
+  title={PAGES.about.nav}
+  description="komameshi の運営者情報。運営者・データの出典・運営方針・お問い合わせ先について。"
+>
+  <main class="container legal-page">
+    <h1>{PAGES.about.nav}</h1>
+
+    <h2>運営者</h2>
+    <p>
+      {SITE_NAME} は {PUBLISHER_NAME} が個人で開発・運営しています。ご意見・誤りのご指摘・お問い合わせは
+      <a href={OPERATOR_CONTACT_URL} rel="noopener" target="_blank">お問い合わせ窓口</a>よりご連絡ください。
+    </p>
+
+    <h2>このサイトについて</h2>
+    <p>
+      食事バランスガイドの5区分（主食・副菜・主菜・牛乳・乳製品・果物）を「つ（SV）」で数え、その日の過不足と
+      買い物リストを確認できる<strong>非公式</strong>の道具と、その使い方や献立づくりのヒントをまとめた読み物です。
+      カロリーや栄養素の計算はしません。
+    </p>
+
+    <h2>データの出典</h2>
+    <ul>
+      <li>
+        区分・「つ（SV）」の考え方・目標の目安・料理例: 農林水産省
+        <a href={MAFF_BALANCE_GUIDE_URL}>「食事バランスガイド」</a>
+      </li>
+      <li>
+        料理別の「つ」: 農林水産省 <a href={MAFF_SV_TABLE_URL}>「つ（SV）早見表」</a>
+      </li>
+    </ul>
+    <p>
+      数値は同省サイトの<a href={MAFF_TERMS_URL}>利用条件</a>に沿って、出典を明記して利用しています。
+      公式のイラストや図版は使っていません。誤りのご指摘をいただいた場合は、確認のうえ修正します。
+    </p>
+
+    <h2>ご利用にあたって</h2>
+    <p>
+      数値はすべて目安です。医師・管理栄養士の指導を受けている方はそちらを優先してください
+      （注意事項の全文は各ページの下部にあります）。
+    </p>
+
+    <h2>広告・アフィリエイトについて</h2>
+    <p>
+      本サイトは広告とアフィリエイトプログラムの収益で運営しています。取り扱いの詳細は
+      <a href={PAGES.privacy.href}>{PAGES.privacy.nav}</a>をご覧ください。
+    </p>
+  </main>
+</BaseLayout>

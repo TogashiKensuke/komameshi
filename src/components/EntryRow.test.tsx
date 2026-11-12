@@ -74,3 +74,20 @@ describe('EntryRow レシピURL（#14）', () => {
     expect(bad.querySelector('.entry-recipe-link')).toBeNull();
   });
 });
+
+describe('EntryRow 食事の付け替え', () => {
+  it('食事を選び直すと meal を更新し、「その他」は未指定に戻す', () => {
+    const dispatch = vi.fn();
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} />);
+    expand(container);
+    const select = container.querySelector('select[aria-label="食事"]')!;
+    fireEvent.change(select, { target: { value: 'dinner' } });
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'updateEntry', entryId: 'e1', patch: { meal: 'dinner' } }),
+    );
+    fireEvent.change(select, { target: { value: '' } });
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'updateEntry', patch: { meal: undefined } }),
+    );
+  });
+});

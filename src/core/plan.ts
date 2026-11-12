@@ -208,6 +208,14 @@ export function archivedDays(plan: Plan): Day[] {
 }
 
 /**
+ * plan に記録が1件でもあるか（編集中の日とアーカイブの両方を見る）。「初めての人か」「失うものがあるか」の判定に使う。
+ * 片方だけ見ると、最後の日をアーカイブして編集中が空になった人を初回扱いしてしまう。
+ */
+export function planHasAnyEntries(plan: Plan): boolean {
+  return hasAnyEntries(plan.days) || hasAnyEntries(archivedDays(plan));
+}
+
+/**
  * 退避済みの日を新しい順で返す（plan.archive は末尾が新しい）。
  * 「末尾が新しい」という配列規約を知るのはここだけにして、表示・書き出し・カレンダーが各自 reverse しないようにする。
  */

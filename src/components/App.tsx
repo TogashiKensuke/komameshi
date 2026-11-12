@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
-import { archivedDays, hasAnyEntries } from '../core';
+import { hasAnyEntries, planHasAnyEntries } from '../core';
 import type { Plan } from '../core';
 import { PlanView } from './PlanView';
 import { ShoppingList } from './ShoppingList';
@@ -49,7 +49,7 @@ function AppInner() {
   // 保存失敗の警告は「失うものがあるか」で出す。最後の1日をアーカイブすると空の日が補充される（reducer）ため、
   // 「アクティブは空・アーカイブに実データ」は正常に起きる。engaged だけで判定すると、
   // 履歴しか持たない人にこそ警告が届かない。
-  const hasData = engaged || hasAnyEntries(archivedDays(plan));
+  const hasData = planHasAnyEntries(plan);
 
   return (
     <main className="container app">

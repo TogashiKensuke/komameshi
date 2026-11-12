@@ -72,6 +72,9 @@ export default defineConfig({
         //
         // manifest.webmanifest はプラグインが別途 precache に足すため、ここでは含めない（二重登録回避）。
         globPatterns: ['**/*.{js,css,svg,png,ico,woff2}', 'index.html', 'app/index.html'],
+        // OGP 画像（#32・public/og/）は SNS のクローラが取りに来るもので、オフラインのツールには要らない。
+        // png の glob に拾われて全利用者の端末へ数百 KB を配らないよう外す。
+        globIgnores: ['og/**'],
         // ツール(/app)は client:only の単一島で、内部ビュー状態やクエリ(?d=2 等)で URL が変種化する。
         // 末尾スラッシュ・クエリ付き・内部パスの navigation を precache 済みの /app にフォールバックさせ、
         // オフラインで無音失敗しないようにする（読み物 / は precache 直配信のまま）。

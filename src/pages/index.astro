@@ -5,6 +5,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORIES } from '../core';
 import { PAGES, READING_PAGES } from '../lib/nav';
+import { websiteJsonLd } from '../lib/seo';
+
+// サイト名の構造化データ（#40）。トップにだけ置く。
+const jsonLd = Astro.site ? websiteJsonLd(Astro.site) : undefined;
 
 // 5区分は正本（core の CATEGORIES）を参照して並べる。チップの見た目・区分名は CategoryChip に委ねる。
 const features = [
@@ -17,6 +21,7 @@ const features = [
 <BaseLayout
   title="komameshi"
   description="食事バランスガイドの5区分SV（つ）で献立を記録し、その日の過不足と買い物リストを可視化する非公式ツール。"
+  jsonLd={jsonLd}
 >
   <main class="container home">
     <section class="home-hero">
@@ -28,6 +33,10 @@ const features = [
         栄養素計算をしない「区分の過不足」に絞ったシンプルな道具です。
       </p>
       <a class="home-cta" href={PAGES.app.href}>ツールを開く →</a>
+      {/* 記録せずに試したい人の入口（#29）。登録・保存なしで料理を選ぶだけの計算ページへ。 */}
+      <p class="home-sub-cta">
+        記録せずに試すなら <a href={PAGES.calculator.href}>料理を選ぶだけのSV計算</a>
+      </p>
     </section>
 
     <section class="home-section">
@@ -128,6 +137,10 @@ const features = [
   }
   .home-cta:hover {
     filter: brightness(1.06);
+  }
+  .home-sub-cta {
+    margin: 0.9em 0 0;
+    font-size: 0.95rem;
   }
   .home-section {
     margin-top: 2.4em;

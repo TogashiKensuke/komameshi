@@ -11,6 +11,7 @@ import { archivedDayLabel } from '../lib/labels';
 import { DayEditor } from './DayEditor';
 import { TargetTierSelector } from './TargetTierSelector';
 import { ExamplesPanel } from './ExamplesPanel';
+import { SampleDayPrompt } from './SampleDayPrompt';
 import { ExportGroup } from './ExportGroup';
 import { newId } from '../lib/id';
 import { nowIcsStamp, todayIso } from '../lib/clock';
@@ -42,6 +43,8 @@ export function PlanView({
           tier={plan.targetTier}
           onChange={(tier) => dispatch({ type: 'setTier', tier })}
         />
+
+        <SampleDayPrompt plan={plan} />
 
         <div className="days">
           {plan.days.map((day, index) => (

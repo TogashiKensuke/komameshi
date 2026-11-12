@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTENT_UPDATED, articleJsonLd } from './seo';
+import { CONTENT_UPDATED, articleJsonLd, breadcrumbJsonLd, jsonLdGraph, websiteJsonLd } from './seo';
 
 // このファイルが存在する理由: 2026-08-03 に「更新日を上げると既存記事の公開日まで前へずれる」事故が
 // あり、原因は articleJsonLd が datePublished の既定値に CONTENT_UPDATED を使っていたこと。修正時に
@@ -50,5 +50,41 @@ describe('articleJsonLd', () => {
 
   it('CONTENT_UPDATED は ISO 日付', () => {
     expect(CONTENT_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('breadcrumbJsonLd / websiteJsonLd / jsonLdGraph（#40）', () => {
+  const site = new URL('https://example.test');
+
+  it('パンくずは 1 始まりの position と絶対 URL を持つ', () => {
+    const result = breadcrumbJsonLd(
+      [
+        { name: 'ホーム', href: '/' },
+        { name: '記事', href: '/guide/' },
+      ],
+      site,
+    ) as { itemListElement: { position: number; item: string; name: string }[] };
+    expect(result.itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'ホーム', item: 'https://example.test/' },
+      { '@type': 'ListItem', position: 2, name: '記事', item: 'https://example.test/guide/' },
+    ]);
+  });
+
+  it('WebSite はトップの絶対 URL とサイト名を持つ', () => {
+    const result = websiteJsonLd(site) as Record<string, unknown>;
+    expect(result['@type']).toBe('WebSite');
+    expect(result.url).toBe('https://example.test/');
+    expect(result.name).toBe('komameshi');
+  });
+
+  it('@graph は各ノードの @context を外側の1つに寄せ、中身は保つ', () => {
+    const graph = jsonLdGraph(articleJsonLd('見出し', '説明', '2026-01-01'), websiteJsonLd(site)) as {
+      '@context': string;
+      '@graph': Record<string, unknown>[];
+    };
+    expect(graph['@context']).toBe('https://schema.org');
+    expect(graph['@graph'].map((node) => node['@type'])).toEqual(['Article', 'WebSite']);
+    expect(graph['@graph'].every((node) => !('@context' in node))).toBe(true);
+    expect(graph['@graph'][0].headline).toBe('見出し');
   });
 });

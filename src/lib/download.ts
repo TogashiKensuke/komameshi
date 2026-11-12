@@ -9,7 +9,11 @@ const UTF8_BOM = '﻿';
 /** filename でテキストをダウンロードする。withBom=true なら先頭に UTF-8 BOM を付ける（Excel の文字化け対策）。 */
 export function downloadText(filename: string, text: string, mime: string, withBom = false): void {
   const parts = withBom ? [UTF8_BOM, text] : [text];
-  const blob = new Blob(parts, { type: `${mime};charset=utf-8` });
+  downloadBlob(filename, new Blob(parts, { type: `${mime};charset=utf-8` }));
+}
+
+/** 出来上がった Blob（画像など）をそのまま filename でダウンロードする。テキスト系もここを通る。 */
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

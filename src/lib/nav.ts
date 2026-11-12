@@ -1,3 +1,6 @@
+// **このファイルは import を持たない**（lib/og.ts 経由で scripts/generate-og.mjs が Node の型除去で直接読むため。
+// Node は拡張子の無い相対 import を解決できないので、値の import を1つでも足すと `pnpm og` が壊れる）。
+//
 // サイト内ページ（内部ルート）の正本。ヘッダのナビ・読み物どうしの相互リンク・トップの読み物カード・
 // フッターの法的リンクがすべてここを参照し、ルートやラベルのドリフトを防ぐ（外部リンク正本 links.ts /
 // 文言正本 labels.ts と同じ「散らさない」方針）。href はビルド時に静的な内部リンクとして焼き込まれる（SSG）。
@@ -93,9 +96,19 @@ export const PAGES = {
     blurb: '不足しがちな副菜を無理なく1つ増やすための、道具えらびのヒント。',
     published: '2026-07-03',
   } satisfies ReadingPage,
+  // SV計算ページ（#29）。記事ではなく道具なので ReadingPage にしない（ArticleLayout・deploy.md の読み物列挙の
+  // 対象外）。h1 と SEO タイトルは title を唯一の出所にする。ヘッダ（SITE_NAV）には**入れていない**:
+  // 検索の主軸をツール側へ寄せるか（#28）とヘッダの混雑（#21）が未決のため。導線はトップと記事末尾から張る。
+  calculator: {
+    href: '/calculator/',
+    nav: 'SV計算',
+    title: '食事バランスガイドのSV計算：料理を選ぶだけで1日の「つ」を合計',
+  } satisfies NavItem & { title: string },
   app: { href: '/app', nav: 'ツール' } satisfies NavItem,
   // フッターの法的リンク（全ページに出るが、ヘッダの SITE_NAV には含めない）。末尾スラッシュ付き＝directory ビルドの実 URL。
   privacy: { href: '/privacy/', nav: 'プライバシーポリシー' } satisfies NavItem,
+  // 運営者情報（#34）。記事の署名からリンクし、フッターにも出す（ヘッダには出さない）。
+  about: { href: '/about/', nav: '運営者情報' } satisfies NavItem,
 };
 
 /**
@@ -136,3 +149,4 @@ export function isNavActive(href: string, path: string): boolean {
   if (base === '/') return current === '/';
   return current === base || current.startsWith(`${base}/`);
 }
+

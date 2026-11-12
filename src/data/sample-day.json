@@ -1,0 +1,14 @@
+[
+  { "meal": "breakfast", "category": "shushoku", "sv": 1.5, "dishName": "ごはん中盛り1杯" },
+  { "meal": "breakfast", "category": "fukusai", "sv": 1, "dishName": "具だくさん味噌汁" },
+  { "meal": "breakfast", "category": "shusai", "sv": 1, "dishName": "納豆" },
+  { "meal": "breakfast", "category": "milk", "sv": 1, "dishName": "ヨーグルト1パック" },
+  { "meal": "lunch", "category": "shushoku", "sv": 2, "dishName": "うどん1杯" },
+  { "meal": "lunch", "category": "fukusai", "sv": 1, "dishName": "野菜サラダ" },
+  { "meal": "lunch", "category": "milk", "sv": 1, "dishName": "牛乳コップ半分" },
+  { "meal": "lunch", "category": "fruit", "sv": 1, "dishName": "みかん1個" },
+  { "meal": "dinner", "category": "shushoku", "sv": 1.5, "dishName": "ごはん中盛り1杯" },
+  { "meal": "dinner", "category": "shusai", "sv": 2, "dishName": "焼き魚" },
+  { "meal": "dinner", "category": "fukusai", "sv": 1, "dishName": "ほうれん草のお浸し" },
+  { "meal": "dinner", "category": "fruit", "sv": 1, "dishName": "りんご半分" }
+]

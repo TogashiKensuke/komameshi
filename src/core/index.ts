@@ -8,3 +8,7 @@ export * from './shopping';
 export * from './examples';
 export * from './dishes';
 export * from './plan';
+export * from './suggest';
+export * from './review';
+export * from './sample';
+export * from './calculator';

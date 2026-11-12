@@ -16,6 +16,7 @@
 - `pnpm preview` … ビルド成果物をローカル配信（PWA / SW の挙動確認はこの preview で行う。
   `pnpm dev` では SW は無効＝`devOptions.enabled: false`）
 - `pnpm icons` … `public/favicon.svg` から PWA アイコン(PNG, `public/icons/`) と raster フォールバック favicon(`public/favicon.ico`) を再生成（いずれもコミット）
+- `pnpm og` … `src/lib/og.ts` の対象ページごとに OGP 画像（`public/og/*.png` ＋ `manifest.json`）を再生成（コミット）。ページの見出し・`global.css` の色・`scripts/og-template.mjs` を変えたら再実行（`src/lib/og.test.ts` が作り直し忘れを落とす）。開発機の日本語フォントで描く。Node 22.6 以上が必要
 
 ### 広告・計測の配線を触ったときのローカル検証
 `scripts/check-dist.mjs` の広告／GA 系の検査は **env が設定されているときだけ走る**。素の `pnpm build` や
@@ -61,6 +62,7 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
 - `src/env.d.ts` … Astro / PWA 仮想モジュールの型
 - `public/` … 静的配信物（`favicon.svg` / `favicon.ico` raster フォールバック / `icons/`）
 - `scripts/generate-icons.mjs` … アイコン生成（`pnpm icons`）
+- `scripts/generate-og.mjs` ＋ `scripts/og-template.mjs` … OGP 画像生成（`pnpm og`）
 - `scripts/extract-dishes.mjs` … 公式PDFから `src/data/dishes.json` を再生成（`pnpm dishes:extract <PDF>`・ADR-0005）
 - `astro.config.mjs` … Astro + React + PWA(@vite-pwa/astro) 設定
 - `src/**/*.test.ts(x)` … vitest 単体テスト（`core` は純ロジック、`lib`・`components` は結線・描画）

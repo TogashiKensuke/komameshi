@@ -23,6 +23,7 @@ import {
 import { todayIso } from '../lib/clock';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
+import { WeeklyReview } from './WeeklyReview';
 
 // 「カレンダー」ビュー（#19）: 編集中の献立とアーカイブ（履歴）を日付で1つの月グリッドに並べ、
 // 過去の日を見返して、その献立をアクティブな日へコピーする。
@@ -75,6 +76,8 @@ export function CalendarView({
 
   return (
     <section className="calendar">
+      <WeeklyReview plan={plan} today={today} />
+
       <p className="app-note">
         日付を設定した献立と、アーカイブした記録を日付順に並べます。過去の日を選ぶと、その献立を今の日へコピーできます。
       </p>

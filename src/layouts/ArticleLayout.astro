@@ -5,6 +5,9 @@
 import BaseLayout from './BaseLayout.astro';
 import { PAGES, READING_PAGES, isNavActive } from '../lib/nav';
 import { adsEnabled, ADSENSE_LOADER_SRC } from '../lib/ads';
+import { jsonLdGraph, pageBreadcrumbJsonLd } from '../lib/seo';
+import { PUBLISHER_NAME } from '../lib/site';
+import { MAFF_BALANCE_GUIDE_URL } from '../lib/links';
 
 interface Props {
   /** 見出し（h1）兼ページタイトル。読み物ページは PAGES.<key>.title を渡す。 */
@@ -22,9 +25,20 @@ const path = Astro.url.pathname;
 // 末尾の「ほかのページ」には自分以外の読み物を出す。自ページ判定は isNavActive に一任し、
 // href・path の末尾スラッシュの有無は isNavActive が正規化するので、どの表記でも正しく自己除外する。
 const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
+// 記事の署名（#34）。公開日は nav.ts の ReadingPage.published が正本（JSON-LD の datePublished と同じ値）。
+// 更新日は出さない: lib/seo の CONTENT_UPDATED は全記事共通の値で、手を入れていない記事まで「更新」を
+// 名乗ってしまうため。出すなら更新日をページ単位で持たせてから。
+const currentPage = READING_PAGES.find((page) => isNavActive(page.href, path));
+// 全記事にパンくず（ホーム › 記事）を付ける（#40）。ページが渡す Article と1つの JSON-LD に束ねる。
+// Astro.site は astro.config の site。未設定（＝本番でないビルド）ならパンくずは出さない。
+const breadcrumb = Astro.site
+  ? pageBreadcrumbJsonLd({ name: title, href: path }, Astro.site)
+  : undefined;
+const structuredData =
+  jsonLd && breadcrumb ? jsonLdGraph(jsonLd, breadcrumb) : (jsonLd ?? breadcrumb);
 ---
 
-<BaseLayout title={title} description={description} ogType="article" jsonLd={jsonLd}>
+<BaseLayout title={title} description={description} ogType="article" jsonLd={structuredData}>
   {/* AdSense loader を head に 1 回。読み物レイアウトの責務として、広告枠(AdSlot)を出すページと loader を
       ここで一体に配線する（枠だけ出て loader が無い/その逆を防ぐ）。env に slot が無ければ何も出ない。#17
       新しい読み物ページを足すときの手順（漏れると静かに壊れるものだけ列挙する）:
@@ -37,8 +51,22 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
   {adsEnabled && <script slot="head" async is:inline src={ADSENSE_LOADER_SRC} crossorigin="anonymous" />}
   <main class="container article">
     <h1>{title}</h1>
+    {
+      currentPage && (
+        <p class="article-byline">
+          公開 <time datetime={currentPage.published}>{currentPage.published}</time>
+          ／ 運営 <a href={PAGES.about.href}>{PUBLISHER_NAME}</a>
+        </p>
+      )
+    }
     {lead && <p class="article-lead">{lead}</p>}
     <slot />
+
+    {/* 全記事共通の出典（#34）。記事ごとの個別出典（早見表 PDF 等）は各本文が持ち、ここは区分・SV の大元を示す。 */}
+    <p class="article-source">
+      区分・「つ（SV）」の考え方の出典: 農林水産省
+      <a href={MAFF_BALANCE_GUIDE_URL}>「食事バランスガイド」</a>。本サイトは非公式で、同省とは関係ありません。
+    </p>
 
     <nav class="article-more" aria-label="ほかの読み物">
       <h2>ほかのページ</h2>
@@ -51,6 +79,10 @@ const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
             </li>
           ))
         }
+        <li>
+          <a href={PAGES.calculator.href}>SV計算（料理を選ぶだけ）</a>
+          <span class="article-more-blurb">記録せずに、食べた料理の「つ」を合計して過不足を確かめられます。</span>
+        </li>
         <li>
           <a href={PAGES.app.href}>ツールを開く</a>
           <span class="article-more-blurb">その日の献立を記録して過不足を確認できます。</span>

@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { defaultDayLabel, groupEntriesByMeal, ISO_DATE_MAX, ISO_DATE_MIN } from '../core';
 import type { Day, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
+import { DishSuggestions } from './DishSuggestions';
 import { MealSection } from './MealSection';
+import { ShareBalanceButton } from './ShareBalanceButton';
 import { archiveEvictConfirm, archiveEvictHint, formatDayDate } from '../lib/labels';
 import { newId } from '../lib/id';
 import { todayIso } from '../lib/clock';
@@ -110,6 +112,13 @@ export function DayEditor({
       </header>
 
       <BalanceBars day={day} tier={tier} />
+      {/* 提案から足した料理は食事を決めずに入れる（「その他」に並ぶ）。どの食事で食べるかは提案の時点では分からないため。 */}
+      <DishSuggestions
+        day={day}
+        tier={tier}
+        onAdd={(suggestion) => dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...suggestion })}
+      />
+      <ShareBalanceButton day={day} index={index} tier={tier} />
 
       {groups.map((group) => {
         // 朝/昼/夜は常に表示（空でも追加できる）。「その他」は既存エントリがある時だけ。

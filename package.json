@@ -10,6 +10,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "icons": "node scripts/generate-icons.mjs",
+    "og": "node --experimental-strip-types scripts/generate-og.mjs",
     "dishes:extract": "node scripts/extract-dishes.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

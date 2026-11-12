@@ -42,6 +42,13 @@
       この列挙は手で同期するため必ず腐る（実際 `/side-dishes` 追加時に取りこぼした。craftsman・devil 指摘 2026-08-04）。
       `src/lib/nav.test.ts` が `READING_PAGES` の各 `href` に対応する `src/pages/*.astro` の存在を検証するので、
       **新ページの取りこぼし自体はテストが落とす**。ここは「配信の確認欄」として残す。
+- [ ] 読み物以外の追加ページ（#29 SV計算 `/calculator`・#34 運営者情報 `/about`）が本番で 200 で開き、sitemap に載る。
+      `/calculator` は計算機（React island）が SSR された状態で初期 HTML に料理の選択肢が出ること（View source）、
+      ヘッダには出さずトップと記事末尾「ほかのページ」から辿れることを確認する（ヘッダ追加は #28・#21 の結論待ち）。
+- [ ] OGP 画像（#32・`public/og/`）: 本番で X・LINE にトップ・記事・`/calculator` の URL を貼り、ページごとの画像付きカードが出る。
+      画像は `pnpm og` で開発機が生成してコミットしたもの。見出しを変えたら作り直す（`src/lib/og.test.ts` が落とす）。
+- [ ] 構造化データ（#40）: 記事と `/calculator` のパンくず（BreadcrumbList）、トップの WebSite を、本番 URL で
+      リッチリザルト テストにかけてエラーが無いこと。
 - [x] `public/robots.txt` と `sitemap-index.xml` が配信。sitemap は読み物＋トップ＋`/privacy` を列挙し、空シェルの `/app` を除外。
 - [ ] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。
 - [ ] `/favicon.ico` が本番で **200**（`public/favicon.ico` をコミットし損ねると 404 のまま。build は `pnpm icons` を呼ばないので生成物のコミットが唯一の配信経路）。あわせて GSC でトップページの再クロールを依頼する。検索結果の favicon はサイト再クロール後に反映され、新規サブドメインでは数日〜数週間かかる（コード側の設定だけでは即時に出ない）。

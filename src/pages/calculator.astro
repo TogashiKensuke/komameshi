@@ -1,0 +1,100 @@
+---
+// SV計算ページ（#29）。「食事バランスガイド sv 計算」のように**道具を探す検索**の受け皿。
+// /app は client:only の空シェルで検索から見えない（sitemap からも外している）ため、こちらは
+// 説明本文を静的 HTML で持ち、その上に登録・保存なしの計算機（React island）を載せる。
+// 計算機は client:load（SSR してから水和）にして、選択肢の料理名も初期 HTML に出す。
+// 記事ではなく道具なので ArticleLayout は使わない（nav.ts PAGES.calculator の注記を参照）。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CategoryChip from '../components/CategoryChip.astro';
+import { Calculator } from '../components/Calculator.tsx';
+import { CATEGORIES, DISHES, TARGETS, TIERS } from '../core';
+import { TIER_LABELS, formatSvRange } from '../lib/labels';
+import { MAFF_BALANCE_GUIDE_URL, MAFF_SV_TABLE_URL } from '../lib/links';
+import { PAGES } from '../lib/nav';
+import { pageBreadcrumbJsonLd } from '../lib/seo';
+
+const title = PAGES.calculator.title;
+// 区分名を CATEGORY_LABELS から組まずに書いているのは、検索結果に出る文として語順・助詞を整えるため。
+const description = `食事バランスガイドの「つ（SV）」を計算します。カレーライスや丼ものなど農林水産省の早見表${DISHES.length}品と料理例から選ぶと、主食・副菜・主菜・牛乳・乳製品・果物の合計と、目標に対する過不足がその場で分かる非公式の計算機です。登録不要。`;
+const jsonLd = Astro.site
+  ? pageBreadcrumbJsonLd({ name: PAGES.calculator.nav, href: PAGES.calculator.href }, Astro.site)
+  : undefined;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <main class="container article calc-page">
+    <h1>{title}</h1>
+    <p class="article-lead">
+      komameshi の非公式の計算機です。食べた（食べる予定の）料理を選ぶと、5区分それぞれの「つ」を足し合わせ、1日の目安に対して
+      不足・適量・過剰のどれかを示します。登録も保存もいりません。
+    </p>
+
+    <Calculator client:load />
+
+    <section>
+      <h2>使い方</h2>
+      <ol>
+        <li>目標を選びます（迷ったら「基本形」。目安は下の表）。</li>
+        <li>1日に食べた料理を順に選んで「追加」します。同じ料理を2回食べたら2回追加します。</li>
+        <li>区分ごとのゲージで過不足を確認します。不足している区分には「あと一品」の候補が出ます。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>計算のしくみ</h2>
+      <p>
+        食事バランスガイドでは、料理の量を「1つ・2つ」と数えます（単位は SV ＝ サービング）。カレーライスのような
+        複合料理は、ごはん（主食）・野菜（副菜）・肉（主菜）に分けて、それぞれの区分に数えます。
+        この計算機は料理ごとの内訳を区分別に足し合わせ、次の目安と比べています。
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">区分</th>
+              {TIERS.map((tier) => <th scope="col">{TIER_LABELS[tier]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              CATEGORIES.map((category) => (
+                <tr>
+                  <th scope="row">
+                    <CategoryChip category={category} />
+                  </th>
+                  {TIERS.map((tier) => (
+                    <td>{formatSvRange(TARGETS[tier][category], { collapseSingle: true })}つ</td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p>
+        どの目安が自分に合うかは、年齢・性別・活動量で変わります。考え方は
+        <a href={PAGES.guide.href}>食事バランスガイドとは</a>をご覧ください。
+      </p>
+    </section>
+
+    <section>
+      <h2>料理の数値について</h2>
+      <p>
+        料理の「つ」は、農林水産省の<a href={MAFF_SV_TABLE_URL}>「つ（SV）早見表」</a>（{DISHES.length}品）と、
+        <a href={MAFF_BALANCE_GUIDE_URL}>食事バランスガイド</a>の料理例によります。ごはん中盛りや果物など、早見表に無い料理は
+        料理例から選べます（早見表と重なる料理は早見表の値を使います）。料理ごとの内訳は<a href={PAGES.dishes.href}>料理別「つ（SV）」早見表</a>でも一覧できます。
+      </p>
+      <p>
+        量や作り方で実際の「つ」は変わります。数値は目安としてお使いください。
+      </p>
+    </section>
+
+    <section>
+      <h2>毎日つけるなら</h2>
+      <p>
+        この計算機は保存しません。日ごとの記録・数日分の買い物リスト・1週間のふり返りは
+        <a href={PAGES.app.href}>komameshi のツール</a>でできます（記録はお使いの端末に保存されます）。
+      </p>
+    </section>
+  </main>
+</BaseLayout>

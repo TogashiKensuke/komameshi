@@ -76,7 +76,7 @@ export const DISH_GENRE_LABELS: Record<DishGenre, string> = {
  * 料理の区分内訳テキスト（例「主食2、副菜2、主菜2」）。SV を持たない区分は出さない。
  * 連結・並び順・0 の除外はすべて formatCategorySv が持つ（categorySummary と規則を共有する）。
  */
-export function dishSvText(dish: Dish): string {
+export function dishSvText(dish: Pick<Dish, 'sv'>): string {
   return formatCategorySv(dish.sv);
 }
 

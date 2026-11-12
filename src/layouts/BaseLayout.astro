@@ -9,6 +9,8 @@ import DisclaimerNotice from '../components/DisclaimerNotice.astro';
 import { GA4_BOOTSTRAP_SCRIPT, GA4_LOADER_SRC, analyticsEnabled } from '../lib/analytics';
 import { jsonForScript } from '../lib/html';
 import { PAGES, SITE_NAV, isNavActive } from '../lib/nav';
+import { OG_SIZE, ogImagePath } from '../lib/og';
+import { SITE_NAME } from '../lib/site';
 
 interface Props {
   title: string;
@@ -20,15 +22,17 @@ interface Props {
 }
 
 const { title, description, ogType = 'website', jsonLd } = Astro.props;
-const siteName = 'komameshi';
 // JSON-LD を <script> raw text へ安全に埋める（エスケープの理由と実体は lib/html が正本）。
 const jsonLdText = jsonLd ? jsonForScript(jsonLd) : null;
 // ヘッダの active 判定に使う現在パス。判定ロジックは lib/nav の isNavActive に一任する（末尾スラッシュ吸収もそちら）。
 const path = Astro.url.pathname;
-const pageTitle = title === siteName ? siteName : `${title} | ${siteName}`;
+const pageTitle = title === SITE_NAME ? SITE_NAME : `${title} | ${SITE_NAME}`;
 // canonical / OGP の絶対 URL。site（astro.config の 'https://komameshi.gatowostudio.com'）基準で組む。
-// SEO/シェアの土台（#1）: 検索エンジンに正規 URL を、SNS に見出し・説明を渡す。og:image は素材が揃うまで載せない。
-const canonical = Astro.site ? new URL(path, Astro.site).href : path;
+// SEO/シェアの土台（#1）: 検索エンジンに正規 URL を、SNS に見出し・説明・画像を渡す。
+const absolute = (route: string) => (Astro.site ? new URL(route, Astro.site).href : route);
+const canonical = absolute(path);
+// OGP 画像（#32）。ページごとの画像は `pnpm og` の生成物（public/og/。対応の正本は lib/og）。
+const ogImage = absolute(ogImagePath(path));
 ---
 
 <!doctype html>
@@ -57,18 +61,23 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="komameshi" />
+    <meta name="apple-mobile-web-app-title" content={SITE_NAME} />
     <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
     <link rel="canonical" href={canonical} />
     {/* OGP / Twitter カード。SNS 共有・検索プレビューで見出しと説明を出す（SEO/アフィリの土台・#1）。 */}
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content={siteName} />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={pageTitle} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="ja_JP" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content={String(OG_SIZE.width)} />
+    <meta property="og:image:height" content={String(OG_SIZE.height)} />
+    <meta property="og:image:alt" content={pageTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:title" content={pageTitle} />
     {description && <meta name="twitter:description" content={description} />}
     {/* 構造化データ（渡されたページのみ）。検索のリッチリザルト用（#1）。危険文字は jsonLdText で逃がし済み。 */}
@@ -99,7 +108,7 @@ const canonical = Astro.site ? new URL(path, Astro.site).href : path;
     {/* サイト共通ヘッダ。読み物(/) とツール(/app) をどのページからも行き来できるようにする。 */}
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-wordmark" href={PAGES.home.href}>komameshi</a>
+        <a class="site-wordmark" href={PAGES.home.href}>{SITE_NAME}</a>
         <nav class="site-nav" aria-label="サイト内ナビ">
           {
             SITE_NAV.map((item) => (

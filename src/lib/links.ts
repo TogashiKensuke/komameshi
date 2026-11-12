@@ -27,3 +27,6 @@ export const MAFF_SV_DIFFICULT_URL = 'https://www.maff.go.jp/j/syokuiku/zissen_n
  * 早見表100品を同梱してよい根拠そのもの（ADR-0005 で 2026-08-03 に内容を確認）。
  */
 export const MAFF_TERMS_URL = 'https://www.maff.go.jp/j/use/link.html';
+
+/** 運営者（gatowostudio）の問い合わせ窓口。プラポリと運営者情報ページが共有する（殿指定 2026-07-02・#12）。 */
+export const OPERATOR_CONTACT_URL = 'https://gatowostudio.com/contact';

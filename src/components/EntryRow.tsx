@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { isValidHttpUrl, normalizeRecipeUrl, normalizeSv, RECIPE_URL_MAX_LENGTH, SV_MAX, SV_STEP } from '../core';
-import type { Category, Entry, EntryPatch } from '../core';
+import { useEffect, useRef, useState } from 'react';
+import { isValidHttpUrl, MEALS, normalizeRecipeUrl, normalizeSv, RECIPE_URL_MAX_LENGTH, SV_MAX, SV_STEP } from '../core';
+import type { Category, Entry, EntryPatch, Meal } from '../core';
+import { CategoryMark } from './CategoryMark';
 import { CategoryOptions } from './CategoryOptions';
 import { IngredientEditor } from './IngredientEditor';
-import { CATEGORY_LABELS } from '../lib/labels';
+import { CATEGORY_LABELS, MEAL_LABELS, MEAL_UNSET_LABEL } from '../lib/labels';
 import type { PlanAction } from '../lib/planReducer';
 
 // 1エントリの行。既定は折りたたみ（区分色チップ＋料理名＋SV のコンパクト表示）で、区分が一目で分かる。
@@ -46,13 +47,7 @@ export function EntryRow({
           onClick={() => setEditing(true)}
           aria-label={`${entry.dishName || '料理'}（${CATEGORY_LABELS[entry.category]}・${entry.sv}つ）を編集`}
         >
-          <span
-            className="cat-chip"
-            style={{ '--chip-color': `var(--cat-${entry.category})` } as CSSProperties}
-          >
-            <span className="cat-dot" />
-            {CATEGORY_LABELS[entry.category]}
-          </span>
+          <CategoryMark category={entry.category} className="cat-chip" />
           <span className="entry-summary-dish">{entry.dishName || '（名称未入力）'}</span>
           <span className="entry-summary-sv">{entry.sv}つ</span>
           <span className="entry-summary-chevron" aria-hidden="true">›</span>
@@ -72,6 +67,20 @@ export function EntryRow({
           onChange={(e) => applyPatch({ category: e.target.value as Category })}
         >
           <CategoryOptions />
+        </select>
+        {/* 食事の付け替え。「あと一品」の提案から足した料理は食事なし（その他）で入るので、後から朝・昼・夜へ移せるようにする。 */}
+        <select
+          className="entry-cat"
+          aria-label="食事"
+          value={entry.meal ?? ''}
+          onChange={(e) => applyPatch({ meal: (e.target.value || undefined) as Meal | undefined })}
+        >
+          {MEALS.map((meal) => (
+            <option key={meal} value={meal}>
+              {MEAL_LABELS[meal]}
+            </option>
+          ))}
+          <option value="">{MEAL_UNSET_LABEL}</option>
         </select>
         <input
           className="entry-dish"

@@ -35,15 +35,16 @@ export const DISHES = dishesJson as Dish[];
 const COMPOSITE_MIN_CATEGORIES = 2;
 
 /** その料理がその区分の SV を持つか。「0 の区分はキーを持たない」データ規約をこの1箇所で吸収する。 */
-function hasCategory(dish: Dish, category: Category): boolean {
+function hasCategory(dish: Pick<Dish, 'sv'>, category: Category): boolean {
   return (dish.sv[category] ?? 0) > 0;
 }
 
 /**
  * その料理が SV を持つ区分を、CATEGORIES の正準順で返す（表示順をこの1箇所に固定する）。
- * 消費者: isCompositeDish（下）。表示テキストは lib/labels の dishSvText が sv を直接読む。
+ * 消費者: isCompositeDish（下）／core/calculator（計算ページの料理を区分ごとに分ける）。
+ * 表示テキストは lib/labels の dishSvText が sv を直接読む。
  */
-export function dishCategories(dish: Dish): Category[] {
+export function dishCategories(dish: Pick<Dish, 'sv'>): Category[] {
   return CATEGORIES.filter((category) => hasCategory(dish, category));
 }
 

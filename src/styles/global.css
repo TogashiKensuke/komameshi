@@ -1,5 +1,7 @@
 /* 全ページ共通のベーススタイルとデザイントークン（色・フォントの正本）。
-   区分別カラーと過不足(under/ok/over)の状態色はこの :root で一元管理する。 */
+   区分別カラーと過不足(under/ok/over)の状態色はこの :root で一元管理する。
+   scripts/og-template.mjs（OGP 画像）が地色・文字色・ブランド色・区分色をここから読む。名前を変えたら
+   `pnpm og` が止まるので、テンプレート側の参照も直して画像を作り直すこと。 */
 :root {
   --color-page: #f4f3ee; /* ページ地色（温かいペーパー） */
   --color-bg: #ffffff; /* カード・入力の地色 */
@@ -226,6 +228,18 @@ h3 {
   margin: 0.6em 0 0.3em;
   font-size: 1.7rem;
   color: var(--color-brand);
+}
+/* 記事の署名（公開日・運営者 #34）。見出し直下に控えめに。 */
+.article-byline {
+  margin: -0.4em 0 1em;
+  color: var(--color-muted-strong);
+  font-size: 0.82rem;
+}
+/* 記事末尾の共通出典（#34）。 */
+.article-source {
+  margin: 2em 0 0;
+  color: var(--color-muted-strong);
+  font-size: 0.85rem;
 }
 .article-lead {
   margin: 0 0 1.4em;
