@@ -8,11 +8,12 @@
 import ArticleLayout from '../layouts/ArticleLayout.astro';
 import AdSlot from '../components/AdSlot.astro';
 import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
-import { DISH_GENRES, DISHES, dishesByGenre, isCompositeDish } from '../core';
+import { DISH_GENRES, DISHES, dishesByGenre, hasDishPage, isCompositeDish } from '../core';
 import type { Category } from '../core';
 import { CATEGORY_LABELS, DISH_GENRE_LABELS, dishSvText } from '../lib/labels';
 import { MAFF_SV_CRITERIA_URL, MAFF_SV_TABLE_URL } from '../lib/links';
 import { PAGES } from '../lib/nav';
+import { dishPageHref } from '../lib/reading';
 import { articleJsonLd } from '../lib/seo';
 
 // ジャンル順（core の DISH_GENRES が正準）に料理をまとめる。ジャンル内は原典の掲載順を保つ。
@@ -27,7 +28,7 @@ const CRITERIA: { category: Category; basis: string }[] = [
 ];
 
 // 件数は DISHES から導出する（本文・lead・description に手書きの「100品」を置かない。craftsman 指摘 2026-08-04）。
-const description = `カレーライスは主食2つ・副菜2つ・主菜2つ。丼もの・麺類・グラタンまで、料理名から「つ（SV）」の内訳を引ける公式早見表${DISHES.length}品。複合料理を主食・副菜・主菜に分けて数えるコツも解説します。`;
+const description = `カレーライスは主食2つ・副菜2つ・主菜2つ。丼もの・麺類・グラタンまで、料理名から「つ（SV）」の内訳を引ける農林水産省の早見表${DISHES.length}品。複合料理を主食・副菜・主菜に分けて数えるコツも解説します。`;
 
 // 構造化データは Article のみ。FAQPage も ItemList も**採用しない**（判断基準を揃えた・2026-08-03）:
 // どちらも汎用の形ではリッチリザルトを生まない。とくに 100 品の ItemList は表の中身を HTML へもう一度
@@ -121,6 +122,7 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
     <p>
       公式の早見表に載っている{DISHES.length}品です。<span class="dish-badge">複合</span>
       が付いているものが、2つ以上の区分にまたがる複合料理です。数字の無い区分は「0つ」を意味します。
+      リンクのある料理は、数え方のポイントや1日の目安との比較、足りない区分を補う組み合わせの例を個別のページで解説しています。
     </p>
     {
       byGenre.map(({ genre, dishes }) => (
@@ -130,7 +132,7 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
             {dishes.map((dish) => (
               <div class="dish-row">
                 <dt>
-                  {dish.name}
+                  {hasDishPage(dish) ? <a href={dishPageHref(dish)}>{dish.name}</a> : dish.name}
                   {isCompositeDish(dish) && <span class="dish-badge">複合</span>}
                 </dt>
                 <dd>{dishSvText(dish)}</dd>

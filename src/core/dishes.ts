@@ -34,9 +34,14 @@ export const DISHES = dishesJson as Dish[];
 /** 区分をまたぐ「複合料理」と見なす区分数の下限。カレーライス・丼もの・麺類がここに入る。 */
 const COMPOSITE_MIN_CATEGORIES = 2;
 
-/** その料理がその区分の SV を持つか。「0 の区分はキーを持たない」データ規約をこの1箇所で吸収する。 */
+/** その料理のその区分の SV（持たない区分は 0）。「0 の区分はキーを持たない」データ規約をこの1箇所で吸収する。 */
+export function dishSv(dish: Pick<Dish, 'sv'>, category: Category): number {
+  return dish.sv[category] ?? 0;
+}
+
+/** その料理がその区分の SV を持つか。 */
 function hasCategory(dish: Pick<Dish, 'sv'>, category: Category): boolean {
-  return (dish.sv[category] ?? 0) > 0;
+  return dishSv(dish, category) > 0;
 }
 
 /**
@@ -91,7 +96,7 @@ export function averageSv(
   if (rows.length === 0) {
     throw new Error(`averageSv: ${base} を持つ料理が1件も無い（データ破損、または空のスライス）`);
   }
-  return rows.reduce((sum, dish) => sum + (dish.sv[alongside] ?? 0), 0) / rows.length;
+  return rows.reduce((sum, dish) => sum + (dishSv(dish, alongside)), 0) / rows.length;
 }
 
 /**

@@ -1,6 +1,7 @@
 import {
   CATEGORIES,
   createEmptyPlan,
+  DEFAULT_TIER,
   defaultDayLabel,
   ensureAtLeastOneDay,
   isValidIsoDate,
@@ -161,7 +162,7 @@ export function resolveInitialPlan(
   saved: Plan | null,
   { freshId, today }: { freshId: string; today?: string },
 ): Plan {
-  const base = saved ?? createEmptyPlan('basic');
+  const base = saved ?? createEmptyPlan(DEFAULT_TIER);
   return base.days.length > 0 ? base : ensureAtLeastOneDay(base, { id: freshId, today });
 }
 

@@ -17,8 +17,8 @@
 # **AdSense を dormant にするなら GA4 の env も同時に空にすること**
 # （理由 → ADR-0003「壊れる条件」2 / 手順 → docs/deploy.md「計測 GA4」節 / 検査 → scripts/check-dist.mjs）。
 #
-# **キー名を間違えると env が読めず、広告も計測も出ないまま検査は緑になる**（機械検査は #27）。
-# 唯一の兆候はビルドログの check-dist 行（「解析 無効」等）なので、値を触ったらそこを見ること。
+# **キー名を間違えると env が読めず、広告も計測も出ないまま check-dist は緑になる**（キー名は src/lib/netlify-env.test.ts が検査・#27）。
+# 本番ビルドはテストを回さないので、値を触ったら `pnpm test` とビルドログの check-dist 行（「解析 無効」等）を見ること。
 [context.production.environment]
   PUBLIC_ADSENSE_SLOT_ARTICLE = "9243017466"
   PUBLIC_ADSENSE_SLOT_APP = "7338873464"

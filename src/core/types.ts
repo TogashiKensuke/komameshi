@@ -9,6 +9,9 @@ export type Category = (typeof CATEGORIES)[number];
 export const TIERS = ['low', 'basic', 'high'] as const;
 export type TargetTier = (typeof TIERS)[number];
 
+/** 迷ったときの目標（基本形）。ツールの初期値・計算ページの初期値・読み物の目安の基準がこれを使う。 */
+export const DEFAULT_TIER: TargetTier = 'basic';
+
 /** 食事の区切り（任意）。表示・グルーピングはこの順序を正準とする。 */
 export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
 export type Meal = (typeof MEALS)[number];

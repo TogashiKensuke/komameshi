@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PAGES, READING_PAGES, SITE_NAV, isNavActive } from './nav';
+import { PAGES, READING_PAGES, SITE_NAV, isNavActive, isSamePath, relatedPages } from './nav';
 import { CATEGORY_LABELS } from './labels';
 import { CONTENT_UPDATED } from './seo';
 import { readRepoSource } from './test-support';
@@ -107,13 +107,14 @@ describe('isNavActive', () => {
     expect(isNavActive('/guide/', '/guidelines')).toBe(false);
   });
 
-  it('どのルートでも active になる項目はちょうど1つ（複数 active・取りこぼしが起きない）', () => {
+  it('ヘッダの項目のページでは、active になる項目がちょうど1つ', () => {
     const paths = [
       // 本番 directory ビルドの pathname（末尾スラッシュ付き）。
       ...SITE_NAV.map((item) => toDirectoryPath(item.href)),
       // ツールは netlify の 200 rewrite で slashless の /app として配信される（末尾スラッシュ化しない設計）。
-      // その実 URL でも他ナビが誤 active しないことを確かめる。
       '/app',
+      // 料理別ページ（#31）は早見表の配下なので「料理から」が active になる。
+      '/dishes/curry-rice/',
     ];
     for (const path of paths) {
       const activeCount = SITE_NAV.filter((item) => isNavActive(item.href, path)).length;
@@ -121,12 +122,15 @@ describe('isNavActive', () => {
     }
   });
 
-  it('ArticleLayout の自己除外に使える（読み物ページで自身だけが除外される）', () => {
-    for (const current of READING_PAGES) {
-      const path = toDirectoryPath(current.href);
-      const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
-      expect(others).toHaveLength(READING_PAGES.length - 1);
-      expect(others.some((page) => page.href === current.href)).toBe(false);
+  it('ヘッダに無い読み物・一覧のページでは、どの項目も active にならない（#21 でヘッダを固定5項目にした）', () => {
+    const inHeader = new Set(SITE_NAV.map((item) => item.href));
+    const outside = [...READING_PAGES.map((page) => page.href), PAGES.articles.href].filter(
+      (href) => !inHeader.has(href),
+    );
+    expect(outside.length).toBeGreaterThan(0);
+    for (const href of outside) {
+      const path = toDirectoryPath(href);
+      expect(SITE_NAV.filter((item) => isNavActive(item.href, path)), path).toHaveLength(0);
     }
   });
 });
@@ -196,5 +200,42 @@ describe('ヘッダのナビが折り返さない（#21）', () => {
     expect(layout).toContain('.site-nav-link.is-active');
     expect(layout).toContain('scrollIntoView');
     expect(layout, 'block:nearest が無いとページごと縦に動く').toContain("block: 'nearest'");
+  });
+});
+
+describe('ヘッダと関連記事（#21）', () => {
+  it('ヘッダは固定5項目（記事を足しても増えない）', () => {
+    expect(SITE_NAV.map((item) => item.href)).toEqual([
+      PAGES.home.href,
+      PAGES.guide.href,
+      PAGES.dishes.href,
+      PAGES.calculator.href,
+      PAGES.app.href,
+    ]);
+  });
+
+  it('全読み物に関連記事があり、自分自身を含まない', () => {
+    for (const page of READING_PAGES) {
+      const related = relatedPages(page.href);
+      expect(related.length, page.href).toBeGreaterThan(0);
+      expect(related.some((r) => r.href === page.href), page.href).toBe(false);
+    }
+  });
+
+  it('どの読み物も、ほかの1本以上から関連記事として参照される（孤立した記事を作らない）', () => {
+    const referenced = new Set(READING_PAGES.flatMap((page) => relatedPages(page.href).map((r) => r.href)));
+    for (const page of READING_PAGES) {
+      expect(referenced.has(page.href), `${page.href} がどこからも参照されない`).toBe(true);
+    }
+  });
+
+  it('読み物以外は関連記事を持たない', () => {
+    expect(relatedPages(PAGES.calculator.href)).toEqual([]);
+    expect(relatedPages('/unknown/')).toEqual([]);
+  });
+
+  it('isSamePath は配下を含まない（料理別ページを早見表と同一視しない）', () => {
+    expect(isSamePath('/dishes/', '/dishes')).toBe(true);
+    expect(isSamePath('/dishes/', '/dishes/curry-rice/')).toBe(false);
   });
 });

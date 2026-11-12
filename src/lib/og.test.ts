@@ -50,6 +50,11 @@ describe('OGP 画像（#32）', () => {
     expect(ogImagePath('/app')).toBe('/og/app.png');
   });
 
+  it('配下のページは最も近い親の画像（料理別ページ → 早見表）。名前が前方一致するだけの別ページは対象外', () => {
+    expect(ogImagePath('/dishes/curry-rice/')).toBe('/og/dishes.png');
+    expect(ogImagePath('/dishes-foo/')).toBe('/og/home.png');
+  });
+
   it('対象外のページ（プラポリ等）はトップの画像', () => {
     expect(ogImagePath(PAGES.privacy.href)).toBe('/og/home.png');
     expect(ogImagePath(PAGES.about.href)).toBe('/og/home.png');

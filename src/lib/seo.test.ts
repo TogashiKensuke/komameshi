@@ -53,6 +53,14 @@ describe('articleJsonLd', () => {
   });
 });
 
+describe('articleJsonLd の更新日（料理別ページなど CONTENT_UPDATED より後に公開したページ）', () => {
+  it('公開日が CONTENT_UPDATED より後なら、更新日は公開日（更新日が公開日より前にならない）', () => {
+    const later = `${Number(CONTENT_UPDATED.slice(0, 4)) + 1}${CONTENT_UPDATED.slice(4)}`;
+    const result = articleJsonLd('見出し', '説明', later) as Record<string, string>;
+    expect(result.dateModified).toBe(later);
+  });
+});
+
 describe('breadcrumbJsonLd / websiteJsonLd / jsonLdGraph（#40）', () => {
   const site = new URL('https://example.test');
 

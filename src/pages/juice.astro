@@ -24,15 +24,14 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 import AdSlot from '../components/AdSlot.astro';
 import CategoryChip from '../components/CategoryChip.astro';
 import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
-import { TARGETS, examplesFor } from '../core';
-import type { TargetTier } from '../core';
+import { DEFAULT_TIER, TARGETS, examplesFor } from '../core';
 import { PAGES } from '../lib/nav';
 import { MAFF_SV_CRITERIA_URL, MAFF_SV_DIFFICULT_URL } from '../lib/links';
 import { TIER_LABELS } from '../lib/labels';
 import { articleJsonLd } from '../lib/seo';
 
 // 目標SVは data/targets.json から引く（本文に手書きしない）。ティアは基本形に固定して本文で明示する。
-const TIER = 'basic' satisfies TargetTier;
+const TIER = DEFAULT_TIER;
 const TIER_LABEL = TIER_LABELS[TIER];
 const fruitTarget = TARGETS[TIER].fruit;
 const fukusaiTarget = TARGETS[TIER].fukusai;

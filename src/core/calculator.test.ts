@@ -6,6 +6,8 @@ import {
   EXAMPLES,
   categoryTotals,
   DISHES,
+  dishCategories,
+  dishSv,
   findCalculatorItem,
 } from './index';
 
@@ -48,7 +50,7 @@ describe('CALCULATOR_ITEMS（SV計算ページの選択肢 #29）', () => {
       for (const name of example.examples) {
         for (const dish of DISHES) {
           const [a, b] = [base(name), base(dish.name)];
-          if (!(a.startsWith(b) || b.startsWith(a)) || !(dish.sv[example.category] ?? 0)) continue;
+          if (!(a.startsWith(b) || b.startsWith(a)) || dishSv(dish, example.category) === 0) continue;
           const sameValue =
             JSON.stringify(dish.sv) === JSON.stringify({ [example.category]: example.sv });
           const excluded = findCalculatorItem(name) === undefined || name === dish.name;
@@ -69,8 +71,8 @@ describe('calculatorDay', () => {
     const curry = findCalculatorItem('カレーライス')!;
     const apple = findCalculatorItem('りんご半分')!;
     const totals = categoryTotals(calculatorDay([curry, curry, apple]));
-    expect(totals.shushoku).toBe(2 * (curry.sv.shushoku ?? 0));
-    expect(totals.fukusai).toBe(2 * (curry.sv.fukusai ?? 0));
+    expect(totals.shushoku).toBe(2 * dishSv(curry, 'shushoku'));
+    expect(totals.fukusai).toBe(2 * dishSv(curry, 'fukusai'));
     expect(totals.fruit).toBe(1);
   });
 
@@ -91,7 +93,7 @@ describe('calculatorSuggestionPool（計算ページの一品提案の元）', (
     for (const name of names) {
       const item = findCalculatorItem(name);
       expect(item, name).toBeDefined();
-      expect(Object.values(item!.sv).filter((v) => (v ?? 0) > 0)).toHaveLength(1);
+      expect(dishCategories(item!)).toHaveLength(1);
     }
     expect(names).not.toContain('カレーライス');
   });

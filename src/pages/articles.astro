@@ -1,0 +1,51 @@
+---
+// 読み物の一覧（#21・役割は nav.ts の PAGES.articles）。並びは READING_PAGES（トップの読み物カードと同じ順）で、
+// 記事を足せば自動で載る。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PAGES, READING_PAGES } from '../lib/nav';
+import { pageBreadcrumbJsonLd } from '../lib/seo';
+
+const title = PAGES.articles.title;
+const jsonLd = Astro.site
+  ? pageBreadcrumbJsonLd({ name: PAGES.articles.nav, href: PAGES.articles.href }, Astro.site)
+  : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description="食事バランスガイドの5区分「つ（SV）」の数え方、料理別の早見表、副菜を増やすコツなど、komameshi の読み物の一覧です。"
+  jsonLd={jsonLd}
+>
+  <main class="container article">
+    <h1>{title}</h1>
+    <p class="article-lead">
+      数え方の基本から、足りない区分を補う工夫まで。記録せずに試すなら
+      <a href={PAGES.calculator.href}>{PAGES.calculator.nav}</a>、毎日つけるなら<a href={PAGES.app.href}>{PAGES.app.nav}</a>へ。
+    </p>
+    <ul class="article-index">
+      {
+        READING_PAGES.map((page) => (
+          <li class="surface-card">
+            <h2 class="surface-card-title">
+              <a href={page.href}>{page.title}</a>
+            </h2>
+            <p>{page.blurb}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</BaseLayout>
+
+<style>
+  .article-index {
+    list-style: none;
+    margin: 1.4em 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.8em;
+  }
+  .article-index p {
+    margin: 0.3em 0 0;
+  }
+</style>

@@ -1,3 +1,4 @@
+import { findDishBySlug } from './dish-pages';
 import { DISHES, dishCategories, dishesByGenre } from './dishes';
 import { EXAMPLES } from './examples';
 import { CATEGORIES, DISH_GENRES } from './types';
@@ -55,6 +56,12 @@ export function findCalculatorItem(name: string): CalculatorItem | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+/** 料理別ページの「計算ページで試す」（?dish=<slug>）の slug から、計算ページの料理を引く。 */
+export function calculatorItemForDishSlug(slug: string): CalculatorItem | undefined {
+  const dish = findDishBySlug(slug);
+  return dish && findCalculatorItem(dish.name);
 }
 
 /**

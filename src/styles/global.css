@@ -398,7 +398,7 @@ h3 {
   font-size: 0.9rem;
 }
 
-/* 末尾の相互リンク（ほかの読み物へ） */
+/* 記事末尾の関連ページ（#21） */
 .article-more {
   margin-top: 2.6em;
   padding-top: 1.2em;
@@ -427,4 +427,7 @@ h3 {
 .article-more-blurb {
   color: var(--color-muted-strong);
   font-size: 0.92rem;
+}
+.article-more-all {
+  margin: 0.9em 0 0;
 }

@@ -33,15 +33,15 @@ import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
 import { MEAL_DELIVERY_PROGRAMS } from '../lib/affiliate-programs';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORY_LABELS, TIER_LABELS } from '../lib/labels';
-import { DISHES, TARGETS, averageSv } from '../core';
-import type { DishCategory, TargetTier } from '../core';
+import { DEFAULT_TIER, DISHES, TARGETS, averageSv } from '../core';
+import type { DishCategory } from '../core';
 import { PAGES } from '../lib/nav';
 import { MAFF_SV_CRITERIA_URL } from '../lib/links';
 import { articleJsonLd } from '../lib/seo';
 
 // 本文が出す数値は全て早見表と目標SVから導出する（手書きの数字を本文に埋めない）。
 // 目標SVは3ティアあるので、本文で使うティアを1箇所に固定して「どの読者の目安か」を明示できるようにする。
-const TIER = 'basic' satisfies TargetTier;
+const TIER = DEFAULT_TIER;
 // ラベルは lib/labels の正本から組む（tier 名を書き写さない）。
 const TIER_LABEL = `${TIER_LABELS[TIER]}（活動量ふつう）`;
 

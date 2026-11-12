@@ -1,0 +1,189 @@
+---
+// 料理別ページ（#31）。「カレーライス 何つ」「ラーメン SV」のような料理名で引く検索の入口
+// （#28 でツール＋料理データ軸へ寄せる判断）。
+//
+// 作るのは手書きの解説がある料理だけ（方針と理由は core/dish-pages.ts の冒頭）。
+// 各ページの中身: 手書きの解説／内訳と1日の目安との比較／その料理に無い区分を補う組み合わせ／
+// 同じジャンルの近い料理／計算ページへの誘導。表の数値は core から引く。解説本文の数値のうち
+// 「<料理名>は主食Nつ・…」「<区分>の1日の目安は基本形でN〜Nつ」の書式のものは dish-pages.test.ts が
+// 早見表・目標値と照合する。合計や比較（「合わせると主菜が4つ」等）は照合の対象外なので、手で確かめること。
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import CategoryChip from '../../components/CategoryChip.astro';
+import { ADSENSE_SLOT_ARTICLE } from '../../lib/ads';
+import {
+  CATEGORIES,
+  DEFAULT_TIER,
+  DISHES,
+  TARGETS,
+  complementsFor,
+  dishNotes,
+  dishPagePublished,
+  dishSv,
+  dishSlug,
+  featuredDishes,
+  hasDishPage,
+  isCompositeDish,
+  similarDishes,
+} from '../../core';
+import type { Dish } from '../../core';
+import { DISH_GENRE_LABELS, TIER_LABELS, dishSvSentence, dishSvText, formatSvRange } from '../../lib/labels';
+import { MAFF_SV_TABLE_URL } from '../../lib/links';
+import { PAGES } from '../../lib/nav';
+import { calculatorHrefForDish, dishPageHref } from '../../lib/reading';
+import { articleJsonLd } from '../../lib/seo';
+
+export function getStaticPaths() {
+  return featuredDishes().map((dish) => ({ params: { slug: dishSlug(dish) }, props: { dish } }));
+}
+
+interface Props {
+  dish: Dish;
+}
+
+const { dish } = Astro.props;
+// 公開日はページごと（data/dish-features.json）。READING_PAGES の記事と違い nav.ts に載らないので、
+// ArticleLayout へ props で渡す。
+const published = dishPagePublished(dish)!;
+const svSentence = dishSvSentence(dish);
+const composite = isCompositeDish(dish);
+const notes = dishNotes(dish);
+const complements = complementsFor(dish);
+const similar = similarDishes(dish);
+const tierLabel = TIER_LABELS[DEFAULT_TIER];
+const title = `${dish.name}は何つ？「つ（SV）」の内訳`;
+const description = `${dish.name}は${svSentence}。食事バランスガイドの「つ（SV）」で数えた内訳を、農林水産省の早見表をもとに解説します。1日の目安に対する量と、足りない区分を補う組み合わせの例も。`;
+const jsonLd = articleJsonLd(title, description, published);
+// 副菜の無い料理（丼・麺類など）からは、副菜を増やす方法の記事へ送る（集客ページを収益の読み物へつなぐ）。
+const related = [
+  PAGES.dishes,
+  ...(dishSv(dish, 'fukusai') === 0 ? [PAGES.sideDishes] : []),
+  PAGES.examples,
+];
+---
+
+<ArticleLayout
+  title={title}
+  description={description}
+  lead={`${dish.name}は、食事バランスガイドの数え方で${svSentence}です。${composite ? '複数の区分にまたがる複合料理なので、区分ごとに分けて数えます。' : ''}（本サイトは非公式の解説です）`}
+  jsonLd={jsonLd}
+  published={published}
+  parent={{ name: PAGES.dishes.short, href: PAGES.dishes.href }}
+  related={related}
+>
+  <section>
+    <h2>{dish.name}の数え方のポイント</h2>
+    {notes.map((paragraph) => <p>{paragraph}</p>)}
+  </section>
+
+  <AdSlot unit={ADSENSE_SLOT_ARTICLE} />
+
+  <section>
+    <h2>内訳と1日の目安</h2>
+    <div class="table-scroll">
+      <table class="dish-detail">
+        <thead>
+          <tr>
+            <th scope="col">区分</th>
+            <th scope="col">{dish.name}</th>
+            <th scope="col">1日の目安（{tierLabel}）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            CATEGORIES.map((category) => (
+              <tr class={dishSv(dish, category) > 0 ? undefined : 'is-zero'}>
+                <th scope="row">
+                  <CategoryChip category={category} />
+                </th>
+                <td>{dishSv(dish, category)}つ</td>
+                <td>{formatSvRange(TARGETS[DEFAULT_TIER][category], { collapseSingle: true })}つ</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="note-text">
+      1日の目安は、活動量がふつうの成人の「{tierLabel}」です。年齢・性別・活動量で変わります（
+      <a href={PAGES.guide.href}>目安の選び方</a>）。
+    </p>
+  </section>
+
+  {
+    complements.length > 0 && (
+      <section>
+        <h2>組み合わせるなら</h2>
+        <p>{dish.name}だけでは、次の区分が0つです。それぞれ1つぶんにあたる料理の例です。</p>
+        <ul class="dish-complements">
+          {complements.map((c) => (
+            <li>
+              <CategoryChip category={c.category} />
+              <span>
+                {c.examples.join('、')}（{c.sv}つ）
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p class="note-text">一品で全部をそろえる必要はありません。その日のほかの食事で補えば十分です。</p>
+      </section>
+    )
+  }
+
+  <section>
+    <h2>{DISH_GENRE_LABELS[dish.genre]}の近い料理</h2>
+    <ul class="dish-similar">
+      {
+        similar.map((other) => (
+          <li>
+            {hasDishPage(other) ? <a href={dishPageHref(other)}>{other.name}</a> : <span>{other.name}</span>}
+            <span class="note-text">{dishSvText(other)}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      ほかの料理は<a href={PAGES.dishes.href}>{PAGES.dishes.short}</a>（{DISHES.length}品）から引けます。
+    </p>
+  </section>
+
+  <section>
+    <h2>1日の合計を出してみる</h2>
+    <p>
+      <a href={calculatorHrefForDish(dish)}>{PAGES.calculator.nav}</a>で{dish.name}にほかの料理を足すと、
+      1日の合計と足りない区分がその場で分かります。毎日の記録は<a href={PAGES.app.href}>{PAGES.app.nav}</a>でどうぞ。
+    </p>
+    <p class="note-text">
+      出典: 農林水産省
+      <a href={MAFF_SV_TABLE_URL} target="_blank" rel="noopener noreferrer">
+        「食事バランスガイド つ（SV）早見表」（PDF）↗
+      </a>
+      。量や具の入り方で実際の「つ」は変わります。目安としてお使いください。
+    </p>
+  </section>
+</ArticleLayout>
+
+<style>
+  .dish-detail td {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .dish-detail tr.is-zero td:nth-child(2) {
+    color: var(--color-muted);
+  }
+  .dish-complements,
+  .dish-similar {
+    list-style: none;
+    margin: 0.6em 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5em;
+  }
+  .dish-complements li,
+  .dish-similar li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0.7em;
+  }
+</style>

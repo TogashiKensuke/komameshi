@@ -12,3 +12,4 @@ export * from './suggest';
 export * from './review';
 export * from './sample';
 export * from './calculator';
+export * from './dish-pages';

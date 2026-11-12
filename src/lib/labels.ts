@@ -50,10 +50,11 @@ export function mealLabel(meal: Meal | undefined): string {
  * （「主菜2・牛乳・乳製品1」が2区分か3区分か読めなくなる）。この罠は実際に踏み直されたので、
  * 連結処理を1本にまとめて区切り文字を選べる場所を1つに減らした（reviewer 指摘 2026-08-03）。
  * 消費者: categorySummary（Entry の集計）／dishSvText（早見表1品の内訳）。
+ * unit は数の後ろに付ける単位（文中で使うときは「つ」。表や一覧では省いて詰める）。
  */
-function formatCategorySv(totals: Partial<Record<Category, number>>): string {
+function formatCategorySv(totals: Partial<Record<Category, number>>, unit = ''): string {
   return CATEGORIES.filter((category) => (totals[category] ?? 0) > 0)
-    .map((category) => `${CATEGORY_LABELS[category]}${totals[category]}`)
+    .map((category) => `${CATEGORY_LABELS[category]}${totals[category]}${unit}`)
     .join('、');
 }
 
@@ -78,6 +79,11 @@ export const DISH_GENRE_LABELS: Record<DishGenre, string> = {
  */
 export function dishSvText(dish: Pick<Dish, 'sv'>): string {
   return formatCategorySv(dish.sv);
+}
+
+/** 文中で使う料理の内訳（例「主食2つ、副菜2つ、主菜2つ」）。料理別ページの題・説明文・導入文が使う。 */
+export function dishSvSentence(dish: Pick<Dish, 'sv'>): string {
+  return formatCategorySv(dish.sv, 'つ');
 }
 
 /** 料理の品数表示（例「3品」）。単位「品」の唯一の出所（defaultDayLabel の「日目」と同じ方針）。 */

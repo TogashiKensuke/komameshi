@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CALCULATOR_ITEMS,
   calculatorDay,
+  calculatorItemForDishSlug,
   calculatorItemFrom,
   calculatorSuggestionPool,
+  DEFAULT_TIER,
   findCalculatorItem,
   isExampleSource,
 } from '../core';
@@ -13,6 +15,7 @@ import { DishSuggestions } from './DishSuggestions';
 import { TargetTierSelector } from './TargetTierSelector';
 import { CATEGORY_LABELS, DISH_GENRE_LABELS, dishSvText } from '../lib/labels';
 import { PAGES } from '../lib/nav';
+import { CALCULATOR_DISH_PARAM } from '../lib/reading';
 import '../styles/app.css';
 
 // SV計算ページ（#29）の計算機。料理を選ぶたびに区分ごとの合計と過不足が出る。保存はしない（記録はツールの役目）。
@@ -27,9 +30,17 @@ function sourceLabel(source: CalculatorSource): string {
 }
 
 export function Calculator() {
-  const [tier, setTier] = useState<TargetTier>('basic');
+  const [tier, setTier] = useState<TargetTier>(DEFAULT_TIER);
   const [items, setItems] = useState<CalculatorItem[]>([]);
   const [selected, setSelected] = useState('');
+
+  // 料理別ページ（#31）の「SV計算で試す」から ?dish=<slug> で来たら、その料理を最初の1品にする。
+  // SSR の初期 HTML と食い違わないよう、URL は水和の後に読む。
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get(CALCULATOR_DISH_PARAM);
+    const item = slug ? calculatorItemForDishSlug(slug) : undefined;
+    if (item) setItems((prev) => (prev.length === 0 ? [item] : prev));
+  }, []);
   const day = calculatorDay(items);
 
   function add(name: string) {

@@ -26,15 +26,22 @@ export const OG_TARGETS: readonly OgTarget[] = [
   { href: PAGES.home.href, title: 'その日の食事バランスを、5区分の「つ」で。' },
   ...READING_PAGES.map((page) => ({ href: page.href, title: page.title })),
   { href: PAGES.calculator.href, title: PAGES.calculator.title },
+  { href: PAGES.articles.href, title: PAGES.articles.title },
   { href: PAGES.app.href, title: '献立を記録して、過不足と買い物リストを。' },
 ].map((target) => ({ ...target, slug: slugOf(target.href) }));
 
 /** 画像の寸法（BaseLayout の og:image:width/height と生成スクリプトが共有する）。 */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-/** そのページの OGP 画像のパス（サイト内ルート）。対象外のページはトップの画像。 */
+/**
+ * そのページの OGP 画像のパス（サイト内ルート）。配下のページは最も近い親の画像を使う
+ * （料理別ページ /dishes/<slug>/ は早見表の画像）。どれにも当たらなければトップの画像。
+ */
 export function ogImagePath(pathname: string): string {
-  const slug = slugOf(pathname);
-  const target = OG_TARGETS.find((t) => t.slug === slug) ?? OG_TARGETS[0];
+  const path = `/${slugOf(pathname)}/`;
+  const target =
+    OG_TARGETS.filter((t) => t.slug !== 'home' && path.startsWith(`/${t.slug}/`)).sort(
+      (a, b) => b.slug.length - a.slug.length,
+    )[0] ?? OG_TARGETS[0];
   return `/og/${target.slug}.png`;
 }

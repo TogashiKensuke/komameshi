@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -10,7 +11,11 @@ import { describe, expect, it } from 'vitest';
 // テストファイルを置くとビルドがそれをエンドポイントとして評価しようとして失敗する（実際に踏んだ）。
 
 const PAGES_DIR = fileURLToPath(new URL('../pages/', import.meta.url));
-const pageFiles = readdirSync(PAGES_DIR).filter((name) => name.endsWith('.astro'));
+// 配下のディレクトリ（pages/dishes/[slug].astro など）も含めて走査する。直下だけだと、料理別ページが
+// 規約の対象から黙って外れていた（reviewer 指摘 2026-11-12）。区切りは OS によらず '/' に揃える。
+const pageFiles = (readdirSync(PAGES_DIR, { recursive: true }) as string[])
+  .map((name) => name.split(sep).join('/'))
+  .filter((name) => name.endsWith('.astro'));
 const sourceOf = (name: string) => readFileSync(new URL(`../pages/${name}`, import.meta.url), 'utf8');
 
 /**
@@ -32,6 +37,7 @@ function sectionsOf(source: string): string[] {
 describe('読み物ページの構成規約', () => {
   it('.astro が1枚以上ある（走査対象を取り違えていないことの確認）', () => {
     expect(pageFiles.length).toBeGreaterThan(0);
+    expect(pageFiles).toContain('dishes/[slug].astro');
   });
 
   // docs/deploy.md「アフィリエイトの実設置」が正本のルール（殿判断 2026-08-04）。

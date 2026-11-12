@@ -1,11 +1,14 @@
 ---
-// 読み物ページ（lib/nav の READING_PAGES 全ページ）共通の枠。BaseLayout の上に、記事の h1・導入文・
-// 末尾の相互リンク（ほかの読み物へ）を足す。SEO の内部リンクとページ間の一貫した体裁をここに集約する。
+// 読み物ページ（lib/nav の READING_PAGES 全ページ）と料理別ページ（#31。公開日・関連・親を props で渡す）
+// 共通の枠。BaseLayout の上に、記事の h1・導入文・
+// 末尾の関連ページ（関連記事・SV計算・ツール・読み物一覧）を足す。SEO の内部リンクとページ間の一貫した体裁をここに集約する。
 // 本文は <slot />。タイトル/導入は各ページが lib/nav の PAGES から渡す（文言はページ側で二重持ちしない）。
 import BaseLayout from './BaseLayout.astro';
-import { PAGES, READING_PAGES, isNavActive } from '../lib/nav';
+import { PAGES, READING_PAGES, isSamePath, relatedPages } from '../lib/nav';
+import type { ReadingPage } from '../lib/nav';
 import { adsEnabled, ADSENSE_LOADER_SRC } from '../lib/ads';
-import { jsonLdGraph, pageBreadcrumbJsonLd } from '../lib/seo';
+import { breadcrumbJsonLd, jsonLdGraph } from '../lib/seo';
+import type { BreadcrumbStep } from '../lib/seo';
 import { PUBLISHER_NAME } from '../lib/site';
 import { MAFF_BALANCE_GUIDE_URL } from '../lib/links';
 
@@ -18,22 +21,33 @@ interface Props {
   lead?: string;
   /** 構造化データ（JSON-LD）。BaseLayout がそのまま <script type=ld+json> に出す。 */
   jsonLd?: object;
+  /**
+   * READING_PAGES に無いページ（料理別ページ #31）の公開日・関連記事・パンくずの親。
+   * READING_PAGES のページは nav.ts から引くので渡さない。
+   */
+  published?: string;
+  related?: readonly Pick<ReadingPage, 'href' | 'title' | 'blurb'>[];
+  /** パンくずの中間（ホーム › parent › このページ）。料理別ページが早見表を親に持つときに渡す。 */
+  parent?: BreadcrumbStep;
 }
 
-const { title, description, lead, jsonLd } = Astro.props;
+const { title, description, lead, jsonLd, parent } = Astro.props;
 const path = Astro.url.pathname;
-// 末尾の「ほかのページ」には自分以外の読み物を出す。自ページ判定は isNavActive に一任し、
-// href・path の末尾スラッシュの有無は isNavActive が正規化するので、どの表記でも正しく自己除外する。
-const others = READING_PAGES.filter((page) => !isNavActive(page.href, path));
-// 記事の署名（#34）。公開日は nav.ts の ReadingPage.published が正本（JSON-LD の datePublished と同じ値）。
-// 更新日は出さない: lib/seo の CONTENT_UPDATED は全記事共通の値で、手を入れていない記事まで「更新」を
-// 名乗ってしまうため。出すなら更新日をページ単位で持たせてから。
-const currentPage = READING_PAGES.find((page) => isNavActive(page.href, path));
-// 全記事にパンくず（ホーム › 記事）を付ける（#40）。ページが渡す Article と1つの JSON-LD に束ねる。
+// 記事の署名（#34）。公開日の正本は nav.ts の ReadingPage.published（料理別ページは props で渡す）。
+// JSON-LD の datePublished と同じ値。更新日は出さない: lib/seo の CONTENT_UPDATED は全記事共通の値で、
+// 手を入れていない記事まで「更新」を名乗ってしまうため。出すなら更新日をページ単位で持たせてから。
+const currentPage = READING_PAGES.find((page) => isSamePath(page.href, path));
+const published = Astro.props.published ?? currentPage?.published;
+// 記事末尾の関連記事（#21）。全記事への完全グラフをやめ、nav.ts の RELATED で決めた記事だけを出す。
+const related = Astro.props.related ?? (currentPage ? relatedPages(currentPage.href) : []);
+// 全記事にパンくず（ホーム ›［親 ›］記事）を付ける（#40）。ページが渡す Article と1つの JSON-LD に束ねる。
 // Astro.site は astro.config の site。未設定（＝本番でないビルド）ならパンくずは出さない。
-const breadcrumb = Astro.site
-  ? pageBreadcrumbJsonLd({ name: title, href: path }, Astro.site)
-  : undefined;
+const crumbs: BreadcrumbStep[] = [
+  { name: PAGES.home.nav, href: PAGES.home.href },
+  ...(parent ? [parent] : []),
+  { name: title, href: path },
+];
+const breadcrumb = Astro.site ? breadcrumbJsonLd(crumbs, Astro.site) : undefined;
 const structuredData =
   jsonLd && breadcrumb ? jsonLdGraph(jsonLd, breadcrumb) : (jsonLd ?? breadcrumb);
 ---
@@ -52,9 +66,9 @@ const structuredData =
   <main class="container article">
     <h1>{title}</h1>
     {
-      currentPage && (
+      published && (
         <p class="article-byline">
-          公開 <time datetime={currentPage.published}>{currentPage.published}</time>
+          公開 <time datetime={published}>{published}</time>
           ／ 運営 <a href={PAGES.about.href}>{PUBLISHER_NAME}</a>
         </p>
       )
@@ -68,11 +82,11 @@ const structuredData =
       <a href={MAFF_BALANCE_GUIDE_URL}>「食事バランスガイド」</a>。本サイトは非公式で、同省とは関係ありません。
     </p>
 
-    <nav class="article-more" aria-label="ほかの読み物">
-      <h2>ほかのページ</h2>
+    <nav class="article-more" aria-label="関連するページ">
+      <h2>関連するページ</h2>
       <ul>
         {
-          others.map((page) => (
+          related.map((page) => (
             <li>
               <a href={page.href}>{page.title}</a>
               <span class="article-more-blurb">{page.blurb}</span>
@@ -88,6 +102,7 @@ const structuredData =
           <span class="article-more-blurb">その日の献立を記録して過不足を確認できます。</span>
         </li>
       </ul>
+      <p class="article-more-all"><a href={PAGES.articles.href}>{PAGES.articles.title}へ</a></p>
     </nav>
   </main>
 </BaseLayout>
