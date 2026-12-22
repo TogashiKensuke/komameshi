@@ -39,19 +39,3 @@ const description =
     </section>
   </main>
 </BaseLayout>
-
-<style is:global media="print">
-  @page {
-    size: A4 landscape;
-    margin: 8mm;
-  }
-  body > :not(main),
-  .no-print,
-  .weekly-notes h2 {
-    display: none !important;
-  }
-  .weekly-page {
-    max-width: none;
-    padding: 0;
-  }
-</style>

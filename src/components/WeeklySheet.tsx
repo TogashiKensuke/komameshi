@@ -21,6 +21,8 @@ const ACTIVITY_LABELS: Record<Activity, string> = {
   normal: 'ふつう以上（それ以外）',
 };
 
+const ACTIVITY_SHORT_LABELS: Record<Activity, string> = { low: '低い', normal: 'ふつう以上' };
+
 type Cells = Record<string, number>;
 const cellKey = (category: Category, meal: string, day: number) => `${category}:${meal}:${day}`;
 
@@ -91,7 +93,7 @@ export function WeeklySheet() {
         <div className="weekly-sheet">
           <h2 className="weekly-title">1週間の食事記録シート（つ＝SV）</h2>
           <p className="weekly-meta">
-            {SEX_LABELS[sex]}・{age}歳・活動量{activity === 'low' ? '低い' : 'ふつう以上'} → 目安は「{TIER_LABELS[tier!]}」
+            {SEX_LABELS[sex]}・{age}歳・活動量{ACTIVITY_SHORT_LABELS[activity]} → 目安は「{TIER_LABELS[tier!]}」
             ／ 記録期間：　　月　　日 〜　　月　　日
           </p>
           <table className="weekly-table">
