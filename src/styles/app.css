@@ -1337,3 +1337,97 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-card);
 }
+
+/* --- 印刷用1週間シート（#42） --- */
+.weekly-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8em;
+  margin: 1em 0;
+}
+.weekly-unsupported {
+  color: var(--color-muted);
+}
+.weekly-title {
+  margin: 0.6em 0 0.2em;
+  font-size: 1.1em;
+}
+.weekly-meta {
+  margin: 0 0 0.5em;
+  font-size: 0.85em;
+}
+.weekly-table,
+.weekly-summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8em;
+}
+.weekly-table th,
+.weekly-table td,
+.weekly-summary th,
+.weekly-summary td {
+  border: 1px solid var(--color-border);
+  padding: 0.1em 0.3em;
+  text-align: center;
+}
+.weekly-table input {
+  width: 100%;
+  min-width: 2.5em;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0.15em;
+  text-align: center;
+  background: transparent;
+}
+.weekly-summary {
+  margin-top: 0.8em;
+}
+.weekly-summary caption {
+  text-align: left;
+  font-weight: 700;
+}
+@media print {
+  .weekly-table,
+  .weekly-summary {
+    font-size: 8pt;
+  }
+  .weekly-table th,
+  .weekly-table td {
+    padding: 0;
+    height: 4.8mm;
+  }
+  .weekly-table input {
+    padding: 0;
+    font-size: 8pt;
+    height: 4.8mm;
+  }
+  .weekly-table input::-webkit-inner-spin-button {
+    display: none;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  body > :not(main),
+  .no-print,
+  .weekly-notes h2 {
+    display: none !important;
+  }
+  .weekly-page {
+    max-width: none;
+    padding: 0;
+  }
+  /* 注意書きは消さず小さく詰めて、A4横1枚に収める */
+  .weekly-notes,
+  .weekly-notes li,
+  .weekly-notes p {
+    font-size: 7pt;
+    line-height: 1.3;
+    margin: 0;
+  }
+  .weekly-notes ul {
+    margin: 1mm 0 0;
+    padding-left: 4mm;
+  }
+}

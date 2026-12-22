@@ -1,0 +1,41 @@
+---
+// 印刷用1週間シート（#42）。性別・年齢・活動量から適量を出し、A4横1枚の記入シートを印刷する。
+// 記事ではなく道具（calculator と同じ扱い）。ヘッダ固定5項目には足さず、計算ページから案内する。
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { WeeklySheet } from '../components/WeeklySheet.tsx';
+import { DOSAGE_SOURCE } from '../core';
+import { PAGES } from '../lib/nav';
+
+const title = '食事バランスガイドの印刷用1週間シート：自分の適量と週合計つき（A4横）';
+const description =
+  '性別・年齢・活動量から食事バランスガイドの適量（つ）を出し、朝・昼・夕・間食×7日の記入欄と区分ごとの週合計がついたA4横の印刷用シートを作れる非公式ツールです。登録・保存なし。';
+---
+
+<BaseLayout title={title} description={description}>
+  <main class="container article weekly-page">
+    <h1 class="no-print">{title}</h1>
+    <p class="article-lead no-print">
+      性別・年齢・活動量を選ぶと、自分の適量（つ）が出ます。朝・昼・夕・間食の欄に食べた「つ」を書き込む（または入力する）と、
+      区分ごとの1週間の合計がわかります。入力は保存されません。
+    </p>
+
+    <WeeklySheet client:load />
+
+    <section class="weekly-notes">
+      <h2>ご利用にあたって</h2>
+      <ul>
+        <li>健康な成人（18歳以上）向けの目安です。18歳未満は対象外です。</li>
+        <li>医師・管理栄養士などから食事の指導を受けている方は、その指導に従ってください。</li>
+        <li>妊娠中・授乳中の方は、別の基準があります。このシートでは算出しません。</li>
+        <li>komameshi は非公式のツールで、診断や食事指導は行いません。</li>
+        <li>
+          活動量は「低い」（1日中座っていることがほとんど）と「ふつう以上」（それ以外）の2区分です。
+        </li>
+      </ul>
+      <p>
+        適量の出典：<a href={DOSAGE_SOURCE.url}>{DOSAGE_SOURCE.name}</a>（{DOSAGE_SOURCE.checkedAt} 確認）。
+        1日の「つ」を料理から数えるなら<a href={PAGES.calculator.href}>SV計算</a>が使えます。
+      </p>
+    </section>
+  </main>
+</BaseLayout>
