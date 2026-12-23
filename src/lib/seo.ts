@@ -18,7 +18,7 @@ const PUBLISHER = {
  * 引数を渡していない既存記事の公開日まで前へずれていた（reviewer 指摘 2026-08-03）。公開日は
  * ページ単位で lib/nav の ReadingPage.published が持ち、articleJsonLd は必ず受け取る。
  */
-export const CONTENT_UPDATED = '2026-11-12';
+export const CONTENT_UPDATED = '2026-12-23';
 
 /**
  * 読み物記事の Article JSON-LD を組む。headline/description に加え author・publisher・日付を必ず持たせる

@@ -1,5 +1,6 @@
 // ビルド出力（dist/）に対して、配信物の不変条件を検査する。
-// 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）。
+// 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）、
+// 早見表の絞り込み（#39）。
 // `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
 //
 // なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
@@ -209,6 +210,34 @@ for (const page of gaPages) {
     fail(`${page.route}: Consent Mode の既定値が出力されていない`);
   } else if (consentAt > loaderAt) {
     fail(`${page.route}: Consent Mode の既定値が gtag.js の loader より後に出ている`);
+  }
+}
+
+// 早見表（/dishes/）の外食・中食の絞り込み（#39）。CSS だけで動くので、規則が消えても見た目では気づけない。
+// 下の目印は pages/dishes.astro の出力と対になる契約文字列。
+const EATING_OUT_ROW_MARK = /class="dish-row is-eating-out"/g;
+const EATING_OUT_INPUT_MARK = 'id="eating-out-only"';
+const EATING_OUT_RULE_MARK =
+  /#dish-table[^{}]*:has\(\.dish-filter-input[^{}]*:checked\)[^{}]*\.dish-row[^{}]*:not\(\.is-eating-out\)[^{}]*\{display:none\}/;
+const dishesPage = all.find((page) => page.route === '/dishes/');
+if (!dishesPage) fail('/dishes/ が配信されていない');
+else {
+  const marked = JSON.parse(
+    fs.readFileSync(new URL('../src/data/eating-out-dishes.json', import.meta.url), 'utf8'),
+  );
+  const rows = (dishesPage.html.match(EATING_OUT_ROW_MARK) ?? []).length;
+  if (rows !== marked.length) {
+    fail(`/dishes/: 外食・中食の目印が付いた行が ${rows} 件 / データ ${marked.length} 件で不一致`);
+  }
+  if (!dishesPage.html.includes(EATING_OUT_INPUT_MARK)) {
+    fail('/dishes/: 外食・中食の絞り込みの切り替えが出ていない');
+  }
+  // CSS は HTML に埋め込まれることも、外部ファイルになることもある。
+  const stylesheets = matchAll(dishesPage.html, /href="(\/[^"]+\.css)"/g).map((href) =>
+    fs.readFileSync(path.join(DIST, href), 'utf8'),
+  );
+  if (![dishesPage.html, ...stylesheets].some((css) => EATING_OUT_RULE_MARK.test(css))) {
+    fail('/dishes/: 外食・中食の絞り込みの CSS 規則が配信されていない');
   }
 }
 
