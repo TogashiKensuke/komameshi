@@ -46,11 +46,19 @@ function hasCategory(dish: Pick<Dish, 'sv'>, category: Category): boolean {
 
 /**
  * その料理が SV を持つ区分を、CATEGORIES の正準順で返す（表示順をこの1箇所に固定する）。
- * 消費者: isCompositeDish（下）／core/calculator（計算ページの料理を区分ごとに分ける）。
+ * 主な消費者: svByCategory・isCompositeDish（下）／core/dish-pages／core/calculator／core/weekly-menu。
  * 表示テキストは lib/labels の dishSvText が sv を直接読む。
  */
 export function dishCategories(dish: Pick<Dish, 'sv'>): Category[] {
   return CATEGORIES.filter((category) => hasCategory(dish, category));
+}
+
+/**
+ * 料理を「区分と SV」の組に分ける（CATEGORIES の順）。Entry は1区分しか持てないので、
+ * 複数の区分を持つ料理を Entry にするとき（calculator / weekly-menu）はここで分ける。
+ */
+export function svByCategory(dish: Pick<Dish, 'sv'>): { category: Category; sv: number }[] {
+  return dishCategories(dish).map((category) => ({ category, sv: dishSv(dish, category) }));
 }
 
 /**

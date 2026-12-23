@@ -28,7 +28,7 @@
   font-size: 0.9em;
 }
 
-/* --- ビュー切替タブ（献立 / 買い物リスト / カレンダー / アーカイブ / 同期） --- */
+/* --- ビュー切替タブ（献立 / 特売から献立 / 買い物リスト / カレンダー / アーカイブ / 同期） --- */
 .views {
   position: sticky;
   top: 0;
@@ -52,7 +52,7 @@
   color: var(--color-muted);
   cursor: pointer;
 }
-/* タブが5つあるとスマホ幅では必ず折り返す。sticky で常時上部に居座るぶん、狭い画面では
+/* タブが6つあるとスマホ幅では必ず折り返す。sticky で常時上部に居座るぶん、狭い画面では
    文字と余白を詰めて2段目の高さを抑え、核心動線（過不足ゲージ）を押し下げすぎないようにする。 */
 @media (max-width: 480px) {
   .view-tab {
@@ -529,6 +529,7 @@
 .btn-add-day:hover {
   filter: brightness(1.06);
 }
+.btn-add:disabled,
 .btn-add-day:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -904,7 +905,8 @@
   font-family: var(--font-display);
   font-size: 1rem;
 }
-.calendar-copy-notice {
+/* 操作結果の案内（CalendarView のコピーと SaleMenuView の取り込みで共用）。 */
+.action-notice {
   margin: 0 0 0.8em;
   padding: 0.5em 0.7em;
   border-radius: var(--radius-sm);
@@ -1430,4 +1432,42 @@
     margin: 1mm 0 0;
     padding-left: 4mm;
   }
+}
+
+/* --- 特売から献立（#41）。食材の選択は .day-picker、日カードは .day を使う --- */
+.sale-lead {
+  margin: 0 0 1em;
+}
+.sale-warn {
+  margin: 0 0 1em;
+  color: var(--color-warn);
+  font-size: 0.9em;
+}
+.sale-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 1em;
+}
+.sale-day-heading {
+  margin: 0 0 0.4em;
+  font-size: 1.1em;
+}
+.sale-dishes {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.92em;
+}
+.sale-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.8em;
+  margin: 1.2em 0 1em;
+}
+.sale-items {
+  margin: 1.2em 0 0;
+  font-size: 0.92em;
+}
+.sale-items summary {
+  cursor: pointer;
 }

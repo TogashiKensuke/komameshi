@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { hasAnyEntries, planHasAnyEntries } from '../core';
 import type { Plan } from '../core';
 import { PlanView } from './PlanView';
+import { EMPTY_SALE_DRAFT, SaleMenuView } from './SaleMenuView';
 import { ShoppingList } from './ShoppingList';
 import { CalendarView } from './CalendarView';
 import { ArchiveView } from './ArchiveView';
@@ -16,10 +17,11 @@ import { todayIso } from '../lib/clock';
 import { ARCHIVE_NOT_SYNCED_HINT } from '../lib/labels';
 import '../styles/app.css';
 
-type View = 'plan' | 'shopping' | 'calendar' | 'archive' | 'sync';
+type View = 'plan' | 'sale' | 'shopping' | 'calendar' | 'archive' | 'sync';
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'plan', label: '献立' },
+  { id: 'sale', label: '特売から献立' },
   { id: 'shopping', label: '買い物リスト' },
   { id: 'calendar', label: 'カレンダー' },
   { id: 'archive', label: 'アーカイブ' },
@@ -35,6 +37,7 @@ function initPlan(): Plan {
 function AppInner() {
   const [plan, dispatch] = useReducer(planReducer, undefined, initPlan);
   const [view, setView] = useState<View>('plan');
+  const [saleDraft, setSaleDraft] = useState(EMPTY_SALE_DRAFT);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // 変更のたびに localStorage へ保存（#3 で前倒し。同期コードは #6 P4）。
@@ -82,6 +85,9 @@ function AppInner() {
       </nav>
 
       {view === 'plan' && <PlanView plan={plan} dispatch={dispatch} />}
+      {view === 'sale' && (
+        <SaleMenuView plan={plan} dispatch={dispatch} draft={saleDraft} onDraftChange={setSaleDraft} />
+      )}
       {view === 'shopping' && <ShoppingList plan={plan} />}
       {view === 'calendar' && <CalendarView plan={plan} dispatch={dispatch} />}
       {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}

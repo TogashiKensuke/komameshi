@@ -152,7 +152,7 @@ describe('CalendarView（コピー）', () => {
     });
     expect(action.ids).toHaveLength(2);
     expect(new Set(action.ids).size).toBe(2); // id は重複しない
-    expect(container.querySelector('.calendar-copy-notice')?.textContent).toContain('2品');
+    expect(container.querySelector('.action-notice')?.textContent).toContain('2品');
   });
 
   it('同じコピー先への二度押しを止める（黙って2倍入るのを防ぐ）', () => {
