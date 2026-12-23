@@ -57,8 +57,8 @@ ADR-0002 で「単一 Astro プロジェクト（React islands）」に確定:
     `charset.test.ts` ＝ソースの文字種）。対応するモジュールが無いので `foo.ts`/`foo.test.ts` の対にならない
 - `netlify/functions/` … Netlify Functions（`sync.mts` 同期コードの保存/取得/削除。Blobs 使用）。`netlify.toml` で設定
 - `src/styles/` … 共通 CSS（`global.css` デザイントークン / `app.css` ツール）
-- `src/core/` … ドメイン型と純粋ロジック（`types` / `plan` 不変更新 / `date` ISO日付 / `balance` 過不足判定 / `shopping` 買い物リスト / `calendar` 月グリッド表示 / `export` CSV・.ics 書き出し / `examples` 補完 / `dishes` 料理別SV早見表 / `url` / `index` 集約）。フレームワーク非依存
-- `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2 / `dishes.json` 公式つ(SV)早見表100品・ADR-0005）
+- `src/core/` … ドメイン型と純粋ロジック（`types` / `plan` 不変更新 / `date` ISO日付 / `balance` 過不足判定 / `shopping` 買い物リスト / `calendar` 月グリッド表示 / `export` CSV・.ics 書き出し / `examples` 補完 / `dishes` 料理別SV早見表 / `eating-out` 外食・中食の目印 / `url` / `index` 集約）。フレームワーク非依存
+- `src/data/` … 静的データ（`targets.json` 目標SV §4・A-1 / `examples.json` 料理例 §5・A-2 / `dishes.json` 公式つ(SV)早見表100品・ADR-0005 / `eating-out-dishes.json` 外食・中食の目印＝本サイト独自の分類）
 - `src/env.d.ts` … Astro / PWA 仮想モジュールの型
 - `public/` … 静的配信物（`favicon.svg` / `favicon.ico` raster フォールバック / `icons/`）
 - `scripts/generate-icons.mjs` … アイコン生成（`pnpm icons`）

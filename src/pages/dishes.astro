@@ -8,7 +8,15 @@
 import ArticleLayout from '../layouts/ArticleLayout.astro';
 import AdSlot from '../components/AdSlot.astro';
 import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
-import { DISH_GENRES, DISHES, dishesByGenre, hasDishPage, isCompositeDish } from '../core';
+import {
+  DISH_GENRES,
+  DISHES,
+  dishesByGenre,
+  eatingOutDishes,
+  hasDishPage,
+  isCompositeDish,
+  isEatingOutDish,
+} from '../core';
 import type { Category } from '../core';
 import { CATEGORY_LABELS, DISH_GENRE_LABELS, dishSvText } from '../lib/labels';
 import { MAFF_SV_CRITERIA_URL, MAFF_SV_TABLE_URL } from '../lib/links';
@@ -27,6 +35,9 @@ const CRITERIA: { category: Category; basis: string }[] = [
   { category: 'shusai', basis: '主材料に由来するたんぱく質 約6g' },
 ];
 
+// 本サイト独自の目印（core/eating-out.ts）の表示名。凡例と各行のバッジで共有する。
+const EATING_OUT_LABEL = '外食・中食';
+
 // 件数は DISHES から導出する（本文・lead・description に手書きの「100品」を置かない。craftsman 指摘 2026-08-04）。
 const description = `カレーライスは主食2つ・副菜2つ・主菜2つ。丼もの・麺類・グラタンまで、料理名から「つ（SV）」の内訳を引ける農林水産省の早見表${DISHES.length}品。複合料理を主食・副菜・主菜に分けて数えるコツも解説します。`;
 
@@ -43,6 +54,10 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
   lead={`カレーライスやラーメンのように、1皿で複数の区分にまたがる料理は「何つ」と数えればいいのか。公式の早見表${DISHES.length}品を、料理名から引ける形にまとめました。`}
   jsonLd={jsonLd}
 >
+  <p>
+    料理名からすぐ引きたい方は<a href="#dish-table">早見表へ</a>。外食・中食でもよく食べる料理だけに絞ることもできます。
+  </p>
+
   <section>
     <h2>複合料理は「分けて」数える</h2>
     <p>
@@ -117,12 +132,26 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
     </dl>
   </section>
 
-  <section>
+  <section id="dish-table">
     <h2>料理別「つ（SV）」早見表</h2>
     <p>
       公式の早見表に載っている{DISHES.length}品です。<span class="dish-badge">複合</span>
       が付いているものが、2つ以上の区分にまたがる複合料理です。数字の無い区分は「0つ」を意味します。
       リンクのある料理は、数え方のポイントや1日の目安との比較、足りない区分を補う組み合わせの例を個別のページで解説しています。
+    </p>
+    {/* 絞り込みは CSS だけで行う（下の style の #dish-table:has(...)）。
+        :has() 非対応の古いブラウザでは切り替えを隠し、全品とバッジだけを見せる。 */}
+    <input type="checkbox" id="eating-out-only" class="dish-filter-input" />
+    <label for="eating-out-only" class="dish-filter-label">
+      外食・中食でもよく食べる料理だけ表示（{eatingOutDishes().length}品）
+    </label>
+    <p class="note-text dish-note">
+      <span class="dish-badge dish-badge-eating-out">{EATING_OUT_LABEL}</span>
+      は、店で1食として頼む料理と、持ち帰りや惣菜の定番に<strong>本サイトの判断で付けた目印</strong>で、
+      公式の分類や統計ではありません。
+      ハンバーグや刺身のような、揚げ物以外の定食のおかずには付けていません。
+      「つ」はどれも公式の早見表の値で、<strong>店や商品ごとの値ではありません</strong>。
+      ごはんの盛りや具の量で実際の「つ」は変わります。
     </p>
     {
       byGenre.map(({ genre, dishes }) => (
@@ -130,10 +159,11 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
           <h3>{DISH_GENRE_LABELS[genre]}</h3>
           <dl class="dish-list">
             {dishes.map((dish) => (
-              <div class="dish-row">
+              <div class:list={['dish-row', { 'is-eating-out': isEatingOutDish(dish) }]}>
                 <dt>
                   {hasDishPage(dish) ? <a href={dishPageHref(dish)}>{dish.name}</a> : dish.name}
                   {isCompositeDish(dish) && <span class="dish-badge">複合</span>}
+                  {isEatingOutDish(dish) && <span class="dish-badge dish-badge-eating-out">{EATING_OUT_LABEL}</span>}
                 </dt>
                 <dd>{dishSvText(dish)}</dd>
               </div>
@@ -224,8 +254,9 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
   .dish-row dt {
     margin: 0;
     font-weight: 700;
-    /* 料理名の列幅をそろえて内訳を縦に読ませる。溢れる長い名前は折り返して次行に流す。 */
-    flex: 0 0 auto;
+    /* 料理名の列幅をそろえて内訳を縦に読ませる。溢れる長い名前は折り返して次行に流す。
+       縮むのを許すのは、バッジが2つ付く行が狭い画面で横にはみ出さないようにするため。 */
+    flex: 0 1 auto;
     min-width: 12em;
   }
   .dish-criteria-row dd,
@@ -245,6 +276,37 @@ const jsonLd = articleJsonLd(PAGES.dishes.title, description, PAGES.dishes.publi
     font-size: 0.72rem;
     font-weight: 700;
     vertical-align: 0.1em;
+    white-space: nowrap;
+  }
+  /* 公式の値から機械的に決まる「複合」と、本サイト独自の目印を見分けられるように色を変える。 */
+  .dish-badge-eating-out {
+    background: var(--color-surface);
+    color: var(--color-muted-strong);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .dish-note > .dish-badge:first-child {
+    margin-left: 0;
+  }
+
+  .dish-filter-input {
+    width: 1.15em;
+    height: 1.15em;
+    margin: 0 0.4em 0 0;
+    vertical-align: -0.2em;
+    accent-color: var(--color-brand);
+  }
+  .dish-filter-label {
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #dish-table:has(.dish-filter-input:checked) .dish-row:not(.is-eating-out) {
+    display: none;
+  }
+  @supports not selector(:has(*)) {
+    .dish-filter-input,
+    .dish-filter-label {
+      display: none;
+    }
   }
 
   .dish-genre {
