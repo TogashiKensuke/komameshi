@@ -20,9 +20,9 @@ import {
   mealLabel,
   WEEKDAY_LABELS,
 } from '../lib/labels';
-import { todayIso } from '../lib/clock';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
+import { useToday } from './useToday';
 import { WeeklyReview } from './WeeklyReview';
 
 // 「カレンダー」ビュー（#19）: 編集中の献立とアーカイブ（履歴）を日付で1つの月グリッドに並べ、
@@ -36,21 +36,11 @@ export function CalendarView({
   plan: Plan;
   dispatch: (action: PlanAction) => void;
 }) {
-  const [today, setToday] = useState(todayIso);
+  const today = useToday();
   const currentMonth = clampMonth(monthOf(today));
   const [month, setMonth] = useState<YearMonth>(currentMonth);
   const [selected, setSelected] = useState<string | null>(null);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
-
-  // 描画のたびに現在時刻を読むと表示が揺れるので state に固定する。ただし PWA は
-  // ホーム画面から起動したまま日付を跨ぐので、画面に戻ってきたタイミングで取り直す。
-  useEffect(() => {
-    const refresh = () => {
-      if (!document.hidden) setToday(todayIso());
-    };
-    document.addEventListener('visibilitychange', refresh);
-    return () => document.removeEventListener('visibilitychange', refresh);
-  }, []);
 
   // コピー結果の案内は「その日を見ている間」だけのもの。表示対象が動いたら必ず消す
   // （リセットを遷移ごとに書くと付け忘れるので、依存配列1箇所に集約する）。
@@ -170,7 +160,7 @@ export function CalendarView({
           <h3 className="calendar-detail-title">{formatDayDate(selected)}</h3>
           {/* このビュー唯一の書き込み（コピー）の結果は別タブにしか現れないので、読み上げにも乗せる。 */}
           {copyNotice && (
-            <p className="calendar-copy-notice" role="status">
+            <p className="action-notice" role="status">
               {copyNotice}
             </p>
           )}

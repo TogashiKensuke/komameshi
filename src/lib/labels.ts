@@ -1,8 +1,10 @@
 import {
+  addDaysIso,
   CATEGORIES,
   categoryTotalsOf,
   defaultDayLabel,
   MAX_ARCHIVE,
+  MAX_DAYS,
   parseIso,
   weekdayOf,
 } from '../core';
@@ -14,6 +16,7 @@ import type {
   DishGenre,
   Entry,
   Meal,
+  SaleIngredientGroup,
   SvRange,
   TargetTier,
 } from '../core';
@@ -155,7 +158,7 @@ export function archivedDayLabel(day: Pick<Day, 'date' | 'label'>): string {
 
 /**
  * 編集中の日の表示。日付があれば「7/1（火）」、無ければ**配列位置**の通し番号「N日目」。
- * 消費者: ShoppingList の日選択／CalendarView のコピー先選択。
+ * 消費者: ShoppingList の日選択／CalendarView のコピー先選択／SaleMenuView の日見出しと取り込みの確認。
  */
 export function activeDayLabel(day: Pick<Day, 'date'>, index: number): string {
   return day.date ? formatDayDate(day.date) : defaultDayLabel(index + 1);
@@ -167,7 +170,7 @@ export function activeDayLabel(day: Pick<Day, 'date'>, index: number): string {
 // 「古い記録」と書かないのは、それだと日付が古い記録が消えると読めてしまい、実挙動と食い違うため
 // （core/plan.ts の archiveDay は退避順の先頭を落とす）。
 
-/** アーカイブが端末内だけに在ることの注意。保存失敗バナーと書き出しの注記で共有する。 */
+/** アーカイブが端末内だけに在ることの注意。保存失敗バナー・書き出しの注記・特売献立の取り込み確認で共有する。 */
 export const ARCHIVE_NOT_SYNCED_HINT =
   'アーカイブした過去の記録は別端末と同期されません（この端末にだけあります）。';
 
@@ -189,6 +192,45 @@ export function archiveEvictConfirm(evictedLabel: string): string {
     `控えが必要なら、いったん取りやめて「アーカイブ」タブで書き出してください。続けますか？`
   );
 }
+
+// 特売からの1週間献立（#41）の文言。
+export const SALE_INGREDIENT_GROUP_LABELS: Record<SaleIngredientGroup, string> = {
+  meat: '肉',
+  seafood: '魚介',
+  eggSoy: '卵・大豆製品',
+  vegetable: '野菜・きのこ・いも',
+  milk: '牛乳・乳製品',
+  fruit: '果物',
+};
+
+/** 献立から入れた食材の量が何を含まないか。献立の画面と買い物リストで共有する。 */
+export const INGREDIENT_AMOUNT_SCOPE = '皮や芯などの食べない部分と、調味料は含みません。';
+
+/** 取り込みの確認ダイアログ本文（入れ替わる日と、アーカイブから戻すときの制約を伝えて同意を取る）。 */
+export function importConfirm({
+  archivedLabels,
+  startDate,
+  fillsArchive,
+}: {
+  archivedLabels: string[];
+  startDate: string;
+  /** 取り込むとアーカイブが上限に届くか。届くと、日を退避して空きを作る前に1件消す必要がある。 */
+  fillsArchive: boolean;
+}): string {
+  const period = `${formatDayDate(startDate)}〜${formatDayDate(addDaysIso(startDate, MAX_DAYS - 1))}`;
+  return (
+    `編集中の献立を、${period} の${MAX_DAYS}日分に入れ替えます。記録済みの ${archivedLabels.join('、')} は「アーカイブ」へ移ります（消えません）。\n` +
+    `${ARCHIVE_NOT_SYNCED_HINT}\n` +
+    `前の記録はすぐには戻せません。日付が重なる日は、編集中の同じ日付の日を先にアーカイブすると復元できます。重ならない日も、編集中のどれか1日をアーカイブして空きを作る必要があります。` +
+    (fillsArchive
+      ? `取り込むとアーカイブが上限（${MAX_ARCHIVE}件）になるので、その前に「アーカイブ」タブで不要な記録を1件削除してください。`
+      : '') +
+    `\n続けますか？`
+  );
+}
+
+/** 取り込むとアーカイブの古い記録が消えてしまうため、止めているときの案内。 */
+export const IMPORT_ARCHIVE_FULL_NOTICE = `アーカイブの上限（${MAX_ARCHIVE}件）を超えて古い記録が消えてしまうため、取り込めません。「アーカイブ」タブで控えを書き出し、不要な記録を削除してからお試しください。`;
 
 // 食材メモ（買い物リストのもと）の UI 文言。目的（買い物用の食材メモ）が伝わるようにする（#10）。
 // ここに寄せるのは「意味を説明する見出し・補足文」だけ。フォームの placeholder/aria（"食材"/"単位"等）は

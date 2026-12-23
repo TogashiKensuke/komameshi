@@ -1,5 +1,5 @@
 import { findDishBySlug } from './dish-pages';
-import { DISHES, dishCategories, dishesByGenre } from './dishes';
+import { DISHES, dishCategories, dishesByGenre, svByCategory } from './dishes';
 import { EXAMPLES } from './examples';
 import { CATEGORIES, DISH_GENRES } from './types';
 import type { Category, CategoryExample, Day, Dish, DishGenre, Entry } from './types';
@@ -86,14 +86,14 @@ export function calculatorSuggestionPool(): CategoryExample[] {
 
 /**
  * 選んだ料理を、過不足判定に渡せる Day に詰め替える。複合料理（カレーライス等）は区分ごとに1件ずつに分ける
- * （Entry は1区分しか持てないため）。id は表示にしか使わないので位置から振る。
+ * （svByCategory）。id は表示にしか使わないので位置から振る。
  */
 export function calculatorDay(items: CalculatorItem[]): Day {
   const entries: Entry[] = items.flatMap((item, i) =>
-    dishCategories(item).map((category) => ({
+    svByCategory(item).map(({ category, sv }) => ({
       id: `${i}-${category}`,
       category,
-      sv: item.sv[category]!,
+      sv,
       dishName: item.name,
     })),
   );

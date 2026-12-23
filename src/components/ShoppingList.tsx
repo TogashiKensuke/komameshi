@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aggregateShoppingList, keyOf, toMarkdown } from '../core';
 import type { Plan } from '../core';
-import { activeDayLabel } from '../lib/labels';
+import { activeDayLabel, INGREDIENT_AMOUNT_SCOPE } from '../lib/labels';
 import { shoppingRows } from '../lib/exporters';
 import { downloadCsv, downloadTsv } from '../lib/download';
 import { ExportGroup } from './ExportGroup';
@@ -85,6 +85,11 @@ export function ShoppingList({ plan }: { plan: Plan }) {
             </li>
           ))}
         </ul>
+      )}
+      {items.length > 0 && (
+        <p className="app-note">
+          「特売から献立」で入れた食材の量は目安です。{INGREDIENT_AMOUNT_SCOPE}
+        </p>
       )}
 
       <ExportGroup title="買い物リストを書き出し" note="CSV は Excel・Google スプレッドシートで開けます。">

@@ -416,7 +416,8 @@ export function nextDayLabelForPlan(plan: Plan): string {
   return nextDayLabel([...plan.days, ...archivedDays(plan)]);
 }
 
-// --- 新しい日の既定値（label と date）。日を作る経路はすべてここを通す。 ---
+// --- 新しい日の既定値（label と date）。日を作る経路はここを通す
+//     （例外: 特売からの1週間献立は、利用者が選んだ開始日から決める。weekly-menu.ts の weeklyMenuDays）。 ---
 
 // 既定の日付。today から未来へ1日ずつ進み、アクティブにもアーカイブにも使われていない最初の日を返す。
 // archive まで避けるのは、同じ日付の日がアクティブにあるとその履歴を**復元できなくなる**ため
@@ -436,7 +437,7 @@ function nextFreeDate(plan: Plan, today: string): string | undefined {
 }
 
 /**
- * 新しい日に入れる既定値。label と date を対で返す唯一の出所で、日を作る経路は全部これを使う
+ * 新しい日に入れる既定値。label と date を対で返す唯一の出所で、日を1つずつ足す経路は全部これを使う
  * （PlanView の「＋日を追加」／ensureAtLeastOneDay の補充）。
  * today は現在時刻に依存するので呼び出し側が解決して渡す（この関数は純粋なまま）。
  * 方針の背景は docs/decisions/0004（日付を必須にしない理由）。
