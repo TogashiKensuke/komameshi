@@ -12,7 +12,8 @@ vi.mock('../lib/clock', () => ({ todayIso: () => '2026-07-19' }));
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  vi.clearAllMocks(); // restoreAllMocks は vi.mock 内の vi.fn() の履歴を消さないので、両方要る
+  vi.restoreAllMocks();
 });
 
 function planWithArchive(archiveCount: number, activeCount = 1): Plan {

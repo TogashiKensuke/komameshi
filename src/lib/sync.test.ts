@@ -17,7 +17,7 @@ const plan: Plan = {
 const CODE = 'ABCD234567'; // 10桁・許可文字のみ
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('generateSyncCode', () => {

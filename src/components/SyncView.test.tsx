@@ -33,7 +33,7 @@ function envelopeFetch() {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function typeExistingCode(container: HTMLElement, value: string) {

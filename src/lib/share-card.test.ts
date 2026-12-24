@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { canShareFile, shareFile } from './share-card';
 
 // 画像の描画（canvas）は jsdom に無いので、ここでは「どう渡すか」の分岐だけを見る。
-afterEach(() => vi.restoreAllMocks());
 
 const file = new File(['x'], 'a.png', { type: 'image/png' });
 
