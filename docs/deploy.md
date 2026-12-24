@@ -6,7 +6,7 @@
 
 ## 1. Netlify サイト作成（★）
 - Netlify で新規サイト → リポジトリ `TogashiKensuke/komameshi` を連携。
-- ビルド設定は `netlify.toml` が持つ（`command = pnpm build` / `publish = dist` / `NODE_VERSION = 20` /
+- ビルド設定は `netlify.toml` が持つ（`command = pnpm build` / `publish = dist` / `NODE_VERSION` /
   `functions = netlify/functions`）。ダッシュボード側は空でよい。
 - 出力は静的（Astro `output: static`）＋ Netlify Functions（同期コード）。SSR アダプタは不要。
 - Netlify Blobs は Netlify 実行環境が自動構成（秘密鍵不要）。`.env` はコミットしない。

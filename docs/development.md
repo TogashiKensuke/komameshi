@@ -4,9 +4,9 @@
 
 ## 前提環境
 - OS: Windows 11（開発機）
-- Node.js: 20 LTS 以上（開発機は v24 系で動作確認）
+- Node.js: `package.json` の `engines` の範囲（開発機は v24 系）。本番ビルドの系列は `netlify.toml` の `NODE_VERSION`。
+  22 系の下限は `sitemap`（`@astrojs/sitemap` の依存）の要求に合わせている。部品を更新したら見直す
 - パッケージマネージャ: pnpm 9（`packageManager` にピン止め）
-- 部品を更新するとき: 版を留めている部品がある。先に `netlify.toml` の `NODE_VERSION` のコメントを見る
 
 ## セットアップ
 `pnpm install`
@@ -17,7 +17,7 @@
 - `pnpm preview` … ビルド成果物をローカル配信（PWA / SW の挙動確認はこの preview で行う。
   `pnpm dev` では SW は無効＝`devOptions.enabled: false`）
 - `pnpm icons` … `public/favicon.svg` から PWA アイコン(PNG, `public/icons/`) と raster フォールバック favicon(`public/favicon.ico`) を再生成（いずれもコミット）
-- `pnpm og` … `src/lib/og.ts` の対象ページごとに OGP 画像（`public/og/*.png` ＋ `manifest.json`）を再生成（コミット）。ページの見出し・`global.css` の色・`scripts/og-template.mjs` を変えたら再実行（`src/lib/og.test.ts` が作り直し忘れを落とす）。開発機の日本語フォントで描く。Node 22.6 以上が必要
+- `pnpm og` … `src/lib/og.ts` の対象ページごとに OGP 画像（`public/og/*.png` ＋ `manifest.json`）を再生成（コミット）。ページの見出し・`global.css` の色・`scripts/og-template.mjs` を変えたら再実行（`src/lib/og.test.ts` が作り直し忘れを落とす）。開発機の日本語フォントで描く
 
 ### 広告・計測の配線を触ったときのローカル検証
 `scripts/check-dist.mjs` の広告／GA 系の検査は **env が設定されているときだけ走る**。素の `pnpm build` や
