@@ -6,6 +6,7 @@
 - OS: Windows 11（開発機）
 - Node.js: 20 LTS 以上（開発機は v24 系で動作確認）
 - パッケージマネージャ: pnpm 9（`packageManager` にピン止め）
+- 部品を更新するとき: 版を留めている部品がある。先に `netlify.toml` の `NODE_VERSION` のコメントを見る
 
 ## セットアップ
 `pnpm install`
