@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22 # netlify.toml の NODE_VERSION と同じ系列にそろえる
           cache: pnpm
 
       - name: Install dependencies

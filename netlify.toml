@@ -6,11 +6,12 @@
   publish = "dist"
 
 [build.environment]
-  # Astro/PWA ビルドに使う Node。開発機は v24 系だが LTS で固定しておく。
-  # Node 20 の間は pnpm-lock.yaml で @astrojs/sitemap を 3.7.4、unifont を 0.7.4 に留める
-  # （次の版から依存が Node 22 以上を要求する）。`pnpm update` で一緒に上がるので、更新後に lock を確認すること。
-  # ここを 22.22.1 以上へ上げたら、留めなくてよい。
-  NODE_VERSION = "20"
+  # ビルドに使う Node。22 系の修正版を取り込めるようメジャーだけ指定する（22 系のサポート終了は 2027-04-30）。
+  # CI（.github/workflows/gate.yml）の node-version と同じ系列にそろえる。下限は package.json の engines
+  # （下回っても pnpm install は警告だけで止まらない）。
+  # Functions の実行 Node も既定ではこの系列に従う。管理画面の AWS_LAMBDA_JS_RUNTIME があればそちらが優先され、
+  # AWS での廃止が近い系列は Netlify が別の版に切り替える。
+  NODE_VERSION = "22"
 
 # 本番配信の env。AdSense 配信 slot（#17/#15）と GA4 測定 ID（#24）。pub は定数直書き、slot と測定 ID は
 # 公開情報（HTML に出る）なので git 管理でよい。

@@ -28,13 +28,9 @@ describe('OGP 画像（#32）', () => {
     expect(manifest).toEqual(expected);
   });
 
-  // 型除去の無い Node（22.6 未満。netlify.toml のビルド用 Node 20 など）では走らせない。
-  const [major, minor] = process.versions.node.split('.').map(Number);
-  const nodeCanStripTypes = major > 22 || (major === 22 && minor >= 6);
-
-  it.skipIf(!nodeCanStripTypes)('生成スクリプトが Node から og.ts を直接読める（nav.ts に値の import を足すと壊れる経路の検査）', () => {
+  it('生成スクリプトが Node から og.ts を直接読める（nav.ts に値の import を足すと壊れる経路の検査）', () => {
     // vitest は拡張子なしの import を解決してしまうので、この経路は Node 本体で確かめるしかない。
-    // 型除去は Node 22.6 以上で、23.6 未満はフラグが要る（`pnpm og` も同じフラグで起動する）。
+    // 型除去は Node 23.6 未満ではフラグが要る（`pnpm og` も同じフラグで起動する）。
     const out = execFileSync(
       process.execPath,
       ['--experimental-strip-types', '--input-type=module', '-e', "const m = await import('./src/lib/og.ts'); console.log(m.OG_TARGETS.length)"],
