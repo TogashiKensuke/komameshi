@@ -5,7 +5,10 @@ import { DayEditor } from './DayEditor';
 import { formatDayDate } from '../lib/labels';
 import type { Day } from '../core';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function datedDay(): Day {
   return { id: 'd1', label: '1日目', date: '2026-07-01', entries: [] };
