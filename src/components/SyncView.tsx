@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { hasAnyEntries } from '../core';
 import type { Plan } from '../core';
-import { clearPlanBackup, loadPlanBackup, savePlanBackup } from '../lib/persistence';
+import { clearPlanBackup, loadPlanBackup, readUnreadableCopy, savePlanBackup } from '../lib/persistence';
 import {
   clearSyncCode,
   deletePlan,
@@ -33,7 +33,7 @@ export function SyncView({
   dispatch: (action: PlanAction) => void;
   /**
    * false になるのは、読めなかった元データを控えにできていない間（#56）。置き換えた献立が端末に残らないので、
-   * 取り込みと「元に戻す」を止め（退避だけが消えるため）、アップロードには確認を挟む。
+   * 取り込みと「元に戻す」を止める（退避だけが消えるため）。アップロードの確認は confirmUpload を参照。
    */
   canSave: boolean;
 }) {
@@ -117,18 +117,24 @@ export function SyncView({
     });
   }
 
-  function upload() {
-    if (!code) return;
-    // 取り込みを止めている間は、押せるのがサーバを上書きする側だけになる。画面の献立はほぼ空のことが多いので確かめる（#56）。
-    // 控えを残せた場合（canSave）は、読めなかった直後でもふだんどおり確認なしで送る。
-    if (
-      !canSave &&
-      !confirm(
+  // 保存データを読めなかった端末では、画面の献立がほぼ空のことが多い。サーバの正常な献立を黙って上書きしないよう確かめる。
+  // 控えの有無は押した時点の端末の中身で見る（別のタブで消えたり、できたりするため）。
+  function confirmUpload(): boolean {
+    if (!canSave) {
+      return confirm(
         'この端末の保存データを読み込めていません。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
-      )
-    ) {
-      return;
+      );
     }
+    if (readUnreadableCopy() !== null) {
+      return confirm(
+        'この端末には、読み込めなかった保存データの控えが残っています。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
+      );
+    }
+    return true;
+  }
+
+  function upload() {
+    if (!code || !confirmUpload()) return;
     void run(async () => {
       await pushPlan(code, plan);
       return 'この端末の内容を保存しました（アップロード）。';
