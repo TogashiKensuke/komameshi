@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { hasAnyEntries } from '../core';
 import type { Plan } from '../core';
 import { clearPlanBackup, loadPlanBackup, readUnreadableCopy, savePlanBackup } from '../lib/persistence';
@@ -7,11 +7,14 @@ import {
   deletePlan,
   generateSyncCode,
   getSyncCode,
+  isServerPlanUnreadable,
   isValidSyncCode,
   normalizeSyncCode,
   pullEnvelope,
   pushPlan,
+  SERVER_PLAN_UNREADABLE_MESSAGE,
   setSyncCode,
+  UnreadableServerPlanError,
 } from '../lib/sync';
 import type { SyncEnvelope } from '../lib/sync';
 import type { PlanAction } from '../lib/planReducer';
@@ -28,14 +31,17 @@ export function SyncView({
   plan,
   dispatch,
   canSave,
+  onBusyChange,
 }: {
   plan: Plan;
   dispatch: (action: PlanAction) => void;
   /**
    * false になるのは、読めなかった元データを控えにできていない間（#56）。置き換えた献立が端末に残らないので、
-   * 取り込みと「元に戻す」を止める（退避だけが消えるため）。アップロードの確認は confirmUpload を参照。
+   * 取り込みと「元に戻す」を止める（退避だけが消えるため）。アップロードの確認は uploadWarning を参照。
    */
   canSave: boolean;
+  /** 通信の開始と終了を伝える。通信中に別のタブへ移っても、この画面を残してもらうため（#62）。 */
+  onBusyChange: (busy: boolean) => void;
 }) {
   const [code, setCode] = useState<string | null>(() => getSyncCode());
   const [input, setInput] = useState('');
@@ -43,34 +49,41 @@ export function SyncView({
   // 退避があればリロード後も「元に戻す」を出せる（undo が取り込み直後だけに閉じないように）。
   const [canUndo, setCanUndo] = useState(() => loadPlanBackup() !== null);
   const busy = status.kind === 'busy';
+  // 通信中も献立は編集できる。取り込みの確認と退避は、押した時点ではなく通信が終わった時点の献立で行う（#62）。
+  const latestPlan = useRef(plan);
+  latestPlan.current = plan;
 
   // 取り込み（全置換）の確認。ローカルに実データが無ければ初回セットアップとみなし確認を省く。
   function confirmReplace(savedAt: number): boolean {
-    if (!hasAnyEntries(plan.days)) return true;
+    if (!hasAnyEntries(latestPlan.current.days)) return true;
     return confirm(
       `サーバの内容（保存日時: ${formatDate(savedAt)}）でこの端末を置き換えます。` +
         `現在の内容は失われます（「元に戻す」で1回だけ戻せます）。よろしいですか？`,
     );
   }
 
-  async function run(fn: () => Promise<string>) {
+  // errorNote は、失敗したときの文言の後ろに必ず添える注意。
+  async function run(fn: () => Promise<string>, errorNote = '') {
     setStatus({ kind: 'busy' });
+    onBusyChange(true);
     try {
       setStatus({ kind: 'ok', message: await fn() });
     } catch (e) {
       // HTTP エラーは sync.ts が日本語で throw する。fetch 自体の失敗（オフライン等）は日本語に寄せる。
       const message =
-        e instanceof Error && e.message.startsWith('同期')
+        e instanceof UnreadableServerPlanError || (e instanceof Error && e.message.startsWith('同期'))
           ? e.message
           : '通信に失敗しました。ネットワーク環境をご確認ください。';
-      setStatus({ kind: 'error', message });
+      setStatus({ kind: 'error', message: `${message}${errorNote}` });
+    } finally {
+      onBusyChange(false);
     }
   }
 
   // サーバ内容でローカルを置き換える（置換前を退避して元に戻せるようにする）。
   // 退避できた時だけ「元に戻す」を出す。失敗したら、戻せると思わせないよう戻り値で伝える。
   function adopt(envelope: SyncEnvelope): { backedUp: boolean } {
-    const backedUp = savePlanBackup(plan);
+    const backedUp = savePlanBackup(latestPlan.current);
     dispatch({ type: 'replacePlan', plan: envelope.plan });
     setCanUndo(backedUp);
     return { backedUp };
@@ -88,13 +101,19 @@ export function SyncView({
   const CODE_NOT_SAVED_NOTE =
     ' なお、このコードをこの端末に保存できませんでした。画面を閉じる前に必ずお控えください。';
 
+  // 送った後（通信中）に献立が変わっていたら、「保存しました」が足した分まで含むと誤解させない（#62）。
+  function unsentChangesNote(sent: Plan): string {
+    const { days, targetTier } = latestPlan.current;
+    return days === sent.days && targetTier === sent.targetTier ? '' : '通信中の変更は含まれていません。';
+  }
+
   function start() {
     const newCode = generateSyncCode();
     const codeSaved = setSyncCode(newCode);
     setCode(newCode);
     void run(async () => {
       await pushPlan(newCode, plan);
-      return `コードを発行し、この端末の内容を保存しました。${codeSaved ? '' : CODE_NOT_SAVED_NOTE}`;
+      return `コードを発行し、この端末の内容を保存しました。${unsentChangesNote(plan)}${codeSaved ? '' : CODE_NOT_SAVED_NOTE}`;
     });
   }
 
@@ -107,37 +126,40 @@ export function SyncView({
     const codeSaved = setSyncCode(normalized);
     setCode(normalized);
     setInput('');
+    const codeNote = codeSaved ? '' : CODE_NOT_SAVED_NOTE;
     void run(async () => {
       const env = await pullEnvelope(normalized);
-      const codeNote = codeSaved ? '' : CODE_NOT_SAVED_NOTE;
       if (!env) return `このコードにはまだ保存がありません。アップロードで保存できます。${codeNote}`;
       if (!confirmReplace(env.updatedAt)) return `取り込みをキャンセルしました。${codeNote}`;
       const { backedUp } = adopt(env);
       return `${adoptedMessage(backedUp)}（保存日時: ${formatDate(env.updatedAt)}）${codeNote}`;
-    });
+    }, codeNote);
   }
 
-  // 保存データを読めなかった端末では、画面の献立がほぼ空のことが多い。サーバの正常な献立を黙って上書きしないよう確かめる。
-  // 控えの有無は押した時点の端末の中身で見る（別のタブで消えたり、できたりするため）。
-  function confirmUpload(): boolean {
-    if (!canSave) {
-      return confirm(
-        'この端末の保存データを読み込めていません。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
-      );
-    }
-    if (readUnreadableCopy() !== null) {
-      return confirm(
-        'この端末には、読み込めなかった保存データの控えが残っています。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
-      );
-    }
-    return true;
+  // サーバの献立を黙って上書きしてはいけない理由。無ければ null（ふだんのアップロード）。
+  function uploadWarning(target: string): string | null {
+    // 保存データを読めなかった端末では、画面の献立がほぼ空のことが多い（#56）。
+    if (!canSave) return 'この端末の保存データを読み込めていません。';
+    // 控えの有無は押した時点の端末の中身で見る（別のタブで消えたり、できたりするため・#60）。
+    if (readUnreadableCopy() !== null) return 'この端末には、読み込めなかった保存データの控えが残っています。';
+    // 読み取れなくても、サーバにはデータが残っている（#62）。
+    if (isServerPlanUnreadable(target)) return SERVER_PLAN_UNREADABLE_MESSAGE;
+    return null;
+  }
+
+  function confirmUpload(target: string): boolean {
+    const warning = uploadWarning(target);
+    if (warning === null) return true;
+    return confirm(
+      `${warning}サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？`,
+    );
   }
 
   function upload() {
-    if (!code || !confirmUpload()) return;
+    if (!code || !confirmUpload(code)) return;
     void run(async () => {
       await pushPlan(code, plan);
-      return 'この端末の内容を保存しました（アップロード）。';
+      return `この端末の内容を保存しました（アップロード）。${unsentChangesNote(plan)}`;
     });
   }
 
@@ -203,7 +225,7 @@ export function SyncView({
               ダウンロード（取り込む）
             </button>
             {canUndo && (
-              <button type="button" className="btn-quiet" onClick={undo} disabled={!canSave}>
+              <button type="button" className="btn-quiet" onClick={undo} disabled={busy || !canSave}>
                 取り込みを元に戻す
               </button>
             )}

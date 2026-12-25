@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import App from './App';
+import { addOneDish } from './App.test-support';
 import { createDay, PLAN_VERSION } from '../core';
 import { resetSavedData } from '../lib/recovery';
 
@@ -14,14 +15,6 @@ afterEach(() => {
 });
 
 beforeEach(() => localStorage.clear());
-
-/** 献立を1品入れて「失うものがある」状態にする（最初の食事セクションで追加フォームを開いて送信）。 */
-function addOneDish(container: HTMLElement, dishName: string) {
-  fireEvent.click(container.querySelector('.meal-add')!); // フォームは「＋ 料理を追加」で開く
-  const form = container.querySelector('form')!;
-  fireEvent.change(form.querySelector('.field-dish input')!, { target: { value: dishName } });
-  fireEvent.submit(form);
-}
 
 /** localStorage の書き込みを失敗させる（容量超過・プライベートモード相当）。 */
 function breakStorage() {

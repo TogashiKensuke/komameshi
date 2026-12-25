@@ -1,6 +1,6 @@
 // localStorage の薄いラッパ。プライベートモード/無効環境で throw する保証を一箇所に集約し、
 // 各利用者が try/catch を再実装しないようにする。
-// 利用者: persistence（plan・退避）／sync（同期コード）／install（誘導の既読）／DisclaimerNotice.astro（免責の既読）。
+// 利用者: persistence（plan・退避）／sync（同期コード・読み取れなかった保存の記録）／install（誘導の既読）／DisclaimerNotice.astro（免責の既読）。
 // 書き込みの成否を見る/見ないは用途で分かれる。**見ない側は `void writeLocal(...)` と書き、
 // 「意図して捨てた」ことをコードに残すこと**（見落としと区別できないため）。
 export function readLocal(key: string): string | null {
