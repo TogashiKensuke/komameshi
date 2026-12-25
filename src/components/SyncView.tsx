@@ -27,9 +27,15 @@ function formatDate(ms: number): string {
 export function SyncView({
   plan,
   dispatch,
+  canSave,
 }: {
   plan: Plan;
   dispatch: (action: PlanAction) => void;
+  /**
+   * false になるのは、読めなかった元データを控えにできていない間（#56）。置き換えた献立が端末に残らないので、
+   * 取り込みと「元に戻す」を止め（退避だけが消えるため）、アップロードには確認を挟む。
+   */
+  canSave: boolean;
 }) {
   const [code, setCode] = useState<string | null>(() => getSyncCode());
   const [input, setInput] = useState('');
@@ -113,6 +119,16 @@ export function SyncView({
 
   function upload() {
     if (!code) return;
+    // 取り込みを止めている間は、押せるのがサーバを上書きする側だけになる。画面の献立はほぼ空のことが多いので確かめる（#56）。
+    // 控えを残せた場合（canSave）は、読めなかった直後でもふだんどおり確認なしで送る。
+    if (
+      !canSave &&
+      !confirm(
+        'この端末の保存データを読み込めていません。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
+      )
+    ) {
+      return;
+    }
     void run(async () => {
       await pushPlan(code, plan);
       return 'この端末の内容を保存しました（アップロード）。';
@@ -177,11 +193,11 @@ export function SyncView({
             <button type="button" className="btn-add" onClick={upload} disabled={busy}>
               アップロード（保存）
             </button>
-            <button type="button" className="btn-quiet" onClick={download} disabled={busy}>
+            <button type="button" className="btn-quiet" onClick={download} disabled={busy || !canSave}>
               ダウンロード（取り込む）
             </button>
             {canUndo && (
-              <button type="button" className="btn-quiet" onClick={undo}>
+              <button type="button" className="btn-quiet" onClick={undo} disabled={!canSave}>
                 取り込みを元に戻す
               </button>
             )}
@@ -208,13 +224,16 @@ export function SyncView({
                 onChange={(e) => setInput(e.target.value)}
               />
             </label>
-            <button type="button" className="btn-quiet" onClick={useExisting} disabled={busy}>
+            <button type="button" className="btn-quiet" onClick={useExisting} disabled={busy || !canSave}>
               このコードを使う
             </button>
           </div>
         </>
       )}
 
+      {!canSave && (
+        <p className="app-note">この端末に保存できない間は、取り込みと「元に戻す」は使えません。</p>
+      )}
       {busy && <p className="app-note">通信中…</p>}
       {status.message && (
         <p className={status.kind === 'error' ? 'sync-status is-error' : 'sync-status'}>

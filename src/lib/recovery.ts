@@ -1,4 +1,4 @@
-import { clearPlan, clearPlanBackup, readSavedPlanText } from './persistence';
+import { clearPlan, clearPlanBackup, readSavedPlanText, readUnreadableCopy } from './persistence';
 import { downloadRawJson } from './download';
 import { todayIso } from './clock';
 
@@ -12,6 +12,7 @@ import { todayIso } from './clock';
 export interface RecoveryDeps {
   confirm: (message: string) => boolean;
   readSaved: () => string | null;
+  hasUnreadableCopy: () => boolean;
   saveFile: (filename: string, text: string) => void;
   clear: () => void;
   clearBackup: () => void;
@@ -22,6 +23,7 @@ export interface RecoveryDeps {
 const defaultDeps: RecoveryDeps = {
   confirm: (message) => window.confirm(message),
   readSaved: readSavedPlanText,
+  hasUnreadableCopy: () => readUnreadableCopy() !== null,
   saveFile: downloadRawJson,
   clear: clearPlan,
   clearBackup: clearPlanBackup,
@@ -42,9 +44,10 @@ export function resetSavedData(deps: RecoveryDeps = defaultDeps): void {
   const backupNote = raw
     ? '消す前に、保存データのファイル（.json）をダウンロードします。'
     : '控えとして取り出せる保存データはありませんでした。';
+  const copyNote = deps.hasUnreadableCopy() ? '以前に読み込めなかったデータの控えは、消さずに残ります。' : '';
   if (
     !deps.confirm(
-      `この端末に保存された献立とアーカイブ（履歴）をすべて消して開き直します。元に戻せません。\n${backupNote}よろしいですか？`,
+      `この端末に保存された献立とアーカイブ（履歴）をすべて消して開き直します。元に戻せません。\n${backupNote}${copyNote}よろしいですか？`,
     )
   ) {
     return;
@@ -60,6 +63,8 @@ export function resetSavedData(deps: RecoveryDeps = defaultDeps): void {
 
   // 同期の退避も消す。残すと、消したはずの plan が「元に戻す」（SyncView）で復活してしまい、
   // 確認で約束した「すべて消す」が嘘になるうえ、クラッシュ原因の除去にもならない。
+  // 読めなかったデータの控え（#56）は消さない。画面は中身を解釈しないので原因にならず、
+  // 消すのは利用者が知らせの「控えを消す」を押したときだけと決まっている。
   deps.clear();
   deps.clearBackup();
   // reload は次のタスクへ回す。同一タスクで再読込するとダウンロードが始まる前に

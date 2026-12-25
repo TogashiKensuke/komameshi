@@ -53,7 +53,7 @@ describe('SyncView', () => {
       }),
     );
     const dispatch = vi.fn();
-    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} canSave />);
     typeExistingCode(container, CODE);
     fireEvent.click(getByText('このコードを使う'));
     await waitFor(() =>
@@ -65,7 +65,7 @@ describe('SyncView', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const dispatch = vi.fn();
-    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} canSave />);
     typeExistingCode(container, 'ab');
     fireEvent.click(getByText('このコードを使う'));
     expect(fetchMock).not.toHaveBeenCalled();
@@ -75,7 +75,7 @@ describe('SyncView', () => {
   it('通信失敗（オフライン等）は日本語のエラーを出す', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const dispatch = vi.fn();
-    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} />);
+    const { container, getByText } = render(<SyncView plan={localPlan} dispatch={dispatch} canSave />);
     typeExistingCode(container, CODE);
     fireEvent.click(getByText('このコードを使う'));
     await waitFor(() => {
@@ -89,7 +89,7 @@ describe('SyncView', () => {
     vi.stubGlobal('confirm', () => false);
     vi.stubGlobal('fetch', envelopeFetch());
     const dispatch = vi.fn();
-    const { container, getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} />);
+    const { container, getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} canSave />);
     typeExistingCode(container, CODE);
     fireEvent.click(getByText('このコードを使う'));
     await waitFor(() =>
@@ -103,7 +103,7 @@ describe('SyncView', () => {
     vi.stubGlobal('confirm', () => true);
     vi.stubGlobal('fetch', envelopeFetch());
     const dispatch = vi.fn();
-    const { getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} />);
+    const { getByText } = render(<SyncView plan={planWithContent} dispatch={dispatch} canSave />);
     fireEvent.click(getByText('ダウンロード（取り込む）'));
     await waitFor(() =>
       expect(dispatch).toHaveBeenCalledWith({ type: 'replacePlan', plan: remotePlan }),
@@ -119,9 +119,44 @@ describe('SyncView', () => {
     vi.stubGlobal('confirm', () => true);
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
     vi.stubGlobal('fetch', fetchMock);
-    const { getByText } = render(<SyncView plan={planWithContent} dispatch={vi.fn()} />);
+    const { getByText } = render(<SyncView plan={planWithContent} dispatch={vi.fn()} canSave />);
     fireEvent.click(getByText('サーバのデータを削除'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
+  });
+
+  it('端末に保存できない間は「このコードを使う」を押せない（#56）', () => {
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave={false} />);
+    expect((getByText('このコードを使う') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('端末に保存できない間のアップロードは、承諾があるまでサーバを上書きしない（#56）', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    const fetchMock = envelopeFetch();
+    const confirmMock = vi.fn().mockReturnValue(false);
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('confirm', confirmMock);
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave={false} />);
+    fireEvent.click(getByText('アップロード（保存）'));
+    expect(confirmMock).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    confirmMock.mockReturnValue(true);
+    fireEvent.click(getByText('アップロード（保存）'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][1].method).toBe('PUT');
+    expect(fetchMock.mock.calls[0][1].body).toContain('"d1"');
+  });
+
+  it('ふだんのアップロードは確認を挟まない', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    const fetchMock = envelopeFetch();
+    const confirmMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('confirm', confirmMock);
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave />);
+    fireEvent.click(getByText('アップロード（保存）'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(confirmMock).not.toHaveBeenCalled();
   });
 });

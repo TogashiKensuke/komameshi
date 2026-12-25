@@ -9,8 +9,17 @@ import { ArchiveView } from './ArchiveView';
 import { SyncView } from './SyncView';
 import { InstallPrompt } from './InstallPrompt';
 import { ErrorBoundary } from './ErrorBoundary';
+import { UnreadableDataNotice } from './UnreadableDataNotice';
 import { planReducer } from '../lib/planReducer';
-import { loadPlan, resolveInitialPlan, savePlan } from '../lib/persistence';
+import {
+  clearUnreadableCopy,
+  keepUnreadablePlan,
+  loadPlan,
+  readSavedPlanText,
+  readUnreadableCopy,
+  resolveInitialPlan,
+  savePlan,
+} from '../lib/persistence';
 import { newId } from '../lib/id';
 import { resetSavedData } from '../lib/recovery';
 import { todayIso } from '../lib/clock';
@@ -36,16 +45,57 @@ function initPlan(): Plan {
 
 function AppInner() {
   const [plan, dispatch] = useReducer(planReducer, undefined, initPlan);
+  const [unreadable, setUnreadable] = useState(keepUnreadablePlan);
   const [view, setView] = useState<View>('plan');
   const [saleDraft, setSaleDraft] = useState(EMPTY_SALE_DRAFT);
   const [saveFailed, setSaveFailed] = useState(false);
 
+  function persist(): boolean {
+    const saved = savePlan(plan);
+    setSaveFailed(!saved);
+    return saved;
+  }
+
   // 変更のたびに localStorage へ保存（#3 で前倒し。同期コードは #6 P4）。
   // 失敗（容量超過・プライベートモード等）は必ず利用者に伝える。黙って捨てると
   // 「入力できているつもりでリロードすると全部消えている」になるため。
+  // 控えを残せていない元データが保存場所にある間は書かない（書くと元データが失われる・#56）。
+  const canSave = unreadable.original === null;
   useEffect(() => {
-    setSaveFailed(!savePlan(plan));
-  }, [plan]);
+    if (canSave) persist();
+  }, [plan, canSave]);
+
+  // 別のタブが先に片付けていると、画面に出ているものとは別のデータを消してしまう。
+  // 端末の中身が画面と違えば何も消さず、再読み込みを勧める。
+  function whenUnchanged(discard: () => void) {
+    const unchanged =
+      readUnreadableCopy() === unreadable.copy &&
+      (unreadable.original === null || readSavedPlanText() === unreadable.original);
+    if (unchanged) {
+      discard();
+    } else if (
+      window.confirm(
+        '別のタブで保存データが変わったため、何も消していません。再読み込みして最新の状態を表示しますか？この画面で保存されていない入力は失われます。',
+      )
+    ) {
+      location.reload();
+    }
+  }
+
+  function discardCopy() {
+    clearUnreadableCopy();
+    // 控えが空いたので、待っていた元データがあればここで次の控えになる。
+    const next = keepUnreadablePlan();
+    setUnreadable(next);
+    // 控えが容量を塞いで保存に失敗していたなら、次の入力を待たずに書き直す。
+    // 失敗していないときは書かない（別のタブが保存した新しい献立を、控えを消すだけの操作で潰さない）。
+    if (saveFailed && next.original === null) persist();
+  }
+
+  // 先に消さず、いまの献立で直接上書きする。書けなかったときに元データまで失わないため。
+  function replaceOriginal() {
+    if (persist()) setUnreadable({ ...unreadable, original: null });
+  }
 
   // 1件でも入力した後（価値を体験した後）にだけインストール誘導を出す。
   const engaged = hasAnyEntries(plan.days);
@@ -60,9 +110,16 @@ function AppInner() {
           ここは島＝ツール本体に専念する。 */}
       <InstallPrompt engaged={engaged} />
 
+      <UnreadableDataNotice
+        unreadable={unreadable}
+        onDiscardCopy={() => whenUnchanged(discardCopy)}
+        onReplaceOriginal={() => whenUnchanged(replaceOriginal)}
+      />
+
       {/* 失うものがある時だけ警告する。プライベートモードの初回訪問者は plan が空なので、
-          何も入力していない段階でいきなりアラートを浴びない（読み物→/app の入口を潰さない）。 */}
-      {saveFailed && hasData && (
+          何も入力していない段階でいきなりアラートを浴びない（読み物→/app の入口を潰さない）。
+          元データの置き換えに失敗したときは、押した結果を伝えるため空でも出す。 */}
+      {saveFailed && (hasData || !canSave) && (
         <p className="save-error" role="alert">
           この端末に保存できませんでした（保存容量がいっぱい、またはブラウザのプライベートモードの可能性があります）。
           このまま入力は続けられますが、<strong>閉じると失われます</strong>。「同期」タブでコードを発行すると入力中の献立を
@@ -91,10 +148,10 @@ function AppInner() {
       {view === 'shopping' && <ShoppingList plan={plan} />}
       {view === 'calendar' && <CalendarView plan={plan} dispatch={dispatch} />}
       {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}
-      {view === 'sync' && <SyncView plan={plan} dispatch={dispatch} />}
+      {view === 'sync' && <SyncView plan={plan} dispatch={dispatch} canSave={canSave} />}
 
       <p className="app-note">
-        入力はこの端末のこのブラウザに保存されます。別端末と共有するには「同期」タブをご利用ください。
+        {canSave && '入力はこの端末のこのブラウザに保存されます。'}別端末と共有するには「同期」タブをご利用ください。
       </p>
     </main>
   );

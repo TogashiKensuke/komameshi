@@ -18,13 +18,15 @@ import { readLocal, removeLocal, writeLocal } from './storage';
 const STORAGE_KEY = 'komameshi:plan';
 // 同期の取り込み(replacePlan)で上書きする直前の plan を1世代退避する（#6 の「元に戻す」用）。
 const BACKUP_KEY = 'komameshi:plan-backup';
+// 読めなかった保存データの控え（#56）。生の文字列のまま1つだけ持ち、利用者が消すまで残す。
+const UNREADABLE_KEY = 'komameshi:plan-unreadable';
 
 // 保存 plan の形を検証する型ガード。壊れた plan を復元すると描画中に throw し、
 // ErrorBoundary → 再読込 → 同じ poison を復元 → 再 throw の復帰不能ループに陥るため、
 // 「最初から復元しない（= fresh plan にフォールバック）」で断つ。
 // #6 で days/entries/ingredients の形まで検証するようにした（同期の untrusted データにも使うため export）。
 // version: 旧版は loadValidPlan / sync が migrateToV3 で v3 へ移行してから検証する。
-// v3 より新しい未知版は破棄して fresh plan にフォールバックする（その版の移行を書くまでの安全側の既定）。
+// v3 より新しい未知版は読まずに fresh plan にフォールバックする（元の文字列は keepUnreadablePlan が控えに残す）。
 export function isValidPlan(value: unknown): value is Plan {
   if (typeof value !== 'object' || value === null) return false;
   const plan = value as Plan;
@@ -146,9 +148,46 @@ function loadValidPlan(key: string): Plan | null {
   }
 }
 
-/** 保存済み plan を復元する。使えない/壊れている/版違いは null（呼び出し側が初期 plan にフォールバック）。 */
+/**
+ * 保存済み plan を復元する。使えない/壊れている/版違いは、理由を区別せず null。
+ * null を受けて別の plan を保存するなら、その前に必ず keepUnreadablePlan を通すこと（元データが失われる・#56）。
+ */
 export function loadPlan(): Plan | null {
   return loadValidPlan(STORAGE_KEY);
+}
+
+/** 読めなかった保存データ。どちらも生の文字列で、無ければ null。 */
+export interface UnreadableData {
+  /** 端末に残した控え。以前の起動で残したものも含む。 */
+  copy: string | null;
+  /** 控えにできず、元の保存場所に置いたままのもの。利用者が承諾するまで savePlan で上書きしてはいけない。 */
+  original: string | null;
+}
+
+/**
+ * 保存済み plan が読めなければ、上書きされる前に元の文字列を控えへ写す（#56）。
+ * 控えがすでに別のデータで埋まっているときは押し出さず、書けなかったときと同じく original で返す。
+ * 何度呼んでも結果は同じ（写し終えた控えと同じ文字列なら、写し済みとみなす）。
+ */
+export function keepUnreadablePlan(): UnreadableData {
+  const raw = readSavedPlanText();
+  const copy = readUnreadableCopy();
+  if (!raw || raw === copy || loadPlan()) return { copy, original: null };
+  // 元データを上書きしてよいかの判断なので、書き込みの戻り値だけで信じず読み直して確かめる。
+  if (copy === null && writeLocal(UNREADABLE_KEY, raw) && readUnreadableCopy() === raw) {
+    return { copy: raw, original: null };
+  }
+  return { copy, original: raw };
+}
+
+/** 読めなかった保存データの控え（生の文字列）を返す。 */
+export function readUnreadableCopy(): string | null {
+  return readLocal(UNREADABLE_KEY);
+}
+
+/** 読めなかった保存データの控えを消す（利用者の操作でだけ呼ぶ）。 */
+export function clearUnreadableCopy(): void {
+  removeLocal(UNREADABLE_KEY);
 }
 
 /**
@@ -177,7 +216,7 @@ export function savePlan(plan: Plan): boolean {
 
 /**
  * 保存されている生の文字列を返す（検証も移行もしない）。
- * 壊れて `loadPlan` が null になる plan でも中身を取り出せるようにする、消去前の控え用の抜け道。
+ * 壊れて `loadPlan` が null になる plan でも中身を取り出せるようにする、控え用の抜け道。
  */
 export function readSavedPlanText(): string | null {
   return readLocal(STORAGE_KEY);
