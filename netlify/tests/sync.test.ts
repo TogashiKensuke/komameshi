@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // @netlify/blobs をモックしてハンドラの検証分岐（400/404/413/405/DELETE）を単体で回す。
 // 実 Blobs 往復はヘッドレス不可（`netlify dev`/#7 で検証）だが、セキュリティ境界のロジックはここで固定する。
+// 保存先が故障したときの応答は sync-blobs.test.ts（本物の @netlify/blobs を通す）。
 const { store } = vi.hoisted(() => ({
   store: { get: vi.fn(), setJSON: vi.fn(), delete: vi.fn() },
 }));
@@ -22,8 +23,10 @@ function req(method: string, opts: { code?: string; body?: string } = {}): Reque
 afterEach(() => vi.clearAllMocks());
 
 describe('sync function', () => {
-  it('不正コードは 400', async () => {
+  it('コードなし・不正コードは 400 で、保存先に触れない', async () => {
+    expect((await handler(req('GET'), ctx)).status).toBe(400);
     expect((await handler(req('GET', { code: 'bad' }), ctx)).status).toBe(400);
+    expect(store.get).not.toHaveBeenCalled();
   });
 
   it('GET 未保存は 404', async () => {

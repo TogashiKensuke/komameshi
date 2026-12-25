@@ -39,7 +39,7 @@ PowerShell は `$env:` がセッションに残るので、続けて素のビル
 
 ## テスト / 型チェック
 計算ロジック（SV合計・過不足判定・買い物リスト合算）は単体テスト必須。
-- `pnpm test`（vitest, 1回実行）/ `pnpm test:watch`（監視）
+- `pnpm test`（vitest, 1回実行）/ `pnpm test:watch`（監視）。本番監視のテストは PATH 上の `bash` を使う（Windows で見つからなければ、Git Bash から実行するか `Git\bin` を PATH に足す）
 - `pnpm typecheck`（`astro check` … `.astro` / `.tsx` / `src/core` の `.ts` をまとめて型検査）
 `src/core/*.test.ts` の単体テストは常時 green を維持する（件数はテスト増減で変わるので明記しない）。
 

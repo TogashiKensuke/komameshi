@@ -4,7 +4,9 @@
 # - 正常に戻ったら回復コメントを付け、2回連続正常で自動クローズ
 # - 修正の起動はここでは行わない。claude-implement ラベルが付いたときだけ実装が回る
 # - force_fail 入力は起票経路の動作確認用（指定した検査を失敗扱いにする）
-# 置き換えポイント: CHECKS の検査定義（本番URL・期待ステータス・期待文言）
+# - 検査は読み取り（GET）だけ。応答の本文はログにもIssueにも出さない
+# 置き換えポイント: CHECKS の検査定義（本番URL・期待ステータス・期待文言・送信ヘッダ）
+# 判定と起票のテスト: src/lib/monitor.test.ts（下の run をそのまま動かす）
 
 name: monitor
 
@@ -14,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       force_fail:
-        description: "動作確認用：失敗扱いにする検査名（空欄なら通常実行）"
+        description: "動作確認用：失敗扱いにする検査名を1つ（top / app / sync / sync-read。空欄なら通常実行）"
         required: false
         default: ""
 
@@ -39,9 +41,16 @@ jobs:
       - name: 本番確認と起票・回復処理
         run: |
           set -u
-          # 検査定義: 名前|URL|期待ステータス|期待文言（省略可）
+          # 検査定義: 名前|URL|期待ステータス（複数可、/ 区切り）|期待文言（省略可）|送信ヘッダ（省略可）
+          # - sync: 同期コードなしの 400 で、Function が動いていることを見る（保存先には触れない）
+          # - sync-read: 監視専用の架空コードで、保存先が応答することを見る。未保存の 404 が普段の結果。
+          #   保存先が故障すると 5xx か時間切れ（000）になる（netlify/tests/sync-blobs.test.ts）。
+          #   データの消失と、Function 自体が消えたときの 404 は見分けられない（後者は sync が異常になる）
           CHECKS=(
-            "top|https://komameshi.gatowostudio.com/|200|その日の食事バランスを、5区分の「つ」で。"
+            "top|https://komameshi.gatowostudio.com/|200|その日の食事バランスを、5区分の「つ」で。|"
+            "app|https://komameshi.gatowostudio.com/app|200|komameshi ― 5区分で献立バランスを記録|"
+            "sync|https://komameshi.gatowostudio.com/api/sync|400||"
+            "sync-read|https://komameshi.gatowostudio.com/api/sync|200/404||x-sync-code: WATCHCHECK"
           )
           NOW=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')
           infra_fail=0
@@ -57,19 +66,20 @@ jobs:
           }
 
           for line in "${CHECKS[@]}"; do
-            IFS='|' read -r name url expect marker <<< "$line"
+            IFS='|' read -r name url expect marker header <<< "$line"
             ok=0; status=""; detail=""
             if [ "$FORCE_FAIL" = "$name" ]; then
               status="forced"; detail="動作確認のため失敗扱い（force_fail）"
             else
               for attempt in 1 2 3; do
                 body_file=$(mktemp)
-                status=$(curl -sS -o "$body_file" -w '%{http_code}' --max-time 20 "$url" 2>/tmp/curl_err) || status="000"
-                if [ "$status" = "$expect" ]; then
+                status=$(curl -sS -o "$body_file" -w '%{http_code}' --max-time 20 ${header:+-H "$header"} "$url" 2>/tmp/curl_err) || status="000"
+                if [[ "/$expect/" == *"/$status/"* ]]; then
                   if [ -z "$marker" ] || grep -Fq "$marker" "$body_file"; then ok=1; break; fi
                   detail="期待文言「$marker」が本文に無い"
                 else
-                  detail="期待ステータス $expect に対し $status"
+                  curl_error=$(head -n 1 /tmp/curl_err)
+                  detail="期待ステータス $expect に対し $status${curl_error:+ $curl_error}"
                 fi
                 [ "$attempt" -lt 3 ] && sleep 10
               done
@@ -82,7 +92,9 @@ jobs:
                 rec=$(gh issue view "$issue" --json comments --jq '
                   (.comments | map(.body)) as $b
                   | ([range(0; $b|length) | select($b[.] | contains("<!-- failure -->"))] | last // -1) as $lastfail
-                  | [$b[($lastfail+1):][] | select(contains("<!-- recovery -->"))] | length')
+                  | [$b[($lastfail+1):][] | select(contains("<!-- recovery -->"))] | length') || {
+                  echo "::error::#$issue のコメントを取得できません ($name)"; infra_fail=1; continue
+                }
                 rec=$((rec + 1))
                 if [ "$rec" -ge 2 ]; then
                   rec_body=$(printf '回復を確認しました（2回連続正常、%s）。自動クローズします。実行: %s\n\n<!-- recovery -->' "$NOW" "$RUN_URL")
