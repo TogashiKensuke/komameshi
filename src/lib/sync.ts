@@ -17,6 +17,8 @@ import {
 export { SYNC_ENDPOINT, isValidSyncCode } from './sync-contract';
 
 const CODE_KEY = 'komameshi:sync-code';
+// 保存を読み取れなかったサーバの献立の同期コード（#62）。上書きする前に確認を出すために覚えておく。
+const UNREADABLE_SERVER_PLAN_KEY = 'komameshi:sync-unreadable-server-plan';
 
 export interface SyncEnvelope {
   plan: Plan;
@@ -66,6 +68,34 @@ export function setSyncCode(code: string): boolean {
 }
 export function clearSyncCode(): void {
   removeLocal(CODE_KEY);
+  clearServerPlanUnreadable();
+}
+
+// --- サーバの保存を読み取れなかったことの記録（#62） ---
+
+/** 結果の表示と、アップロード前の確認で同じ文を使う。 */
+export const SERVER_PLAN_UNREADABLE_MESSAGE = 'サーバーに保存はありますが、読み取れませんでした。';
+
+/** サーバに保存はあるが、中身を読み取れない（未保存の 404 とは別）。message はそのまま画面に出せる。 */
+export class UnreadableServerPlanError extends Error {
+  constructor(advice = '') {
+    super(`${SERVER_PLAN_UNREADABLE_MESSAGE}${advice}`);
+  }
+}
+
+// 端末に書けなかったときだけ使う代わり（画面を開いている間は確認を出せる）。
+let unreadableCodeInMemory: string | null = null;
+
+function markServerPlanUnreadable(code: string): void {
+  unreadableCodeInMemory = writeLocal(UNREADABLE_SERVER_PLAN_KEY, code) ? null : code;
+}
+function clearServerPlanUnreadable(): void {
+  unreadableCodeInMemory = null;
+  removeLocal(UNREADABLE_SERVER_PLAN_KEY);
+}
+/** このコードのサーバの保存を、最後に取得したとき読み取れなかったか。 */
+export function isServerPlanUnreadable(code: string): boolean {
+  return unreadableCodeInMemory === code || readLocal(UNREADABLE_SERVER_PLAN_KEY) === code;
 }
 
 // --- サーバ通信（Netlify Function。コードはヘッダ、body は plan） ---
@@ -83,17 +113,23 @@ export async function pushPlan(code: string, plan: Plan): Promise<void> {
     body: JSON.stringify({ plan: withoutArchive(plan) }),
   });
   if (!res.ok) throw new Error(`同期の保存に失敗しました（${res.status}）。`);
+  clearServerPlanUnreadable();
 }
 
-/** サーバから取得（ダウンロード）。未保存は null。版違いは例外（更新を促す）。壊れた plan は取り込まない（null）。 */
+/**
+ * サーバから取得（ダウンロード）。未保存(404)は null。
+ * 壊れた plan と新しい版の plan は取り込まず UnreadableServerPlanError（未保存と混同すると、残っているデータの上書きを勧めてしまう・#62）。
+ */
 export async function pullEnvelope(code: string): Promise<SyncEnvelope | null> {
   if (!isValidSyncCode(code)) throw new Error('同期コードが不正です。');
   const res = await fetch(SYNC_ENDPOINT, { headers: { [SYNC_CODE_HEADER]: code } });
-  if (res.status === 404) return null;
+  if (res.status === 404) {
+    clearServerPlanUnreadable();
+    return null;
+  }
   if (!res.ok) throw new Error(`同期の取得に失敗しました（${res.status}）。`);
   const data: unknown = await res.json();
-  if (typeof data !== 'object' || data === null) return null;
-  const envelope = data as { plan?: unknown; updatedAt?: unknown };
+  const envelope = (typeof data === 'object' && data !== null ? data : {}) as { plan?: unknown; updatedAt?: unknown };
   // localStorage 経路と同じ移行を通す（古い v1/v2 は v3 へ移行してから検証・採用する）。
   // archive は取り込み時にローカルを優先して捨てるので、検証前に外す（捨てる値の破損で pull を落とさない）。
   const plan = withoutArchive(migrateToV3(envelope.plan));
@@ -101,9 +137,14 @@ export async function pullEnvelope(code: string): Promise<SyncEnvelope | null> {
     typeof plan === 'object' && plan !== null ? (plan as { version?: unknown }).version : undefined;
   // 現行より「新しい版」（未来のアプリで保存）は取り込めないので更新を促す。古い版は上で移行済み。
   if (typeof version === 'number' && version > PLAN_VERSION) {
-    throw new Error('このコードのデータは新しいバージョンで保存されています。アプリを更新してください。');
+    markServerPlanUnreadable(code);
+    throw new UnreadableServerPlanError('新しいバージョンで保存されています。アプリを更新してください。');
   }
-  if (!isValidPlan(plan) || typeof envelope.updatedAt !== 'number') return null;
+  if (!isValidPlan(plan) || typeof envelope.updatedAt !== 'number') {
+    markServerPlanUnreadable(code);
+    throw new UnreadableServerPlanError();
+  }
+  clearServerPlanUnreadable();
   return { plan, updatedAt: envelope.updatedAt };
 }
 
@@ -112,4 +153,5 @@ export async function deletePlan(code: string): Promise<void> {
   if (!isValidSyncCode(code)) throw new Error('同期コードが不正です。');
   const res = await fetch(SYNC_ENDPOINT, { method: 'DELETE', headers: { [SYNC_CODE_HEADER]: code } });
   if (!res.ok && res.status !== 404) throw new Error(`削除に失敗しました（${res.status}）。`);
+  clearServerPlanUnreadable();
 }

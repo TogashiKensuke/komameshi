@@ -1,11 +1,16 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearSyncCode,
+  deletePlan,
   generateSyncCode,
+  isServerPlanUnreadable,
   isValidSyncCode,
   normalizeSyncCode,
   pullEnvelope,
   pushPlan,
   SYNC_ENDPOINT,
+  UnreadableServerPlanError,
 } from './sync';
 import type { Plan } from '../core';
 
@@ -156,5 +161,76 @@ describe('pullEnvelope', () => {
   it('オフライン等の fetch 失敗は例外（catch で日本語表示に落ちる）', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(pullEnvelope(CODE)).rejects.toThrow();
+  });
+});
+
+describe('読み取れないサーバーの保存（#62）', () => {
+  const respondWith = (response: unknown) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+  const body = (data: unknown) => ({ ok: true, status: 200, json: async () => data });
+  const failToRead = async () => {
+    respondWith(body({ plan: { days: [] }, updatedAt: 1 }));
+    await expect(pullEnvelope(CODE)).rejects.toThrow(UnreadableServerPlanError);
+  };
+
+  afterEach(() => clearSyncCode());
+
+  it.each([
+    ['オブジェクトでない', 'broken'],
+    ['null', null],
+    ['plan が無い', { updatedAt: 1 }],
+    ['plan の形が違う', { plan: { days: [{ broken: true }] }, updatedAt: 1 }],
+    ['保存時刻が無い', { plan }],
+  ])('%s: 未保存(null)にせず例外にし、そのコードだけを覚える', async (_name, data) => {
+    respondWith(body(data));
+    await expect(pullEnvelope(CODE)).rejects.toThrow(UnreadableServerPlanError);
+    expect(isServerPlanUnreadable(CODE)).toBe(true);
+    expect(isServerPlanUnreadable('ZZZZ234567')).toBe(false);
+  });
+
+  it.each([
+    ['アップロードできた後', { ok: true, status: 204 }, () => pushPlan(CODE, plan)],
+    ['削除できた後', { ok: true, status: 204 }, () => deletePlan(CODE)],
+    ['取得し直して読めた後', body({ plan, updatedAt: 1 }), () => pullEnvelope(CODE)],
+    ['取得し直して未保存だった後', { ok: false, status: 404 }, () => pullEnvelope(CODE)],
+    ['同期をやめた後', undefined, async () => clearSyncCode()],
+  ])('%s: 記録を忘れる', async (_name, response, action) => {
+    await failToRead();
+    respondWith(response);
+    await action();
+    expect(isServerPlanUnreadable(CODE)).toBe(false);
+  });
+
+  it.each([
+    ['アップロード', () => pushPlan(CODE, plan)],
+    ['削除', () => deletePlan(CODE)],
+    ['取得', () => pullEnvelope(CODE)],
+  ])('%sに失敗したとき: 記録を残す', async (_name, action) => {
+    await failToRead();
+    respondWith({ ok: false, status: 500 });
+    await expect(action()).rejects.toThrow();
+    expect(isServerPlanUnreadable(CODE)).toBe(true);
+  });
+
+  it('画面を開き直しても覚えている', async () => {
+    await failToRead();
+    vi.resetModules();
+    const reopened = await import('./sync');
+    expect(reopened.isServerPlanUnreadable(CODE)).toBe(true);
+  });
+
+  it('別のタブが記録を消したら、このタブでも忘れる', async () => {
+    await failToRead();
+    localStorage.clear();
+    expect(isServerPlanUnreadable(CODE)).toBe(false);
+  });
+
+  it('端末に書けない環境でも、画面を開いている間は覚えている', async () => {
+    const setItem = vi.fn(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem, removeItem: () => {} });
+    await failToRead();
+    expect(setItem).toHaveBeenCalled();
+    expect(isServerPlanUnreadable(CODE)).toBe(true);
   });
 });

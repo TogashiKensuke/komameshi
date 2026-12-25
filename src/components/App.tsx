@@ -49,6 +49,8 @@ function AppInner() {
   const [view, setView] = useState<View>('plan');
   const [saleDraft, setSaleDraft] = useState(EMPTY_SALE_DRAFT);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [keepSyncMounted, setKeepSyncMounted] = useState(false);
 
   function persist(): boolean {
     const saved = savePlan(plan);
@@ -97,6 +99,13 @@ function AppInner() {
     if (persist()) setUnreadable({ ...unreadable, original: null });
   }
 
+  // 同期の通信中に別のタブへ移ったら、同期の画面を隠したまま残す（#62）。外すと、足した料理が取り込み前の退避に
+  // 入らず、戻ったときに通信中のボタンも押せてしまう。結果を読んでから離れたときは、ふだんどおり外す。
+  function changeView(next: View) {
+    if (view === 'sync' && next !== 'sync') setKeepSyncMounted(syncBusy);
+    setView(next);
+  }
+
   // 1件でも入力した後（価値を体験した後）にだけインストール誘導を出す。
   const engaged = hasAnyEntries(plan.days);
   // 保存失敗の警告は「失うものがあるか」で出す。最後の1日をアーカイブすると空の日が補充される（reducer）ため、
@@ -134,7 +143,7 @@ function AppInner() {
             type="button"
             className={view === v.id ? 'view-tab pill-tab is-active' : 'view-tab pill-tab'}
             aria-current={view === v.id}
-            onClick={() => setView(v.id)}
+            onClick={() => changeView(v.id)}
           >
             {v.label}
           </button>
@@ -148,7 +157,11 @@ function AppInner() {
       {view === 'shopping' && <ShoppingList plan={plan} />}
       {view === 'calendar' && <CalendarView plan={plan} dispatch={dispatch} />}
       {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}
-      {view === 'sync' && <SyncView plan={plan} dispatch={dispatch} canSave={canSave} />}
+      {(view === 'sync' || keepSyncMounted) && (
+        <div hidden={view !== 'sync'}>
+          <SyncView plan={plan} dispatch={dispatch} canSave={canSave} onBusyChange={setSyncBusy} />
+        </div>
+      )}
 
       <p className="app-note">
         {canSave && '入力はこの端末のこのブラウザに保存されます。'}別端末と共有するには「同期」タブをご利用ください。
