@@ -27,9 +27,12 @@ function formatDate(ms: number): string {
 export function SyncView({
   plan,
   dispatch,
+  canSave,
 }: {
   plan: Plan;
   dispatch: (action: PlanAction) => void;
+  /** false の間は、置き換えた献立が端末に残らないので、取り込みと「元に戻す」を止める（退避だけが消えるため）。 */
+  canSave: boolean;
 }) {
   const [code, setCode] = useState<string | null>(() => getSyncCode());
   const [input, setInput] = useState('');
@@ -177,11 +180,11 @@ export function SyncView({
             <button type="button" className="btn-add" onClick={upload} disabled={busy}>
               アップロード（保存）
             </button>
-            <button type="button" className="btn-quiet" onClick={download} disabled={busy}>
+            <button type="button" className="btn-quiet" onClick={download} disabled={busy || !canSave}>
               ダウンロード（取り込む）
             </button>
             {canUndo && (
-              <button type="button" className="btn-quiet" onClick={undo}>
+              <button type="button" className="btn-quiet" onClick={undo} disabled={!canSave}>
                 取り込みを元に戻す
               </button>
             )}
@@ -208,13 +211,16 @@ export function SyncView({
                 onChange={(e) => setInput(e.target.value)}
               />
             </label>
-            <button type="button" className="btn-quiet" onClick={useExisting} disabled={busy}>
+            <button type="button" className="btn-quiet" onClick={useExisting} disabled={busy || !canSave}>
               このコードを使う
             </button>
           </div>
         </>
       )}
 
+      {!canSave && (
+        <p className="app-note">この端末に保存できない間は、取り込みと「元に戻す」は使えません。</p>
+      )}
       {busy && <p className="app-note">通信中…</p>}
       {status.message && (
         <p className={status.kind === 'error' ? 'sync-status is-error' : 'sync-status'}>

@@ -16,9 +16,10 @@
   font-size: 0.85em;
 }
 
-/* 保存失敗の警告（#19）。入力が失われ得る唯一の状態なので、タブより上・本文幅いっぱいで出す
-   （.app-note のような控えめな注記と違い、見落とされては困る）。 */
-.save-error {
+/* 保存失敗の警告（#19）と、読めなかった保存データの知らせ（#56）。入力や元データが失われ得るので、
+   タブより上・本文幅いっぱいで出す（.app-note のような控えめな注記と違い、見落とされては困る）。 */
+.save-error,
+.unreadable-notice {
   margin: 0 0 1em;
   padding: 0.7em 0.9em;
   border: 1px solid var(--color-warn);
@@ -26,6 +27,15 @@
   background: var(--color-warn-bg);
   color: var(--color-text);
   font-size: 0.9em;
+}
+
+.unreadable-notice p {
+  margin: 0 0 0.6em;
+}
+.unreadable-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
 }
 
 /* --- ビュー切替タブ（献立 / 特売から献立 / 買い物リスト / カレンダー / アーカイブ / 同期） --- */

@@ -45,7 +45,7 @@ export function downloadJson(filename: string, value: unknown): void {
 
 /**
  * すでに JSON 文字列になっているものをそのまま落とす（再シリアライズしない）。
- * 壊れて JSON.parse できない保存データを、消す前に生のまま控える用途（lib/recovery.ts）。
+ * 壊れて JSON.parse できない保存データを、生のまま控える用途。
  */
 export function downloadRawJson(filename: string, text: string): void {
   downloadText(filename, text, 'application/json');

@@ -11,6 +11,7 @@ function deps(overrides: Partial<RecoveryDeps> = {}) {
       return true;
     },
     readSaved: () => '{"version":3}',
+    hasUnreadableCopy: () => false,
     saveFile: () => calls.push('saveFile'),
     clear: () => calls.push('clear'),
     clearBackup: () => calls.push('clearBackup'),
@@ -53,6 +54,14 @@ describe('resetSavedData', () => {
     expect(confirm.mock.calls[0][0]).toContain('取り出せる保存データはありませんでした');
     expect(calls).not.toContain('saveFile');
     expect(calls).toContain('clear');
+  });
+
+  it('読めなかったデータの控えが残るなら、「すべて消して」と矛盾しないよう確認文で述べる', () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    resetSavedData(deps({ confirm }).deps);
+    expect(confirm.mock.calls[0][0]).not.toContain('消さずに残ります');
+    resetSavedData(deps({ confirm, hasUnreadableCopy: () => true }).deps);
+    expect(confirm.mock.calls[1][0]).toContain('消さずに残ります');
   });
 
   it('控えのダウンロードに失敗しても消去まで進む（脱出を止めない）', () => {
