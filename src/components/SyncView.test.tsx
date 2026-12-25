@@ -148,7 +148,7 @@ describe('SyncView', () => {
     expect(fetchMock.mock.calls[0][1].body).toContain('"d1"');
   });
 
-  it('ふだんのアップロードは確認を挟まない', async () => {
+  it('控えが無いふだんのアップロードは、画面の献立が空でも確認を挟まない（#60）', async () => {
     localStorage.setItem('komameshi:sync-code', CODE);
     const fetchMock = envelopeFetch();
     const confirmMock = vi.fn();

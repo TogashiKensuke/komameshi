@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import App from './App';
 import { createDay, PLAN_VERSION } from '../core';
 import { resetSavedData } from '../lib/recovery';
@@ -324,6 +324,85 @@ describe('App（読めなかった保存データ・#56）', () => {
     expect((getByText('ダウンロード（取り込む）') as HTMLButtonElement).disabled).toBe(true);
     expect(localStorage.getItem('komameshi:plan-backup')).toBe(backup);
     expect(container.textContent).toContain('この端末に保存できない間は');
+  });
+
+  describe('同期の「アップロード」の確認（#60）', () => {
+    const COPY_CONFIRM =
+      'この端末には、読み込めなかった保存データの控えが残っています。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？';
+    const SAVE_STOPPED_CONFIRM =
+      'この端末の保存データを読み込めていません。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？';
+
+    /** 同期タブを開き、通信と確認ダイアログを差し替える。accept は確認への答え。 */
+    function openSync({ accept }: { accept: boolean }) {
+      localStorage.setItem('komameshi:sync-code', 'ABCD234567');
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ updatedAt: 1 }) });
+      vi.stubGlobal('fetch', fetchMock);
+      const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(accept);
+      const { container, getByText } = render(<App />);
+      fireEvent.click(getByText('同期', { selector: 'button' }));
+      const upload = () => fireEvent.click(getByText('アップロード（保存）'));
+      return { container, upload, fetchMock, confirmMock };
+    }
+
+    it('控えを残せた直後は確認を出し、承諾するまでサーバに送らない', async () => {
+      localStorage.setItem(PLAN_KEY, BROKEN);
+      const { upload, fetchMock, confirmMock } = openSync({ accept: false });
+      upload();
+      expect(confirmMock.mock.calls).toEqual([[COPY_CONFIRM]]);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      confirmMock.mockReturnValue(true);
+      upload();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(fetchMock.mock.calls[0][1].method).toBe('PUT');
+    });
+
+    it('以前の控えが残っていれば、画面に献立が入っていても確認を出す', () => {
+      localStorage.setItem(COPY_KEY, BROKEN);
+      const entry = { id: 'e1', category: 'shushoku' as const, sv: 1, dishName: 'ごはん' };
+      const day = { ...createDay('d1', { label: '1日目' }), entries: [entry] };
+      localStorage.setItem(PLAN_KEY, JSON.stringify({ version: PLAN_VERSION, targetTier: 'basic', days: [day] }));
+      const { upload, fetchMock, confirmMock } = openSync({ accept: false });
+      upload();
+      expect(confirmMock.mock.calls).toEqual([[COPY_CONFIRM]]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('控えを消した後は確認を出さない', async () => {
+      localStorage.setItem(PLAN_KEY, BROKEN);
+      const { container, upload, fetchMock, confirmMock } = openSync({ accept: true });
+      fireEvent.click(button(container, '控えを消す')!);
+      confirmMock.mockClear();
+      upload();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(confirmMock).not.toHaveBeenCalled();
+    });
+
+    it('別のタブで控えが消えた後は確認を出さない', async () => {
+      localStorage.setItem(PLAN_KEY, BROKEN);
+      const { upload, fetchMock, confirmMock } = openSync({ accept: false });
+      localStorage.removeItem(COPY_KEY);
+      upload();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(confirmMock).not.toHaveBeenCalled();
+    });
+
+    it('別のタブで控えができた後は確認を出す', () => {
+      const { upload, fetchMock, confirmMock } = openSync({ accept: false });
+      localStorage.setItem(COPY_KEY, BROKEN);
+      upload();
+      expect(confirmMock.mock.calls).toEqual([[COPY_CONFIRM]]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('控えがあり、2つ目の読めないデータで保存も止めているときは、保存停止中の確認だけを1回出す', async () => {
+      localStorage.setItem(COPY_KEY, BROKEN);
+      localStorage.setItem(PLAN_KEY, NEWER);
+      const { upload, fetchMock, confirmMock } = openSync({ accept: true });
+      upload();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(confirmMock.mock.calls).toEqual([[SAVE_STOPPED_CONFIRM]]);
+    });
   });
 
   it('「保存データを消して開き直す」をしても、控えは残る', () => {
