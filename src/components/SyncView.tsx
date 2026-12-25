@@ -31,7 +31,10 @@ export function SyncView({
 }: {
   plan: Plan;
   dispatch: (action: PlanAction) => void;
-  /** false の間は、置き換えた献立が端末に残らないので、取り込みと「元に戻す」を止める（退避だけが消えるため）。 */
+  /**
+   * false になるのは、読めなかった元データを控えにできていない間（#56）。置き換えた献立が端末に残らないので、
+   * 取り込みと「元に戻す」を止め（退避だけが消えるため）、アップロードには確認を挟む。
+   */
   canSave: boolean;
 }) {
   const [code, setCode] = useState<string | null>(() => getSyncCode());
@@ -116,6 +119,16 @@ export function SyncView({
 
   function upload() {
     if (!code) return;
+    // 取り込みを止めている間は、押せるのがサーバを上書きする側だけになる。画面の献立はほぼ空のことが多いので確かめる（#56）。
+    // 控えを残せた場合（canSave）は、読めなかった直後でもふだんどおり確認なしで送る。
+    if (
+      !canSave &&
+      !confirm(
+        'この端末の保存データを読み込めていません。サーバの内容を、いま画面にある献立で上書きします。サーバの前の内容は元に戻せません。よろしいですか？',
+      )
+    ) {
+      return;
+    }
     void run(async () => {
       await pushPlan(code, plan);
       return 'この端末の内容を保存しました（アップロード）。';

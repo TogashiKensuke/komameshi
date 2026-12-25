@@ -124,4 +124,39 @@ describe('SyncView', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
   });
+
+  it('端末に保存できない間は「このコードを使う」を押せない（#56）', () => {
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave={false} />);
+    expect((getByText('このコードを使う') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('端末に保存できない間のアップロードは、承諾があるまでサーバを上書きしない（#56）', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    const fetchMock = envelopeFetch();
+    const confirmMock = vi.fn().mockReturnValue(false);
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('confirm', confirmMock);
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave={false} />);
+    fireEvent.click(getByText('アップロード（保存）'));
+    expect(confirmMock).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    confirmMock.mockReturnValue(true);
+    fireEvent.click(getByText('アップロード（保存）'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][1].method).toBe('PUT');
+    expect(fetchMock.mock.calls[0][1].body).toContain('"d1"');
+  });
+
+  it('ふだんのアップロードは確認を挟まない', async () => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    const fetchMock = envelopeFetch();
+    const confirmMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('confirm', confirmMock);
+    const { getByText } = render(<SyncView plan={localPlan} dispatch={vi.fn()} canSave />);
+    fireEvent.click(getByText('アップロード（保存）'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(confirmMock).not.toHaveBeenCalled();
+  });
 });
