@@ -1,4 +1,4 @@
-# komameshi 機械ゲート（2026-12-22、開発自動化・経路A）
+# komameshi 機械ゲート
 # pnpm の版は package.json の packageManager で決まる（action-setup が読む）。
 # build は check-sw と check-dist を含むが型チェックを含まないため typecheck を別に実行する。
 

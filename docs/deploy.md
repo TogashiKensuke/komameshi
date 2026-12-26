@@ -1,8 +1,8 @@
 # デプロイ・ホスティング手順（#7）
 
-本番 `https://komameshi.gatowostudio.com` を Netlify（**従来無料枠**アカウント＝2025-09-04 以前作成）で公開する。
+本番 `https://komameshi.gatowostudio.com` を Netlify（**従来無料枠**アカウント＝2025-09-04 以前作成）で公開している。
 コード側の設定（`netlify.toml` / Functions / SW / 法的表記）は用意済み。以下の★はダッシュボード操作・
-ドメイン所有権が必要で、**開発者（人間）の作業**。実デプロイ後に「公開前チェック」を必ず消化してから一般公開する。
+ドメイン所有権が必要で、**開発者（人間）の作業**。公開後に残っている確認は「公開前チェック」にある。
 
 ## 1. Netlify サイト作成（★）
 - Netlify で新規サイト → リポジトリ `TogashiKensuke/komameshi` を連携。
@@ -12,7 +12,7 @@
 - Netlify Blobs は Netlify 実行環境が自動構成（秘密鍵不要）。`.env` はコミットしない。
 
 ## 2. デプロイ（★）
-- main へ push → 自動ビルド → 公開。PR には Deploy Preview が付く（自動デプロイ可否は運用方針で判断）。
+- main へ push → 自動ビルド → 公開。PR には Deploy Preview が付く。main へは PR のマージで入れる（`CLAUDE.md`「作業の決まり」）。
 - 初回はまず Netlify の仮 URL（`*.netlify.app`）で「公開前チェック」を通す。
 
 ## 3. サブドメイン / DNS / HTTPS（★）
@@ -27,14 +27,16 @@
 
 ---
 
-## 公開前チェック（一般公開の前に必ず消化）
+## 公開前チェック
+公開済み。未チェックの項目は、公開後に残っている確認のほか、着手の条件や常に守るルールも含む。
 
 ### PWA（#5 の残・実機）
+下の2項目は、iOS と Android の両方で済んだか分からないため未チェック。2026-07-06 に実機で確認済み（機種の記録なし。#18）。
 - [ ] iOS Safari で「共有 → ホーム画面に追加」→ standalone 起動・オフラインで `/app` が開く。
 - [ ] Android Chrome で `beforeinstallprompt` 由来のバナー表示・追加・オフライン動作。
-- [ ] `/app` が本番で **200**（`/app/` へ 301 しない）。301 する場合は navigateFallback の precache が
+- [x] `/app` が本番で **200**（`/app/` へ 301 しない）。301 する場合は navigateFallback の precache が
       redirect を掴むため、`netlify.toml` にリライトを追加して 200 配信にする。
-      （ローカル preview では `/app`・`/app/` とも 200・301なしを確認：2026-07-03。本番 Netlify で要再確認。）
+      （ローカル preview では `/app`・`/app/` とも 200・301なしを確認：2026-07-03。本番でも 200・301 なしを確認：2026-07-06、#18。）
 
 ### 読み物・SEO（#1・2026-07-03 追加）
 - [x] 読み物ページ（`/guide`・`/examples`・`/dishes`・`/side-dishes`・`/juice`・`/kitchen-tools`）＋トップ＋`/privacy` がビルド・配信される（ローカル preview で全 200）。
@@ -50,14 +52,15 @@
 - [ ] 構造化データ（#40）: 記事と `/calculator` のパンくず（BreadcrumbList）、トップの WebSite を、本番 URL で
       リッチリザルト テストにかけてエラーが無いこと。
 - [x] `public/robots.txt` と `sitemap-index.xml` が配信。sitemap は読み物＋トップ＋`/privacy` を列挙し、空シェルの `/app` を除外。
-- [ ] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。
+- [x] 本番デプロイ後、canonical（`https://komameshi.gatowostudio.com/<path>/`）・OGP・JSON-LD が実 URL で正しいか確認し、Google Search Console に sitemap を登録。（2026-07-06 確認、#18）
 - [ ] `/favicon.ico` が本番で **200**（`public/favicon.ico` をコミットし損ねると 404 のまま。build は `pnpm icons` を呼ばないので生成物のコミットが唯一の配信経路）。あわせて GSC でトップページの再クロールを依頼する。検索結果の favicon はサイト再クロール後に反映され、新規サブドメインでは数日〜数週間かかる（コード側の設定だけでは即時に出ない）。
-- [ ] AdSense / Amazon アフィリの実設置は #12（CMP・近傍主文）完了後（下記「法的」参照）。
+- [ ] AdSense / Amazon アフィリの実設置は #12（CMP・近傍主文）完了後（下記「法的」参照）。AdSense は設置済み（2026-07-04、#15・#17）。残りは Amazon（#16）。
 
 ### 同期コード（#6 の残・実往復）
-- [ ] `pnpm dlx netlify-cli dev`（または本番）で「発行 → 別ブラウザで取得 → 編集 → LWW（後勝ち）」を実走
-      （手順は `docs/development.md`）。DELETE で削除できることも確認。
-- [ ] 上記「使用量アラート＋必要ならアカウント分離」を**同期公開のハードゲート**として先に済ませる。
+- [x] `pnpm dlx netlify-cli dev`（または本番）で「発行 → 別ブラウザで取得 → 編集 → LWW（後勝ち）」を実走
+      （手順は `docs/development.md`）。DELETE で削除できることも確認。（2026-07-06 確認、#18）
+- [x] 上記「使用量アラート＋必要ならアカウント分離」を**同期公開のハードゲート**として先に済ませる。
+      （2026-07-02、#7: 使用量の通知は常に有効。アカウント分離は今は不要とし、アクセスが急に増えそうなときに検討する）
 
 ### 法的（#8 の残・公開前ゲート。方式は ADR-0003・追跡は #12）
 - [x] `src/pages/privacy.astro` の**実運営者名・連絡先**を実値化（gatowostudio / 問い合わせ窓口。commit 4937794）。
@@ -77,14 +80,14 @@
       - slot の本番設定は **`netlify.toml` の `[context.production.environment]`**（`PUBLIC_ADSENSE_SLOT_ARTICLE` / `PUBLIC_ADSENSE_SLOT_APP`）に
         git 管理で置き、main へ push すると Netlify の自動デプロイで本番反映される（2026-07-04 設定: article=9243017466 / app=7338873464）。
         dormant に戻すときは値を空にして再デプロイ。
-      - [ ] **/app の実質性ゲート（低価値判定の回避・#15。`PUBLIC_ADSENSE_SLOT_APP` を入れる直前の必須確認）**:
+      - [x] **/app の実質性ゲート（低価値判定の回避・#15。`PUBLIC_ADSENSE_SLOT_APP` を入れる直前の必須確認）**（2026-07-06 確認、#12）:
             /app は client:only の空シェルで、初期 HTML にアプリ本文が出ない（h1 も島の中でハイドレート後にのみ出る）。
             現状の静的コンテンツは「使い方」3 項目（うち 2 項目は読み物への外部リンク）のみで、AdSense の低価値/doorway 判定には**弱い**。
             **pub `ca-pub-3511287061760981` は本家/ikezu/solotask と共有**のため、/app の薄コンテンツ配信が措置対象になると**共有アカウント全体**に波及する（devil FUNDAMENTAL 2026-07-03）。
             → 実質性を満たす静的コンテンツを実装済み（殿判断 2026-07-03「実質本文を足してから解禁」）:
         - [x] /app の**初期 HTML に h1 が静的（SSR）で 1 本**出る（`app.astro` の `.app-intro`。島の外）。
         - [x] /app の初期 HTML に**独自本文**（使い方＋「1つの目安」の料理例抜粋＝`core` の EXAMPLES から静的描画）。
-        - [ ] それでも配信後は、本番 /app の初期 HTML（View source）に h1 と本文・料理例が出ていること、広告が本文を割らないことを実機確認。
+        - [x] それでも配信後は、本番 /app の初期 HTML（View source）に h1 と本文・料理例が出ていること、広告が本文を割らないことを実機確認。（2026-07-06 確認、#12）
               薄いままだと共有 pub 全体に波及するため、内容が痩せていないかは配信前に一度目視する。
       - [x] `ads.txt`: 同一 pub のため subdomain 宣言は原則不要（ikezu ADR-0001）。親
             `gatowostudio.com/ads.txt` に当該 pub の宣言があることを確認済み（殿確認 2026-08-06）:
@@ -94,19 +97,22 @@
             Google が in-content の手動配置を無視して anchor/vignette を任意挿入し、今回の配置制御（viewability・ナビ非隣接）が
             無効化される。**親アカウント側で on だと loader を出していない `/app` にも vignette が差し込まれ**「核心動線を邪魔しない」
             （殿判断 2026-07-02）に抵触するため、親 `gatowostudio.com`（本家/ikezu/solotask 共通 pub）の Auto ads 設定も確認する。
-      - [ ] **正の検証**（「静かに無広告」の検知。slot 綴りミス・`PUBLIC_` 接頭辞漏れ・Netlify の deploy context 取り違えは
-            すべて無音で無広告に落ちる）: 本番の読み物ページを View source し `data-ad-slot` が実値で入り、広告が実際に配信されること。
+            （記録が食い違うため未チェック: #12 は 2026-07-06 に「親アカウント含む」無効化済み、#26 は 2026-08-07 に「現在も未消化」）
+      - [x] **正の検証**（「静かに無広告」の検知。slot 綴りミス・`PUBLIC_` 接頭辞漏れ・Netlify の deploy context 取り違えは
+            すべて無音で無広告に落ちる）: 本番の読み物ページを View source し `data-ad-slot` が実値で入り、広告が実際に配信されること。（2026-07-06 確認、#12）
       - [ ] **（ダッシュボードを触るたび再確認）** EEA で同意前は（パーソナライズ）広告が出ないこと。CMP は後から無効化・
             誤設定され得るがコード側にシグナルは出ないため、一度きりにしない。確認手段（EEA 外＝日本から）: AdSense「プライバシーと
             メッセージ」のプレビュー、または Chrome DevTools > Sensors の地域オーバーライドで EEA を擬似し同意ゲート発火を見る。
-      - [ ] 自作の初回バナー `DisclaimerNotice` と Google の同意モーダルが**重ならない**こと・広告枠が本文を割らないことを実機確認。
+            （2026-07-06 に一度確認済み、#12。触るたびに見る項目なので未チェックのまま残す）
+      - [x] 自作の初回バナー `DisclaimerNotice` と Google の同意モーダルが**重ならない**こと・/app の広告枠が本文を割らないことを実機確認。（2026-07-06 確認、#12）
+      - [ ] 読み物の広告枠が本文を割らないことを実機確認（#12 の記録は /app の分だけ）。
       - スコープ注記: 読み物は #17、/app は #15 の担当だが、**両者ともコードの loader/枠は配線済み**（loader は読み物=ArticleLayout・
         /app=app.astro がそれぞれ head に出す）。CMP のメッセージはダッシュボードで1度公開すれば足りるが、
         **配信されるのは AdSense タグが載っているページだけ**で、loader の無い `/` と `/privacy` には出ない
         （2026-08-07 実測。「ドメイン全体に効く」と書いていたのは誤り）。この2ページを対象外とすることは
         #26 で判断済み（EEA 流入の期待値がほぼゼロ・denied でも Cookie 無し ping は届く・広告タグの露出を
         広げる代償が見合わない）。
-        残りの #15 要件（/app の「使い方」テキストによる実質性）は上のチェック項目のとおり、/app 配信を有効化する前に満たす。
+        残りの #15 要件（/app の「使い方」テキストによる実質性）は上のチェック項目のとおり確認済み。
 - [ ] Amazon アフィリンクを載せる P5 ページで、規約の指定文言をリンク近傍に主文で置く＋ステマ規制の PR 明示（文言は ADR-0003・#1/P5）。
 - [x] 出典の外部リンク（`src/lib/links.ts` の `MAFF_BALANCE_GUIDE_URL`）の生存確認（2026-07-03 WebFetch で 200・公式ページ在存を確認）。MAFF は URL 再編歴があり、切れると出典の信頼性が落ちる。
 - [ ] `src/lib/links.ts` の残り3本（`MAFF_SV_TABLE_URL` / `MAFF_SV_CRITERIA_URL` / `MAFF_TERMS_URL`）の生存確認。
