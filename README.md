@@ -14,7 +14,9 @@
 - 開発手順: [`docs/development.md`](./docs/development.md)
 
 ## 開発状況
-土台構築フェーズ。ツールチェーン未初期化。最初の一手は `CLAUDE.md` の「最初の一手」節を参照。
+公開中。献立ツールも読み物も、上の本番 URL で使えます。
+残る作業は [Issues](https://github.com/TogashiKensuke/komameshi/issues)、
+公開まわりで確認が残っている項目は [`docs/deploy.md`](./docs/deploy.md) にあります。
 
 > 健康な方の健康づくりの参考である**非公式ツール**です。医師・管理栄養士から食事指導を
 > 受けている方はその指導に従ってください。SV・エネルギーは目安です。
