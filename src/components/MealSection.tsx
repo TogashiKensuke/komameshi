@@ -5,6 +5,7 @@ import { EntryForm } from './EntryForm';
 import { categorySummary, mealLabel } from '../lib/labels';
 import { newId } from '../lib/id';
 import type { PlanAction } from '../lib/planReducer';
+import { trackToolEvent } from '../lib/tool-events';
 
 // 1食事ぶんのセクション: 見出し＋SV小計＋エントリ＋「＋料理を追加」。追加した食事は所属セクションで確定する
 // ので誤入力が起きない。「その他」は既存（食事未指定）エントリの表示のみで、追加は朝/昼/夜から行う。
@@ -43,7 +44,10 @@ export function MealSection({
         (adding ? (
           <EntryForm
             meal={meal}
-            onAdd={(draft) => dispatch({ type: 'addEntry', dayId, id: newId(), ...draft })}
+            onAdd={(draft) => {
+              dispatch({ type: 'addEntry', dayId, id: newId(), ...draft });
+              trackToolEvent('entry_add');
+            }}
             onCancel={() => setAdding(false)}
           />
         ) : (

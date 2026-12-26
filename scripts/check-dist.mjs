@@ -9,10 +9,11 @@
 // - `Object.values(...).slice(0, 0)` で案件配列を空に → リンクが消えるのに識別子は書かれたままなので緑
 // - プラポリの列挙を手書き <li> に戻す → import 行が残るのでシンボル検査は緑
 // - `page={PAGES.kitchen.href}` を別ページに渡す → placement が別ページ名で焼かれるのに緑
-// ここでは**実際に配信される HTML**を数えるので、上記が全て落ちる。
+// ここでは**実際に配信される HTML とそこから読み込まれるスクリプト**を数えるので、上記が全て落ちる。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadedScripts } from './page-scripts.mjs';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const problems = [];
@@ -44,6 +45,7 @@ if (!all.some((page) => page.route === '/')) {
   process.exit(1);
 }
 
+const readDistScript = (sitePath) => fs.readFileSync(path.join(DIST, sitePath), 'utf8');
 const matchAll = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
 let totalLinks = 0;
@@ -123,7 +125,15 @@ for (const { route, html } of all) {
   }
 
   // 計測の委譲リスナがページに1組だけ（2本出ると全クリックが2倍に計上される）。
-  const listeners = (html.match(/addEventListener\("click"/g) ?? []).length;
+  // Astro は、計測モジュールを他と共用しているスクリプトを HTML に埋め込まず外部ファイルに出す（#70）。
+  // そのため、このページが読み込むファイルも数える。委譲リスナはページ全体に張るので、ファイル側は
+  // ページ全体への登録だけを数える（ボタンなど個別の要素に張る、別用途のリスナと区別するため）。
+  // HTML 側は従来どおり、登録先を問わず数える（狭めると検査が緩む）。
+  const inlineListeners = html.match(/addEventListener\("click"/g) ?? [];
+  const loadedListeners = loadedScripts(html, readDistScript).flatMap(
+    (source) => source.match(/\b(?:document|window|body)\.addEventListener\("click"/g) ?? [],
+  );
+  const listeners = inlineListeners.length + loadedListeners.length;
   if (listeners !== 1) {
     fail(`${route}: クリック計測リスナの登録が ${listeners} 箇所（1箇所であること）`);
   }

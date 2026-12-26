@@ -31,6 +31,7 @@ import {
   SALE_INGREDIENT_GROUP_LABELS,
 } from '../lib/labels';
 import type { PlanAction } from '../lib/planReducer';
+import { trackToolEvent } from '../lib/tool-events';
 import { TargetTierSelector } from './TargetTierSelector';
 import { useToday } from './useToday';
 
@@ -203,6 +204,7 @@ function ImportPanel({
     }
     setIsCanceled(false);
     dispatch({ type: 'importDays', days });
+    trackToolEvent('sale_import');
     onDraftChange({
       ...draft,
       startDate: null,

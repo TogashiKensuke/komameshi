@@ -9,6 +9,7 @@ import { archiveEvictConfirm, archiveEvictHint, formatDayDate } from '../lib/lab
 import { newId } from '../lib/id';
 import { todayIso } from '../lib/clock';
 import type { PlanAction } from '../lib/planReducer';
+import { trackToolEvent } from '../lib/tool-events';
 
 // 1日ぶんの編集ブロック: 見出し（日付があれば日付・無ければ通し番号）・日付入力（既定で入る。外せる）・
 // 過不足ゲージ・食事ごとのセクション。日の識別は「通し番号 or 日付」だけを見せ、名前ラベルは
@@ -116,7 +117,10 @@ export function DayEditor({
       <DishSuggestions
         day={day}
         tier={tier}
-        onAdd={(suggestion) => dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...suggestion })}
+        onAdd={(suggestion) => {
+          dispatch({ type: 'addEntry', dayId: day.id, id: newId(), ...suggestion });
+          trackToolEvent('entry_add');
+        }}
       />
       <ShareBalanceButton day={day} index={index} tier={tier} />
 

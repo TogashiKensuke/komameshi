@@ -18,6 +18,7 @@ import { nowIcsStamp, todayIso } from '../lib/clock';
 import { planIcsEvents, planRows } from '../lib/exporters';
 import { downloadCsv, downloadIcs } from '../lib/download';
 import type { PlanAction } from '../lib/planReducer';
+import { trackToolEvent } from '../lib/tool-events';
 
 // 「献立」ビュー: 目標SV設定＋日ごとの入力・過不足ゲージ。PC は本体＋料理例サイドバーの2カラム、
 // スマホは1カラム（料理例は下部に折りたたみ）。
@@ -104,7 +105,10 @@ function PlanExport({ plan }: { plan: Plan }) {
         type="button"
         className="btn-quiet"
         disabled={!hasEntries}
-        onClick={() => downloadCsv('komameshi-plan.csv', planRows(plan))}
+        onClick={() => {
+          downloadCsv('komameshi-plan.csv', planRows(plan));
+          trackToolEvent('plan_export');
+        }}
       >
         CSV
       </button>
@@ -112,7 +116,10 @@ function PlanExport({ plan }: { plan: Plan }) {
         type="button"
         className="btn-quiet"
         disabled={!hasDatedEntries}
-        onClick={() => downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()))}
+        onClick={() => {
+          downloadIcs('komameshi-plan.ics', toIcs(planIcsEvents(plan), nowIcsStamp()));
+          trackToolEvent('plan_export');
+        }}
       >
         カレンダー（.ics）
       </button>

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import App from './App';
-import { addOneDish } from './App.test-support';
+import { addOneDish, captureDownloads } from './App.test-support';
 import { createDay, PLAN_VERSION } from '../core';
 import { resetSavedData } from '../lib/recovery';
 
@@ -108,26 +108,6 @@ describe('App（読めなかった保存データ・#56）', () => {
       if (key === COPY_KEY) throw new DOMException('quota', 'QuotaExceededError');
       original.call(this, key, value);
     });
-  }
-
-  /** ダウンロードされた Blob とファイル名を集める（jsdom は createObjectURL を持たない）。 */
-  function captureDownloads() {
-    const files: { name: string; blob: Blob }[] = [];
-    let latest: Blob;
-    vi.stubGlobal(
-      'URL',
-      class extends URL {
-        static createObjectURL(blob: Blob) {
-          latest = blob;
-          return 'blob:test';
-        }
-        static revokeObjectURL() {}
-      },
-    );
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      files.push({ name: this.download, blob: latest });
-    });
-    return files;
   }
 
   afterEach(() => vi.unstubAllGlobals());

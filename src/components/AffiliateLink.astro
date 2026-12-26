@@ -64,8 +64,8 @@ const href = affiliateHref(program.href, program.merchant, placement);
 
 {/* クリック計測。Astro はこの <script> をページ単位で1回だけ出力するため、同じコンポーネントを
     1ページで何度使っても listener は1組に保たれる（実測で確認済み・reviewer 2026-08-04）。
-    「ES module は1度しか評価されない」からではない点に注意: 出力は URL 同一性を持たない inline module で、
-    仮に2本出れば addEventListener のデデュープも効かず全クリックが2倍になる。
+    HTML に埋め込まれるか外部ファイルになるかは、計測モジュールを他のスクリプトと共用しているかで変わる。
+    どちらでも2組になれば全クリックが2倍に数えられるので、1組であることを scripts/check-dist.mjs が検査する。
     is:inline に変えると各所で評価されて多重登録になるので、inline 化しないこと。 */}
 <script>
   import { handleAffiliateClick } from '../lib/affiliate';
