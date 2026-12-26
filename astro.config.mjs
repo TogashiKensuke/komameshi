@@ -65,10 +65,10 @@ export default defineConfig({
         // ツール利用）。precache から外しても失う機能は無く、runtimeCaching も足さない（SW が素通しし、
         // 通常のネットワーク取得になる）。オフラインで読ませたくなったらここに NetworkFirst を足す。
         //
-        // **これは部分的な解決**: `**/*.css` は読み物専用のスタイル（_astro/dishes.*.css 等）も拾うので、
-        // 開けないページの CSS だけを持ち続ける状態が残る（devil 指摘 2026-08-04）。現状 1 ファイル数 KB で
-        // 実害は小さいが、読み物が増えて `<style>` が Astro の inlineStylesheets 閾値を超えるたびに増える。
-        // 効いてきたら _astro のうちアプリ資産だけを列挙する形へ絞ること。
+        // **`_astro/*.css` を名前で判断して precache から外さないこと**。名前はビルドが付けるもので、用途を表さない。
+        // 例えば dishes.*.css は（2026-12-26 時点）読み物専用ではなく、global.css などをまとめた全ページ共通の CSS で、/app も使う。
+        // 外してよいのは、precache する HTML（トップと /app）がどちらも使わない CSS だけ。
+        // 誤って外すとオフラインの表示が崩れるが、check-sw は CSS を見ないのでビルドは通ってしまう。
         //
         // manifest.webmanifest はプラグインが別途 precache に足すため、ここでは含めない（二重登録回避）。
         globPatterns: ['**/*.{js,css,svg,png,ico,woff2}', 'index.html', 'app/index.html'],
