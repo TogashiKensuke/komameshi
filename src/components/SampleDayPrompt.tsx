@@ -4,6 +4,7 @@ import type { Day, DishSuggestion, Plan } from '../core';
 import { BalanceBars } from './BalanceBars';
 import { CategoryMark } from './CategoryMark';
 import { DishSuggestions } from './DishSuggestions';
+import { trackToolEvent } from '../lib/tool-events';
 
 /** お試し表示の日。保存しないので id は表示用の固定値でよい。 */
 function sampleDay(extra: DishSuggestion[]): Day {
@@ -25,7 +26,14 @@ export function SampleDayPrompt({ plan }: { plan: Plan }) {
     return (
       <div className="sample-note">
         <span>まず雰囲気を見たいときは、サンプルの献立で試せます（記録には残りません）。</span>
-        <button type="button" className="btn-add" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="btn-add"
+          onClick={() => {
+            setOpen(true);
+            trackToolEvent('sample_open');
+          }}
+        >
           サンプルの1日を見てみる
         </button>
       </div>

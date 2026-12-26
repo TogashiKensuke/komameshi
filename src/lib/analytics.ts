@@ -13,7 +13,7 @@ import { jsonForScript } from './html';
 /** GA4 測定 ID（ダッシュボード発行の変動値）。未設定なら loader もイベントも出さない。 */
 export const GA4_MEASUREMENT_ID = normalizePublicEnv(import.meta.env.PUBLIC_GA4_MEASUREMENT_ID);
 
-/** 計測が有効か。loader を出すか／クリックを dataLayer へ積むかの共通判定。 */
+/** 計測が有効か。loader を出すか／イベントを dataLayer へ積むかの共通判定。 */
 export const analyticsEnabled = isConfigured(GA4_MEASUREMENT_ID);
 
 /** GA4 の測定 ID の形（`G-` + 英数字）。純関数にして形の規則をテストで固定する。 */

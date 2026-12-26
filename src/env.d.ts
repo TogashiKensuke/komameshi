@@ -9,7 +9,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_ADSENSE_SLOT_ARTICLE?: string;
   /** ツール画面(/app)の広告ユニット slot ID（#15）。読み物とは別ユニット。未設定なら広告を出さない。 */
   readonly PUBLIC_ADSENSE_SLOT_APP?: string;
-  /** GA4 測定 ID（lib/analytics）。未設定なら gtag.js の loader もクリック計測も出さない。 */
+  /** GA4 測定 ID（lib/analytics）。未設定なら gtag.js の loader もイベントも出さない。 */
   readonly PUBLIC_GA4_MEASUREMENT_ID?: string;
 }
 interface ImportMeta {
