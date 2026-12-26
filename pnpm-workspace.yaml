@@ -1,0 +1,11 @@
+# pnpm の設定（ワークスペースは使っていない）。
+# 部品を入れるときに動く処理（install / postinstall）の可否。pnpm 10 は true にしたものだけ動かす。
+# false は「調べて不要と判断した」記録。どちらも書いていない部品の処理が見つかると、install が失敗する（strictDepBuilds）。
+# そのときは処理の中身を見て、無いと動かないものは true、それ以外は false にし、理由を添える。
+# false は版を問わず効くので、esbuild と sharp は更新したときにも中身を見直す（確認した版: esbuild 0.25.12・0.27.7、sharp 0.34.5）。
+strictDepBuilds: true
+allowBuilds:
+  # 起動を速くする置き換え、版の確認、OS 別の部品（@esbuild/*）が欠けたときの取り直し。OS 別の部品は lockfile から入るので不要。
+  esbuild: false
+  # OS に入れた libvips でビルドする場合だけ必要。ふだんは OS 別の部品（@img/sharp-*）を使う。0.35 系にはこの処理が無い。
+  sharp: false
