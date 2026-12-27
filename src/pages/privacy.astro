@@ -2,10 +2,12 @@
 // プライバシーポリシー（spec §10。AdSense/アフィリ運用に必要）。#8
 // 運営者名・連絡先は実値（gatowostudio / 親ドメインの問い合わせ導線）。殿指定 2026-07-02（#12）。
 //
-// **第三者の列挙を手書きしないこと**。ASP は lib/affiliate-programs の USED_MERCHANTS から描く。
+// **ASP の列挙を手書きしないこと**。lib/affiliate-programs の USED_MERCHANTS から描く。
 // 手で列挙していたときは、実際に使っている A8・レントラックスが1行も無いのに Amazon（リンク0本）
 // だけが載っている状態になっていた（devil 指摘 2026-08-04）。開示漏れは affiliate-programs.test.ts が落とす。
+// §3 の送り先の表は、元になるデータが無いので例外として手書きしている（直す条件は表の上のコメント）。
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { adsEnabled, adsEnabledApp } from '../lib/ads';
 import { MERCHANT_LABELS, USED_MERCHANTS } from '../lib/affiliate-programs';
 import { CONSENT_DENIED_REGIONS_LABEL, analyticsEnabled } from '../lib/analytics';
 import { OPERATOR_CONTACT_URL } from '../lib/links';
@@ -13,7 +15,10 @@ import { PAGES } from '../lib/nav';
 
 // 法務ページの最終更新日。**本文（節の中身）を変えたら必ず上げること**——§6 が「改定時は最新版を掲載する」と
 // 宣言しているので、据え置くと表示上の嘘になる。読み物の CONTENT_UPDATED（lib/seo）とは別軸で、こちらは法務専用。
-const updated = '2026-12-26';
+const updated = '2026-12-27';
+
+// 「送られます」と言い切る箇所だけを、配信の有無で出し分ける。「利用することがあります」の段落と見出しは常に出す。
+const adsServed = adsEnabled || adsEnabledApp;
 ---
 
 <BaseLayout title="プライバシーポリシー" description="komameshi のプライバシーポリシー。取得する情報・Cookie・広告・アフィリエイトについて。">
@@ -29,7 +34,7 @@ const updated = '2026-12-26';
       <a href={OPERATOR_CONTACT_URL} rel="noopener" target="_blank">お問い合わせ窓口</a>よりご連絡ください。
     </p>
 
-    <h2>2. 取得する情報と保存</h2>
+    <h2>2. 取得する情報と保存・削除</h2>
     <ul>
       <li>本サイトはアカウント登録（メール・パスワード等）を行いません。</li>
       <li>
@@ -40,17 +45,106 @@ const updated = '2026-12-26';
         （Netlify）に保存されます。氏名・メールアドレス等の個人を特定する情報は保存しません。
         同期コードを知る人は誰でもそのデータを読み書きできるため、コードの管理はご自身で行ってください。
       </li>
+      {/* 「」内のタブ名・ボタン名は components/App.tsx と components/SyncView.tsx の表示と一字一句そろえる。
+          保存期間は netlify/functions/sync.mts の動き（期限なし・DELETE でだけ消える）を書いている。 */}
+      <li>
+        サーバに保存した献立データは、利用者が削除するまで保存します。時間がたっても自動では消えません。
+        アップロードすると、前の内容は新しい内容に置き換わります。
+      </li>
+      <li>
+        サーバの献立データを消すには、ツールの「同期」タブで「サーバのデータを削除」を押してください。
+        「この端末の同期をやめる」は、その端末から同期コードを消すだけで、サーバの献立データは残ります。
+      </li>
+      <li>
+        「サーバのデータを削除」は、端末に同期コードがあるときだけ表示されます。先にコードを消してしまった場合は、
+        控えておいたコードを「同期」タブに入力して「このコードを使う」を押すと、表示されます。
+        このとき、端末の献立を置き換えるか確認が出たら、キャンセルしても削除できます。
+        控えも無いと、画面から削除できなくなります。
+      </li>
     </ul>
 
     {/* 見出しも実態に合わせる。計測していないのに「アクセス解析」を名乗ると、
         本文が1行も無い節見出しだけが残る（craftsman 指摘 2026-08-06）。 */}
-    <h2>3. Cookie・広告{analyticsEnabled && 'とアクセス解析'}</h2>
+    <h2>3. 外部に送られる情報（Cookie・広告{analyticsEnabled && '・アクセス解析'}）</h2>
+    <p>
+      本サイトのページを開いたり操作したりすると、本サイトを配信しているサーバ（Netlify）のほかに、
+      お使いのブラウザから次の相手へ情報が送られます。
+    </p>
+    {/* 送信先は、公開中のページの実際の通信と、Google の公式説明で確かめたもの（#77）。
+        外部から読み込むものを足したり外したりしたら、この表も直す（機械検査には掛からない）。
+        広告会社は表示される広告で変わるため全社は挙げられない。例は、通信先のドメインから社名を
+        確かめられたものだけ。確かめ直したら、表の下の日付と社名も直す。
+        Google Fonts の説明の出典: https://fonts.google.com/faq#privacy */}
+    <div class="table-scroll">
+      <table class="article-table external-transfer-table">
+        <caption>外部に送られる情報の一覧</caption>
+        <thead>
+          <tr>
+            <th scope="col">送り先</th>
+            <th scope="col">送られる情報</th>
+            <th scope="col">目的</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            adsServed && (
+              <Fragment>
+                <tr>
+                  <th scope="row">
+                    Google LLC
+                    <br />
+                    （Google AdSense）
+                  </th>
+                  <td>IP アドレス、見ているページの URL、ブラウザや端末の情報、Cookie の情報</td>
+                  <td>広告の表示、広告の効果の測定、不正なクリックの防止、Cookie 利用の同意の確認</td>
+                </tr>
+                <tr>
+                  <th scope="row">Google の広告の仕組みに参加する広告会社</th>
+                  <td>IP アドレス、ブラウザや端末の情報、Cookie の情報、広告用の識別番号</td>
+                  <td>表示する広告を選ぶための、Google と広告会社の間での識別番号の照合など</td>
+                </tr>
+              </Fragment>
+            )
+          }
+          {
+            analyticsEnabled && (
+              <tr>
+                <th scope="row">
+                  Google LLC
+                  <br />
+                  （Google アナリティクス）
+                </th>
+                <td>
+                  IP アドレス、見たページの URL と題名、参照元、スクロールやリンクのクリック、
+                  ツールの操作、ブラウザや端末の情報、Cookie の情報
+                </td>
+                <td>ページの閲覧状況とツールの利用状況の把握</td>
+              </tr>
+            )
+          }
+          <tr>
+            <th scope="row">Google LLC<br />（Google Fonts）</th>
+            <td>IP アドレス、読み込むフォントの URL、本サイトのアドレス、ブラウザや OS の情報（Cookie は使われません）</td>
+            <td>見出しなどに使う文字（フォント）の表示</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    {
+      adsServed && (
+        <p>
+          広告に関する送信は、広告を載せているページで起こります。送り先の広告会社は表示される広告によって変わり、
+          送信が無いこともあります。2026年12月27日に確認したときは、米国の Yahoo、Temu、MediaGo、popIn などへの
+          送信がありました（社名を確かめられた一部です）。
+        </p>
+      )
+    }
     <p>
       本サイトでは、読み物ページとツール画面の双方で、第三者配信の広告サービス（Google AdSense）を
       利用することがあります。
-      これらの事業者は、ユーザーの興味に応じた広告を表示するために Cookie を使用することがあります。
+      Google や広告会社は、ユーザーの興味に応じた広告を表示するために Cookie を使用することがあります。
       ユーザーは <a href="https://adssettings.google.com/" rel="nofollow noopener" target="_blank">Google の広告設定</a>
-      で、パーソナライズド広告を無効にできます。第三者による Cookie 利用については
+      で、パーソナライズド広告を無効にできます（広告の表示と、そのための通信は続きます）。第三者による Cookie 利用については
       <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener" target="_blank">Google のポリシー</a>
       をご確認ください。
     </p>
@@ -64,11 +158,9 @@ const updated = '2026-12-26';
       analyticsEnabled && (
         <Fragment>
           <p>
-            本サイトは、ページの閲覧状況とツールの利用状況を把握するために Google LLC のアクセス解析ツール
-            「Google アナリティクス（GA4）」を利用しています。GA4 は Cookie を使用して、
-            閲覧されたページ、参照元、リンクのクリック、ツールの操作（料理の追加、特売からの献立の取り込み、
-            サンプルの表示、献立の書き出し）などの情報を収集します。ツールの操作の記録に、料理名・食材・
-            献立の日付・同期コードは含めません。これらの情報は匿名で収集されており、個人を特定するものではありません。
+            アクセス解析には「Google アナリティクス（GA4）」を利用しています。ツールの操作として記録するのは、
+            料理の追加、特売からの献立の取り込み、サンプルの表示、献立の書き出しなどです。ツールの操作の記録に、
+            料理名・食材・献立の日付・同期コードは含めません。氏名やメールアドレスも送りません。
           </p>
           <p>
             収集を望まない場合は、
@@ -79,7 +171,8 @@ const updated = '2026-12-26';
             >
               Google アナリティクス オプトアウト アドオン
             </a>
-            を利用するか、ブラウザの設定で Cookie を無効にすることで停止できます。
+            を利用してください。ブラウザの設定で Cookie を無効にすると、Cookie を使った記録は止まりますが、
+            ページの URL などの送信は続くことがあります。
             収集される情報の取り扱いについては
             <a
               href="https://policies.google.com/technologies/partner-sites"
@@ -123,3 +216,11 @@ const updated = '2026-12-26';
     <p><a href={PAGES.home.href}>← トップへ</a> / <a href={PAGES.app.href}>ツールを開く</a></p>
   </main>
 </BaseLayout>
+
+<style>
+  /* 文章の多い表なので、行の中身を上でそろえる。 */
+  .external-transfer-table th,
+  .external-transfer-table td {
+    vertical-align: top;
+  }
+</style>
