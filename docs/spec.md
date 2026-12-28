@@ -171,6 +171,7 @@ SV数をユーザーが直接入力するため、事前計算したSV付き料�
 - 利用ガイドライン https://www.maff.go.jp/j/balance_guide/b_guideline/index.html
 - 適量・SVの数え方 https://www.maff.go.jp/j/syokuiku/zissen_navi/balance/division.html
 - e-ヘルスネット（厚労省）食事バランスガイド
+- 文部科学省「日本食品標準成分表（八訂）増補2023年」（乾物の重量変化率・表12） https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html
 
 > 注: 数値・区分は実装時に公式ソースで最終確認すること。本仕様は非公式ツール作成のための設計資料。
 

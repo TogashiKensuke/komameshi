@@ -16,5 +16,6 @@ export * from './calculator';
 export * from './dish-pages';
 export * from './dosage';
 export * from './dish-ingredients';
+export * from './dried-foods';
 export * from './import-days';
 export * from './weekly-menu';

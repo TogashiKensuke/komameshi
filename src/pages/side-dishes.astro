@@ -33,13 +33,22 @@ import { ADSENSE_SLOT_ARTICLE } from '../lib/ads';
 import { MEAL_DELIVERY_PROGRAMS } from '../lib/affiliate-programs';
 import CategoryChip from '../components/CategoryChip.astro';
 import { CATEGORY_LABELS, TIER_LABELS } from '../lib/labels';
-import { DEFAULT_TIER, DISHES, TARGETS, averageSv } from '../core';
+import {
+  DEFAULT_TIER,
+  DISHES,
+  DRIED_FOODS,
+  DRIED_FOOD_SOURCE,
+  FUKUSAI_SERVING_GRAMS,
+  TARGETS,
+  averageSv,
+  driedGramsForServing,
+} from '../core';
 import type { DishCategory } from '../core';
 import { PAGES } from '../lib/nav';
 import { MAFF_SV_CRITERIA_URL } from '../lib/links';
 import { articleJsonLd } from '../lib/seo';
 
-// 本文が出す数値は全て早見表と目標SVから導出する（手書きの数字を本文に埋めない）。
+// 本文が出す数値は全て早見表・目標SV・乾物の重量変化率（core/dried-foods）から導出する（手書きの数字を本文に埋めない）。
 // 目標SVは3ティアあるので、本文で使うティアを1箇所に固定して「どの読者の目安か」を明示できるようにする。
 const TIER = DEFAULT_TIER;
 // ラベルは lib/labels の正本から組む（tier 名を書き写さない）。
@@ -81,10 +90,22 @@ const FUKUSAI_FROM_SHUSAI_TARGET = (() => {
   return `${low.toFixed(1)}〜${high.toFixed(1)}つ`;
 })();
 
+/** 乾物ごとの「副菜1つ分に要る乾燥の量」。例: 切り干し大根（ゆで）が約13g、… */
+const DRIED_AMOUNTS = DRIED_FOODS.map(
+  (food) => `${food.name}（${food.method}）が約${driedGramsForServing(food)}g`,
+).join('、');
+
+interface Step {
+  name: string;
+  body: string;
+  /** 本文の数値の出典。早見表・目標SV以外の資料から数値を引く項目に付ける。 */
+  source?: { name: string; url: string };
+}
+
 // 手間の小さい順に並べた「あと1つ」の手段。段階は読者の負担の種類で切る:
 // 今ある物 → 買い物を変える → 時間をまとめる。費用がかかる手段ほど後ろに置き、
 // 「まず無料でできること」を先に読ませる（宅配ありきの導線にしない）。
-const STAGES = [
+const STAGES: { title: string; note: string; items: Step[] }[] = [
   {
     title: '今日、買い物をせずにできる',
     note: '冷蔵庫と戸棚にある物だけで完結します。',
@@ -99,7 +120,8 @@ const STAGES = [
       },
       {
         name: '乾物を戻す',
-        body: 'わかめ、切り干し大根、きくらげ。場所を取らず日持ちします。「切り干し大根の煮物」は早見表で副菜1つ。乾物は戻すと3〜4倍にふくらむので、70gにするなら乾燥状態で20〜25gが目安です。戻しているあいだに主菜を作れば、待ち時間は実質ゼロです。',
+        body: `わかめ、切り干し大根、きくらげ。場所を取らず日持ちします。「切り干し大根の煮物」は早見表で副菜1つ。増え方は乾物ごとに大きく違います。1種類だけで約${FUKUSAI_SERVING_GRAMS}gにするのに要る乾燥の量は、（）内の調理をした後の重さで見て、${DRIED_AMOUNTS}。どれも目安です。きくらげは種類でも増え方が違い、商品による差もあるので、袋の表示も確かめてください。戻しているあいだに主菜を作れば、待ち時間は実質ゼロです。`,
+        source: DRIED_FOOD_SOURCE,
       },
     ],
   },
@@ -264,6 +286,14 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
                 <dt class="surface-card-title">{item.name}</dt>
                 <dd>
                   <p>{item.body}</p>
+                  {item.source && (
+                    <p class="note-text">
+                      出典：
+                      <a href={item.source.url} target="_blank" rel="noopener">
+                        {item.source.name}
+                      </a>
+                    </p>
+                  )}
                 </dd>
               </div>
             ))}
