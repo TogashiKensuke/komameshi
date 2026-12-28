@@ -34,7 +34,10 @@ const jsonLd = Astro.site
     <section>
       <h2>使い方</h2>
       <ol>
-        <li>目標を選びます（迷ったら「基本形」。目安は下の表）。</li>
+        <li>
+          目標を選びます（目安は下の表）。どれか分からないときは、<a href={PAGES.weeklySheet.href}>{PAGES.weeklySheet.nav}</a
+          >で調べられます。
+        </li>
         <li>1日に食べた料理を順に選んで「追加」します。同じ料理を2回食べたら2回追加します。</li>
         <li>区分ごとのゲージで過不足を確認します。不足している区分には「あと一品」の候補が出ます。</li>
       </ol>
@@ -72,7 +75,8 @@ const jsonLd = Astro.site
         </table>
       </div>
       <p>
-        どの目安が自分に合うかは、年齢・性別・活動量で変わります。考え方は
+        自分の目安は、<a href={PAGES.weeklySheet.href}>{PAGES.weeklySheet.nav}</a
+        >で性別・年齢・活動量を選ぶと分かります。5区分と「つ」の考え方は
         <a href={PAGES.guide.href}>食事バランスガイドとは</a>をご覧ください。
       </p>
     </section>
