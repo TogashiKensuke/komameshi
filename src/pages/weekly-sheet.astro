@@ -1,6 +1,6 @@
 ---
 // 印刷用1週間シート（#42）。性別・年齢・活動量から適量を出し、A4横1枚の記入シートを印刷する。
-// 記事ではなく道具（calculator と同じ扱い）。ヘッダ固定5項目には足さず、計算ページから案内する。
+// 記事ではなく道具（calculator と同じ扱い）。ヘッダ固定5項目には足さない（案内元は PAGES.weeklySheet の参照箇所）。
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { WeeklySheet } from '../components/WeeklySheet.tsx';
 import { DOSAGE_SOURCE } from '../core';

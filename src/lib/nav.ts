@@ -109,6 +109,8 @@ export const PAGES = {
     nav: 'SV計算',
     title: '食事バランスガイドのSV計算：料理を選ぶだけで1日の「つ」を合計',
   } satisfies NavItem & { title: string },
+  // 印刷用1週間シート（#42）。性別・年齢・活動量から自分の目安が出るので、読み物の「自分の目安」の案内先でもある（#79）。
+  weeklySheet: { href: '/weekly-sheet/', nav: '印刷用1週間シート' } satisfies NavItem,
   // 読み物の一覧（#21）。ヘッダを固定5項目にしたので、ヘッダに出ない読み物の入口になる。
   articles: { href: '/articles/', nav: '読み物一覧', title: '読み物一覧' } satisfies NavItem & {
     title: string;
