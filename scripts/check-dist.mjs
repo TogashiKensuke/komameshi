@@ -1,6 +1,6 @@
 // ビルド出力（dist/）に対して、配信物の不変条件を検査する。
 // 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）、
-// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）、「基本形」と副菜の必要量の説明（#79）。
+// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）、「基本形」と副菜の必要量の説明（#79・#83）。
 // `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
 //
 // なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
@@ -281,6 +281,7 @@ else {
 // 「基本形」が誰の目安かの説明（#79）。活動量がふつう以上でも18〜69歳の男性は「多め」なので、
 // 「基本形」の値を載せるページでは活動量だけで対象者を語らず、自分の目安が分かる1週間シートへ送る。
 // 見るのは本文だけ（meta の説明文と JSON-LD は対象外）。
+const WEEKLY_SHEET_LINK_MARK = 'href="/weekly-sheet/"';
 const textOf = (html) => html.replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>|\s+/g, '');
 const dishDetailPages = all.filter((page) => /^\/dishes\/[^/]+\/$/.test(page.route));
 if (dishDetailPages.length === 0) fail('料理別ページを1枚も拾えていない（「基本形」の説明の検査が空振り）');
@@ -288,13 +289,45 @@ for (const { route, html } of [...dishDetailPages, ...(sideDishesPage ? [sideDis
   if (/活動量[^。]{0,10}(ふつう|普通)/.test(textOf(html))) {
     fail(`${route}: 「基本形」の対象者を活動量で説明している（性別・年齢でも変わるので、本文では説明せず1週間シートへ案内する。#79）`);
   }
-  if (!html.includes('href="/weekly-sheet/"')) fail(`${route}: 1週間シートへのリンクが無い`);
+  if (!html.includes(WEEKLY_SHEET_LINK_MARK)) fail(`${route}: 1週間シートへのリンクが無い`);
 }
 // 副菜がいちばん多いのは「少なめ」だけ。ほかの目安では主食の上限のほうが多い。
 const examplesPage = all.find((page) => page.route === '/examples/');
 if (!examplesPage) fail('/examples/ が配信されていない');
 else if (/(いちばん|一番|最も)多く必要なのが副菜/.test(textOf(examplesPage.html))) {
   fail('/examples/: 副菜をいちばん多く必要な区分としている');
+}
+// 3つの目安を表で並べるページ（#83）。性別・年齢・活動量に触れた段落の中で、1週間シートへ送る。
+// リンクをページ全体で探さないのは、計算ページには別の用途（紙で記録する）のリンクもあるため。
+for (const route of ['/calculator/', '/guide/']) {
+  const page = all.find((p) => p.route === route);
+  if (!page) {
+    fail(`${route} が配信されていない`);
+    continue;
+  }
+  const guided = matchAll(page.html, /<p\b[^>]*>([\s\S]*?)<\/p>/g).some(
+    (paragraph) => ['性別', '年齢', '活動量', WEEKLY_SHEET_LINK_MARK].every((part) => paragraph.includes(part)),
+  );
+  if (!guided) fail(`${route}: 性別・年齢・活動量に触れて1週間シートへ送る段落が無い`);
+  // 「少なめ」「多め」の人にも基本形を勧めることになり、1週間シートと食い違う。
+  if (/迷ったら「?基本形/.test(textOf(page.html))) fail(`${route}: 迷った人に「基本形」を勧めている`);
+}
+// 解説ページ（#83）。1週間シートへの案内とは別に、量が何で変わるかの文そのものも見る。
+const guidePage = all.find((page) => page.route === '/guide/');
+const amountReasons = textOf(guidePage?.html ?? '').split('。').filter((s) => /食べるとよいか.*変わ/.test(s));
+if (guidePage && amountReasons.length === 0) fail('/guide/: 食べる量が何で変わるかの文を拾えない（文を言い換えたなら、この検査の正規表現も直す）');
+for (const sentence of amountReasons) {
+  if (!['性別', '年齢', '活動量'].every((factor) => sentence.includes(factor))) {
+    fail(`/guide/: 食べる量が変わる理由に、性別・年齢・活動量がそろっていない（${sentence.slice(-60)}）`);
+  }
+}
+// ジュースの記事（#83）。副菜の目安（◯〜◯つ）を書いた文ごとに「基本形」の値だと示す。
+const juicePage = all.find((page) => page.route === '/juice/');
+if (!juicePage) fail('/juice/ が配信されていない');
+const juiceTargets = textOf(juicePage?.html ?? '').split('。').filter((s) => /副菜.*\d〜\dつ/.test(s));
+if (juicePage && juiceTargets.length === 0) fail('/juice/: 副菜の目安を拾えない');
+for (const sentence of juiceTargets) {
+  if (!sentence.includes('基本形')) fail(`/juice/: 目安が「基本形」の値だと書いていない（${sentence.slice(-60)}）`);
 }
 
 if (problems.length > 0) {
