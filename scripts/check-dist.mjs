@@ -1,6 +1,6 @@
 // ビルド出力（dist/）に対して、配信物の不変条件を検査する。
 // 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）、
-// 早見表の絞り込み（#39）。
+// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）。
 // `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
 //
 // なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
@@ -248,6 +248,33 @@ else {
   );
   if (![dishesPage.html, ...stylesheets].some((css) => EATING_OUT_RULE_MARK.test(css))) {
     fail('/dishes/: 外食・中食の絞り込みの CSS 規則が配信されていない');
+  }
+}
+
+// 副菜の記事（/side-dishes/）の「乾物を戻す」（#80）。増え方は乾物ごとに違うのに、1つの倍率と量でまとめていた。
+// 言い回しは縛らず、項目の中の数字だけを見る: 乾物ごとの量があり、それ以外の量（g）が無いこと。倍率は正しい値でも書かず、量で案内する。
+// 量の期待値は src/core/dried-foods.test.ts と同じ。
+const DRIED_FOOD_GRAMS = { 切り干し大根: 13, 素干しのわかめ: 12, カットわかめ: 6, きくらげ: 7 };
+const SERVING_GRAMS = 70;
+const sideDishesPage = all.find((page) => page.route === '/side-dishes/');
+const driedFoodCard = /乾物を戻す<\/dt>([\s\S]*?)<\/dd>/.exec(sideDishesPage?.html ?? '')?.[1];
+if (!driedFoodCard) fail('/side-dishes/: 「乾物を戻す」の項目を拾えない');
+else {
+  for (const [name, grams] of Object.entries(DRIED_FOOD_GRAMS)) {
+    if (!new RegExp(`${name}[^、。]*約${grams}g`).test(driedFoodCard)) {
+      fail(`/side-dishes/: 乾物の量が出ていない（${name} 約${grams}g）`);
+    }
+  }
+  // 種類だけでなく回数も見る（正しい4つを残したまま「どれも12g」と足した文を落とす）。
+  const sorted = (grams) => grams.map(Number).sort((a, b) => a - b).join(', ');
+  const shown = sorted(matchAll(driedFoodCard, /(\d[\d.]*)\s*g/g));
+  const expected = sorted([SERVING_GRAMS, ...Object.values(DRIED_FOOD_GRAMS)]);
+  if (shown !== expected) {
+    fail(`/side-dishes/: 乾物の項目の量（g）が想定と違う（配信 ${shown} / 想定 ${expected}）`);
+  }
+  if (driedFoodCard.includes('倍')) fail('/side-dishes/: 乾物の項目に倍率の表記がある（乾物ごとの g で案内する）');
+  if (!driedFoodCard.includes('href="https://www.mext.go.jp/')) {
+    fail('/side-dishes/: 乾物の量の出典リンクが出ていない');
   }
 }
 
