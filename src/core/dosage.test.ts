@@ -18,6 +18,18 @@ describe('適量の表（公式チャートと一致）', () => {
     });
   }
 
+  // pages/examples.astro で、副菜を主食と並んで多く必要と書いている根拠（#79）。
+  it('どの目安でも、主食と副菜は残りの3区分より多い', () => {
+    for (const [tier, target] of Object.entries(TARGETS)) {
+      for (const major of ['shushoku', 'fukusai'] as const) {
+        for (const minor of ['shusai', 'milk', 'fruit'] as const) {
+          expect(target[major].min, `${tier} ${major} > ${minor}`).toBeGreaterThan(target[minor].min);
+          expect(target[major].max, `${tier} ${major} > ${minor}`).toBeGreaterThan(target[minor].max);
+        }
+      }
+    }
+  });
+
   it('出典URLと確認日を持つ', () => {
     expect(DOSAGE_SOURCE.url).toBe('https://www.maff.go.jp/j/syokuiku/pdf/check_book.pdf');
     expect(DOSAGE_SOURCE.checkedAt).toBe('2026-12-22');

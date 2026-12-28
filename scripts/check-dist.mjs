@@ -1,6 +1,6 @@
 // ビルド出力（dist/）に対して、配信物の不変条件を検査する。
 // 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）、
-// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）。
+// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）、「基本形」と副菜の必要量の説明（#79）。
 // `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
 //
 // なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
@@ -276,6 +276,25 @@ else {
   if (!driedFoodCard.includes('href="https://www.mext.go.jp/')) {
     fail('/side-dishes/: 乾物の量の出典リンクが出ていない');
   }
+}
+
+// 「基本形」が誰の目安かの説明（#79）。活動量がふつう以上でも18〜69歳の男性は「多め」なので、
+// 「基本形」の値を載せるページでは活動量だけで対象者を語らず、自分の目安が分かる1週間シートへ送る。
+// 見るのは本文だけ（meta の説明文と JSON-LD は対象外）。
+const textOf = (html) => html.replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>|\s+/g, '');
+const dishDetailPages = all.filter((page) => /^\/dishes\/[^/]+\/$/.test(page.route));
+if (dishDetailPages.length === 0) fail('料理別ページを1枚も拾えていない（「基本形」の説明の検査が空振り）');
+for (const { route, html } of [...dishDetailPages, ...(sideDishesPage ? [sideDishesPage] : [])]) {
+  if (/活動量[^。]{0,10}(ふつう|普通)/.test(textOf(html))) {
+    fail(`${route}: 「基本形」の対象者を活動量で説明している（性別・年齢でも変わるので、本文では説明せず1週間シートへ案内する。#79）`);
+  }
+  if (!html.includes('href="/weekly-sheet/"')) fail(`${route}: 1週間シートへのリンクが無い`);
+}
+// 副菜がいちばん多いのは「少なめ」だけ。ほかの目安では主食の上限のほうが多い。
+const examplesPage = all.find((page) => page.route === '/examples/');
+if (!examplesPage) fail('/examples/ が配信されていない');
+else if (/(いちばん|一番|最も)多く必要なのが副菜/.test(textOf(examplesPage.html))) {
+  fail('/examples/: 副菜をいちばん多く必要な区分としている');
 }
 
 if (problems.length > 0) {

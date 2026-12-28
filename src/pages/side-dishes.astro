@@ -49,10 +49,9 @@ import { MAFF_SV_CRITERIA_URL } from '../lib/links';
 import { articleJsonLd } from '../lib/seo';
 
 // 本文が出す数値は全て早見表・目標SV・乾物の重量変化率（core/dried-foods）から導出する（手書きの数字を本文に埋めない）。
-// 目標SVは3ティアあるので、本文で使うティアを1箇所に固定して「どの読者の目安か」を明示できるようにする。
+// 目標SVは3ティアあるので、本文で使うティアを1箇所に固定する。
 const TIER = DEFAULT_TIER;
-// ラベルは lib/labels の正本から組む（tier 名を書き写さない）。
-const TIER_LABEL = `${TIER_LABELS[TIER]}（活動量ふつう）`;
+const TIER_LABEL = TIER_LABELS[TIER];
 
 /** その区分の「1皿でどれだけ稼げるか」と「目安に何品要るか」。表にも本文にも同じ値を配る。 */
 function summarize(category: DishCategory) {
@@ -210,9 +209,8 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
       </table>
     </div>
     <p class="note-text sd-table-note">
-      1日の目安は{TIER_LABEL}の値です。体格や活動量で変わります（<a href={PAGES.guide.href}
-        >解説ページ</a
-      >）。平均は早見表の1行あたりで、カレーライスのように複数区分を持つ料理は各区分に数えています。
+      1日の目安は「{TIER_LABEL}」の値です。自分の目安は、<a href={PAGES.weeklySheet.href}>{PAGES.weeklySheet.nav}</a
+      >で性別・年齢・活動量を選ぶと分かります。平均は早見表の1行あたりで、カレーライスのように複数区分を持つ料理は各区分に数えています。
     </p>
 
     <p>
@@ -316,7 +314,7 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
     <h2>宅配・キットを使うなら</h2>
     <p>
       7つ目の「献立キット・食材宅配」にあたるサービスです。
-      <strong>1食ぶんのキットで埋まる副菜はおおむね1〜2つ</strong>で、1日の目安{SV.fukusai.target}の一部です。
+      <strong>1食ぶんのキットで埋まる副菜はおおむね1〜2つ</strong>で、1日の目安（{TIER_LABEL}で{SV.fukusai.target}）の一部です。
       残りは上の6つで埋めることになります。
     </p>
     <p class="note-text">
@@ -366,7 +364,7 @@ const jsonLd = articleJsonLd(PAGES.sideDishes.title, description, PAGES.sideDish
         <dt class="surface-card-title">数え方は、同じ基準で続ける</dt>
         <dd>
           <p>
-            目安は幅で示されているので（副菜なら{SV.fukusai.target}）、1つぶんの数え方の揺れで
+            目安は幅で示されているので（副菜なら{TIER_LABEL}で{SV.fukusai.target}）、1つぶんの数え方の揺れで
             判定がひっくり返ることはあまりありません。だからこそ
             <strong>日によって基準を変えないこと</strong>のほうが大事です。多めに数えた日と少なめに
             数えた日が混ざると、増えたのか減ったのかが読めなくなります。迷う料理は自分なりの数え方を
