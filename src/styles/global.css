@@ -7,14 +7,15 @@
   --color-bg: #ffffff; /* カード・入力の地色 */
   --color-surface: #f6f4ee; /* チップ・淡い塗り */
   --color-text: #2a251f; /* 温かい黒 */
-  --color-muted: #8c8578;
-  --color-muted-strong: #625b52; /* 淡い地色（行ティント）の上でも AA 4.5:1 を満たす補助文字色 */
+  --color-muted: #8c8578; /* 罫線や飾り記号の色。AA 4.5:1 に届かないので文字には使わない（CSS と .astro の指定は contrast.test.ts が検査する） */
+  --color-muted-strong: #625b52; /* 控えめな文字色。淡い地色（行ティント）の上でも AA 4.5:1 を満たす */
   --color-border: #ebe8e0;
   /* ブランド色（正準）。astro.config manifest.theme_color / BaseLayout theme-color meta /
      public/favicon.svg（アイコン生成元）は CSS 変数を参照できないので、変更時は手動で同期する。 */
   --color-brand: #3f7a52;
   --color-brand-ink: #ffffff;
   --color-brand-soft: #eaf2ec; /* ブランドの淡いティント */
+  --color-brand-strong: #3d7850; /* 選ばれているタブ・メニューの文字（--color-brand だと淡いティントの上で 4.47:1 になり AA に届かない） */
 
   /* 過不足の状態色（#3 P1・殿確定: 非対称・穏やか。over でも医療的断定を避け純赤は使わない）。
      色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。
@@ -162,7 +163,7 @@ h3 {
 .site-nav-link {
   padding: 0.35em 0.85em;
   border-radius: 999px;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: 500;
@@ -180,7 +181,7 @@ h3 {
   background: var(--color-surface);
 }
 .pill-tab.is-active {
-  color: var(--color-brand);
+  color: var(--color-brand-strong);
   background: var(--color-brand-soft);
   font-weight: 700;
 }
@@ -351,7 +352,7 @@ h3 {
   text-align: left;
   padding-bottom: 0.4em;
   font-size: 0.85rem;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .article-table th,
 .article-table td {
@@ -361,7 +362,7 @@ h3 {
 }
 .article-table thead th {
   font-size: 0.85rem;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   font-weight: 600;
 }
 .article-table tbody th {

@@ -12,7 +12,7 @@
 .app-note {
   margin-top: 2em;
   max-width: var(--maxw); /* 免責系テキストも読み幅に留める */
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   font-size: 0.85em;
 }
 
@@ -59,7 +59,7 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   cursor: pointer;
 }
 /* タブが6つあるとスマホ幅では必ず折り返す。sticky で常時上部に居座るぶん、狭い画面では
@@ -279,7 +279,6 @@
   font-weight: 700;
 }
 .balance-range {
-  /* 行ティント上でも AA 4.5:1 を満たす濃さ（--color-muted だと淡い地色の上で約 3.2:1 に落ちるため）。 */
   color: var(--color-muted-strong);
   font-weight: 500;
   font-family: var(--font-sans);
@@ -354,7 +353,7 @@
 }
 .meal-subtotal {
   font-size: 0.8em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .meal-add {
   margin-top: 0.2em;
@@ -508,7 +507,7 @@
   font-size: 0.8em;
 }
 .field span {
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .field select,
 .field input {
@@ -555,7 +554,9 @@
   filter: brightness(1.06);
 }
 .btn-add:disabled,
-.btn-add-day:disabled {
+.btn-add-day:disabled,
+.btn-quiet:disabled,
+.btn-danger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -568,14 +569,14 @@
 }
 .add-day-count {
   font-size: 0.85em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 /* 日見出し内の日付重複警告（DayEditor）。 */
 .day-date-note {
   font-size: 0.82em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
-/* アーカイブ上限に達している予告。押すと最古の記録が消えるので、--color-muted ではなく
+/* アーカイブ上限に達している予告。押すと最古の記録が消えるので、控えめな文字色ではなく
    警告色（過剰と同じ琥珀）で「代償がある操作」だと分かるようにする。 */
 .day-archive-warn {
   flex-basis: 100%;
@@ -591,14 +592,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   cursor: pointer;
 }
-.btn-quiet:hover {
+.btn-quiet:hover:not(:disabled) {
   border-color: var(--color-muted);
   color: var(--color-text);
 }
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   border-color: var(--color-warn);
   color: var(--color-warn);
 }
@@ -663,7 +664,7 @@
 .examples-sv {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 
 /* --- 食材（エントリ内） --- */
@@ -731,7 +732,7 @@
 .ingredient-hint {
   margin: 0;
   font-size: 0.78em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 
 /* --- 買い物リスト / 同期は読み物幅で読みやすく・中央寄せ（広い .app 内で左貼り付きにしない） --- */
@@ -749,7 +750,7 @@
 }
 .day-picker legend {
   font-size: 0.9em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   padding: 0 0.4em;
 }
 .day-picker-options {
@@ -792,7 +793,7 @@
 }
 .shopping-amount {
   font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .md-export {
   margin-top: 0.5em;
@@ -804,7 +805,7 @@
   gap: 0.5em;
   margin-bottom: 0.3em;
   font-size: 0.85em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .md-note {
   margin: 0 0 0.3em;
@@ -842,7 +843,7 @@
 .export-note {
   margin: 0;
   font-size: 0.78em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 
 /* --- カレンダー（履歴の月グリッド＋日のコピー・#19） --- */
@@ -872,7 +873,7 @@
 }
 .calendar-weekday {
   padding: 0.3em 0;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   font-size: 0.8rem;
   text-align: center;
 }
@@ -894,7 +895,7 @@
   cursor: pointer;
 }
 .calendar-cell.is-outside .calendar-date {
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .calendar-cell.has-record {
   background: var(--color-brand-soft);
@@ -978,7 +979,7 @@
 }
 .calendar-entry-meal {
   min-width: 3em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   font-size: 0.8em;
 }
 .calendar-entry-dish {
@@ -1036,7 +1037,7 @@
 }
 .archive-summary {
   font-size: 0.82em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 /* 復元できない理由。要約とは別要素にして、要約内の区切り文字と混ざらないようにする。 */
 .archive-clash-note {
@@ -1060,7 +1061,7 @@
 }
 .sync-code-label {
   font-size: 0.85em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .sync-code-value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1114,7 +1115,7 @@
 .app-intro .lead {
   margin: 0 0 1em;
   max-width: var(--maxw);
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
   font-size: 0.95em;
 }
 /* 「使い方」「1つの目安」ブロック。読み幅で、ツールの下に静的に続く。 */
@@ -1332,7 +1333,7 @@
 }
 .share-balance-note {
   font-size: 0.78em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 /* お試しのサンプル日（#36）。保存しない日なので、本物の日カードと見分けられるよう破線で囲う。 */
 .sample-day {
@@ -1356,7 +1357,7 @@
 .review-note {
   margin: 0.5em 0 0;
   font-size: 0.78em;
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .share-balance-preview {
   flex-basis: 100%;
@@ -1374,7 +1375,7 @@
   margin: 1em 0;
 }
 .weekly-unsupported {
-  color: var(--color-muted);
+  color: var(--color-muted-strong);
 }
 .weekly-title {
   margin: 0.6em 0 0.2em;
