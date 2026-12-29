@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { defaultDayLabel, groupEntriesByMeal, ISO_DATE_MAX, ISO_DATE_MIN } from '../core';
-import type { Day, TargetTier } from '../core';
+import type { Day, Entry, TargetTier } from '../core';
 import { BalanceBars } from './BalanceBars';
 import { DishSuggestions } from './DishSuggestions';
 import { MealSection } from './MealSection';
@@ -44,6 +44,12 @@ export function DayEditor({
   const [canceled, setCanceled] = useState(false);
   // 空の日は退避しても無意味＋履歴を汚すので不可（disabled の理由 = この1つの述語）。
   const canArchive = day.entries.length > 0;
+  // 消した料理の控え（末尾が最新）。食事ごとに、最後に消したものから1件ずつ戻せる。画面だけの状態で、保存も同期もしない。
+  const [removedEntries, setRemovedEntries] = useState<{ entry: Entry; mealIndex: number }[]>([]);
+  // 同期の取り込みで先に戻っていた料理は除く。
+  const undoableEntries = removedEntries.filter(
+    (removal) => !day.entries.some((entry) => entry.id === removal.entry.id),
+  );
 
   function archiveThisDay() {
     // 完全削除（ArchiveView）に confirm があるのに、押し出しによる消滅だけ無告知なのは
@@ -125,8 +131,9 @@ export function DayEditor({
       <ShareBalanceButton day={day} index={index} tier={tier} />
 
       {groups.map((group) => {
-        // 朝/昼/夜は常に表示（空でも追加できる）。「その他」は既存エントリがある時だけ。
-        if (group.meal === undefined && group.entries.length === 0) return null;
+        const lastRemoved = undoableEntries.filter((removal) => removal.entry.meal === group.meal).at(-1);
+        // 朝/昼/夜は常に表示（空でも追加できる）。「その他」は既存エントリか、元に戻せる料理がある時だけ。
+        if (group.meal === undefined && group.entries.length === 0 && !lastRemoved) return null;
         return (
           <MealSection
             key={group.meal ?? 'unset'}
@@ -134,6 +141,19 @@ export function DayEditor({
             meal={group.meal}
             entries={group.entries}
             dispatch={dispatch}
+            removedEntry={lastRemoved?.entry ?? null}
+            onBeforeRemoveEntry={(entry, mealIndex) =>
+              // 取り込みで戻った料理をもう一度消したときは、同じ料理の古い控えと入れ替える。
+              setRemovedEntries((prev) => [
+                ...prev.filter((removal) => removal.entry.id !== entry.id),
+                { entry, mealIndex },
+              ])
+            }
+            onUndoRemove={() => {
+              if (!lastRemoved) return;
+              dispatch({ type: 'restoreEntry', dayId: day.id, ...lastRemoved });
+              setRemovedEntries((prev) => prev.filter((removal) => removal.entry.id !== lastRemoved.entry.id));
+            }}
           />
         );
       })}

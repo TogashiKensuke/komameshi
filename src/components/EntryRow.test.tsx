@@ -17,7 +17,7 @@ function expand(container: HTMLElement) {
 
 describe('EntryRow 折りたたみ/編集', () => {
   it('既定は折りたたみ（区分チップ＋料理名＋SV）で編集フォームは出さない。クリックで開く', () => {
-    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={vi.fn()} />);
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={vi.fn()} onBeforeRemove={vi.fn()} />);
     expect(container.querySelector('.entry-summary')).not.toBeNull();
     expect(container.querySelector('.cat-chip')?.textContent).toContain('主菜'); // shusai
     expect(container.querySelector('.entry-summary-dish')?.textContent).toBe('生姜焼き');
@@ -27,7 +27,7 @@ describe('EntryRow 折りたたみ/編集', () => {
   });
 
   it('「閉じる」で再び折りたたみに戻る（トグル往復）', () => {
-    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={vi.fn()} />);
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={vi.fn()} onBeforeRemove={vi.fn()} />);
     expand(container);
     expect(container.querySelector('.entry-cat')).not.toBeNull();
     const close = [...container.querySelectorAll('button')].find((b) => b.textContent === '閉じる')!;
@@ -38,7 +38,7 @@ describe('EntryRow 折りたたみ/編集', () => {
 
   it('削除は編集を開いた中だけにあり removeEntry を dispatch する（折りたたみ行には出さない）', () => {
     const dispatch = vi.fn();
-    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} />);
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} onBeforeRemove={vi.fn()} />);
     expect([...container.querySelectorAll('button')].some((b) => b.textContent === '削除')).toBe(false);
     expand(container);
     const del = [...container.querySelectorAll('button')].find((b) => b.textContent === '削除')!;
@@ -50,7 +50,7 @@ describe('EntryRow 折りたたみ/編集', () => {
 describe('EntryRow レシピURL（#14）', () => {
   it('URL 入力で updateEntry(recipeUrl) を dispatch する', () => {
     const dispatch = vi.fn();
-    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} />);
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} onBeforeRemove={vi.fn()} />);
     expand(container);
     const input = container.querySelector<HTMLInputElement>('.entry-recipe-input')!;
     fireEvent.change(input, { target: { value: 'https://ex.com/r' } });
@@ -63,13 +63,13 @@ describe('EntryRow レシピURL（#14）', () => {
   });
 
   it('http/https の recipeUrl はリンク表示、危険/不正なURLはリンクにしない', () => {
-    const { container: ok } = render(<EntryRow dayId="d1" entry={entry('https://ex.com/r')} dispatch={vi.fn()} />);
+    const { container: ok } = render(<EntryRow dayId="d1" entry={entry('https://ex.com/r')} dispatch={vi.fn()} onBeforeRemove={vi.fn()} />);
     expand(ok);
     const link = ok.querySelector<HTMLAnchorElement>('.entry-recipe-link');
     expect(link?.getAttribute('href')).toBe('https://ex.com/r');
     expect(link?.getAttribute('rel')).toContain('noopener');
 
-    const { container: bad } = render(<EntryRow dayId="d1" entry={entry('javascript:alert(1)')} dispatch={vi.fn()} />);
+    const { container: bad } = render(<EntryRow dayId="d1" entry={entry('javascript:alert(1)')} dispatch={vi.fn()} onBeforeRemove={vi.fn()} />);
     expand(bad);
     expect(bad.querySelector('.entry-recipe-link')).toBeNull();
   });
@@ -78,7 +78,7 @@ describe('EntryRow レシピURL（#14）', () => {
 describe('EntryRow 食事の付け替え', () => {
   it('食事を選び直すと meal を更新し、「その他」は未指定に戻す', () => {
     const dispatch = vi.fn();
-    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} />);
+    const { container } = render(<EntryRow dayId="d1" entry={entry()} dispatch={dispatch} onBeforeRemove={vi.fn()} />);
     expand(container);
     const select = container.querySelector('select[aria-label="食事"]')!;
     fireEvent.change(select, { target: { value: 'dinner' } });

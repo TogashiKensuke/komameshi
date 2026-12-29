@@ -33,6 +33,7 @@ import {
   removeDay,
   removeEntry,
   removeIngredient,
+  restoreEntry,
   restoreDay,
   setDayDate,
   setTargetTier,
@@ -678,6 +679,40 @@ describe('addEntry / removeEntry', () => {
     const withEntry = addEntry(base, 'day-0', createEntry('e1', { category: 'fruit', sv: 1, dishName: 'みかん' }));
     const after = removeEntry(withEntry, 'day-0', 'e1');
     expect(after.days[0].entries).toHaveLength(0);
+  });
+
+  describe('restoreEntry（#86）', () => {
+    const dish = (id: string) =>
+      createEntry(id, {
+        category: 'shusai',
+        sv: 2,
+        dishName: id,
+        meal: 'dinner',
+        recipeUrl: 'https://ex.com/r',
+        ingredients: [createIngredient('豚肉', 200, 'g')],
+      });
+    const plan = ['a', 'b', 'c'].reduce((p, id) => addEntry(p, 'day-1', dish(id)), planWithDays(2));
+
+    it.each([0, 1, 2])('%i 番目を消して戻すと、日・位置・食事・食材・レシピ URL が元どおりになる', (index) => {
+      const entry = plan.days[1].entries[index];
+      expect(restoreEntry(removeEntry(plan, 'day-1', entry.id), 'day-1', entry, index)).toEqual(plan);
+    });
+
+    it('位置は同じ食事の中で数える（ほかの食事の料理が先に並んでいてもずれない）', () => {
+      const breakfast = { ...dish('x'), meal: 'breakfast' as const };
+      const mixed = { ...plan, days: [{ ...plan.days[1], entries: [breakfast, dish('a'), dish('b')] }] };
+      expect(restoreEntry(removeEntry(mixed, 'day-1', 'a'), 'day-1', dish('a'), 0)).toEqual(mixed);
+    });
+
+    it('同じ料理が既にその日にあれば足さない', () => {
+      expect(restoreEntry(plan, 'day-1', plan.days[1].entries[0], 0)).toEqual(plan);
+    });
+
+    it('元の位置より日が短くなっていれば末尾に、日が無ければ何もしない', () => {
+      const entry = plan.days[1].entries[2];
+      expect(restoreEntry(planWithDays(2), 'day-1', entry, 2).days[1].entries).toEqual([entry]);
+      expect(restoreEntry(planWithDays(1), 'day-1', entry, 2)).toEqual(planWithDays(1));
+    });
   });
 
   it('エントリに食材を追加/除去する（位置指定）', () => {

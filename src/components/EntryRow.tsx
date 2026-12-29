@@ -4,7 +4,7 @@ import type { Category, Entry, EntryPatch, Meal } from '../core';
 import { CategoryMark } from './CategoryMark';
 import { CategoryOptions } from './CategoryOptions';
 import { IngredientEditor } from './IngredientEditor';
-import { CATEGORY_LABELS, MEAL_LABELS, MEAL_UNSET_LABEL } from '../lib/labels';
+import { CATEGORY_LABELS, dishNameOrDefault, MEAL_LABELS, MEAL_UNSET_LABEL } from '../lib/labels';
 import type { PlanAction } from '../lib/planReducer';
 
 // 1エントリの行。既定は折りたたみ（区分色チップ＋料理名＋SV のコンパクト表示）で、区分が一目で分かる。
@@ -15,10 +15,13 @@ export function EntryRow({
   dayId,
   entry,
   dispatch,
+  onBeforeRemove,
 }: {
   dayId: string;
   entry: Entry;
   dispatch: (action: PlanAction) => void;
+  /** 「削除」を押したとき、消える前に呼ぶ（元に戻す控えと、フォーカスの移し先を残してもらう）。 */
+  onBeforeRemove: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const summaryRef = useRef<HTMLButtonElement>(null);
@@ -45,7 +48,7 @@ export function EntryRow({
           className="entry-summary"
           ref={summaryRef}
           onClick={() => setEditing(true)}
-          aria-label={`${entry.dishName || '料理'}（${CATEGORY_LABELS[entry.category]}・${entry.sv}つ）を編集`}
+          aria-label={`${dishNameOrDefault(entry)}（${CATEGORY_LABELS[entry.category]}・${entry.sv}つ）を編集`}
         >
           <CategoryMark category={entry.category} className="cat-chip" />
           <span className="entry-summary-dish">{entry.dishName || '（名称未入力）'}</span>
@@ -106,8 +109,11 @@ export function EntryRow({
         <button
           type="button"
           className="btn-danger"
-          aria-label={`${entry.dishName || '料理'} を削除`}
-          onClick={() => dispatch({ type: 'removeEntry', dayId, entryId: entry.id })}
+          aria-label={`${dishNameOrDefault(entry)} を削除`}
+          onClick={() => {
+            onBeforeRemove();
+            dispatch({ type: 'removeEntry', dayId, entryId: entry.id });
+          }}
         >
           削除
         </button>

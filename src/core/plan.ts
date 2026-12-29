@@ -302,8 +302,22 @@ export function removeEntry(plan: Plan, dayId: string, entryId: string): Plan {
   }));
 }
 
-// --- コピー（複製して追記・#19）。copy=別の日へ複製（元は残す・日を増やさない）で、
-//     restore=アーカイブから戻す（元は消える・日が増える）とは別物。 ---
+/**
+ * removeEntry で消した料理を、同じ日・同じ食事の元の位置へそのまま戻す。
+ * mealIndex は同じ食事の料理だけを数えた位置（ほかの食事の増減に影響されない）。その位置に料理が無ければ末尾に足す。
+ * 同じ id の料理が既にその日にあれば何もしない（二度押しや、同期の取り込みで先に戻っていたときに二重にしない）。
+ */
+export function restoreEntry(plan: Plan, dayId: string, entry: Entry, mealIndex: number): Plan {
+  return mapDay(plan, dayId, (day) => {
+    if (day.entries.some((e) => e.id === entry.id)) return day;
+    const next = day.entries.filter((e) => e.meal === entry.meal)[mealIndex];
+    const at = next ? day.entries.indexOf(next) : day.entries.length;
+    return { ...day, entries: [...day.entries.slice(0, at), entry, ...day.entries.slice(at)] };
+  });
+}
+
+// --- コピー（複製して追記・#19）。copyDayEntries=別の日へ複製（元は残す・日を増やさない）で、
+//     restoreDay=アーカイブから戻す（元は消える・日が増える）とは別物。 ---
 
 /**
  * エントリを新しい id で複製する。食材も要素ごとコピーしてコピー元と参照を共有しない
