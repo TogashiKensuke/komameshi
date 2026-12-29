@@ -10,6 +10,7 @@ import { SyncView } from './SyncView';
 import { InstallPrompt } from './InstallPrompt';
 import { ErrorBoundary } from './ErrorBoundary';
 import { UnreadableDataNotice } from './UnreadableDataNotice';
+import { useViewScroll } from './useViewScroll';
 import { planReducer } from '../lib/planReducer';
 import {
   clearUnreadableCopy,
@@ -51,6 +52,7 @@ function AppInner() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
   const [keepSyncMounted, setKeepSyncMounted] = useState(false);
+  const { areaRef, rememberPosition } = useViewScroll<View>(view, 'plan');
 
   function persist(): boolean {
     const saved = savePlan(plan);
@@ -103,6 +105,7 @@ function AppInner() {
   // 入らず、戻ったときに通信中のボタンも押せてしまう。結果を読んでから離れたときは、ふだんどおり外す。
   function changeView(next: View) {
     if (view === 'sync' && next !== 'sync') setKeepSyncMounted(syncBusy);
+    rememberPosition();
     setView(next);
   }
 
@@ -136,36 +139,38 @@ function AppInner() {
         </p>
       )}
 
-      <nav className="views" aria-label="画面切替">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            className={view === v.id ? 'view-tab pill-tab is-active' : 'view-tab pill-tab'}
-            aria-current={view === v.id}
-            onClick={() => changeView(v.id)}
-          >
-            {v.label}
-          </button>
-        ))}
-      </nav>
+      <div ref={areaRef}>
+        <nav className="views" aria-label="画面切替">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={view === v.id ? 'view-tab pill-tab is-active' : 'view-tab pill-tab'}
+              aria-current={view === v.id}
+              onClick={() => changeView(v.id)}
+            >
+              {v.label}
+            </button>
+          ))}
+        </nav>
 
-      {view === 'plan' && <PlanView plan={plan} dispatch={dispatch} />}
-      {view === 'sale' && (
-        <SaleMenuView plan={plan} dispatch={dispatch} draft={saleDraft} onDraftChange={setSaleDraft} />
-      )}
-      {view === 'shopping' && <ShoppingList plan={plan} />}
-      {view === 'calendar' && <CalendarView plan={plan} dispatch={dispatch} />}
-      {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}
-      {(view === 'sync' || keepSyncMounted) && (
-        <div hidden={view !== 'sync'}>
-          <SyncView plan={plan} dispatch={dispatch} canSave={canSave} onBusyChange={setSyncBusy} />
-        </div>
-      )}
+        {view === 'plan' && <PlanView plan={plan} dispatch={dispatch} />}
+        {view === 'sale' && (
+          <SaleMenuView plan={plan} dispatch={dispatch} draft={saleDraft} onDraftChange={setSaleDraft} />
+        )}
+        {view === 'shopping' && <ShoppingList plan={plan} />}
+        {view === 'calendar' && <CalendarView plan={plan} dispatch={dispatch} />}
+        {view === 'archive' && <ArchiveView plan={plan} dispatch={dispatch} />}
+        {(view === 'sync' || keepSyncMounted) && (
+          <div hidden={view !== 'sync'}>
+            <SyncView plan={plan} dispatch={dispatch} canSave={canSave} onBusyChange={setSyncBusy} />
+          </div>
+        )}
 
-      <p className="app-note">
-        {canSave && '入力はこの端末のこのブラウザに保存されます。'}別端末と共有するには「同期」タブをご利用ください。
-      </p>
+        <p className="app-note">
+          {canSave && '入力はこの端末のこのブラウザに保存されます。'}別端末と共有するには「同期」タブをご利用ください。
+        </p>
+      </div>
     </main>
   );
 }
