@@ -76,7 +76,7 @@ export function ShareBalanceButton({ day, index, tier }: { day: Day; index: numb
   if (!card) {
     return (
       <div className="share-balance">
-        <button type="button" className="btn-quiet" disabled={busy} onClick={makeCard}>
+        <button type="button" className="btn-quiet" disabled={busy} data-busy={busy} onClick={makeCard}>
           {busy ? '画像を作成中…' : 'バランスを画像にする'}
         </button>
         <span className="share-balance-note">料理名は入りません</span>

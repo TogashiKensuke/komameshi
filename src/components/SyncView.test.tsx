@@ -159,4 +159,27 @@ describe('SyncView', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(confirmMock).not.toHaveBeenCalled();
   });
+
+  // 印の付いたボタンは薄くしない（app.css）。通信と関係なく押せないボタンには付けず、薄いままにする（#87）。
+  it.each([
+    { canSave: true, unmarked: [] },
+    { canSave: false, unmarked: ['ダウンロード（取り込む）', '取り込みを元に戻す'] },
+  ])('通信中のボタンに処理中の印を付ける（canSave: $canSave）', ({ canSave, unmarked }) => {
+    localStorage.setItem('komameshi:sync-code', CODE);
+    localStorage.setItem('komameshi:plan-backup', JSON.stringify(localPlan));
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+    vi.stubGlobal('confirm', () => true);
+    const { container, getByText } = render(
+      <SyncView plan={localPlan} dispatch={vi.fn()} canSave={canSave} onBusyChange={vi.fn()} />,
+    );
+    expect(container.querySelector("[data-busy='true']")).toBeNull();
+
+    fireEvent.click(getByText('アップロード（保存）'));
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>('.sync-actions button')];
+    expect(buttons).toHaveLength(5);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    expect(
+      buttons.filter((button) => button.dataset.busy !== 'true').map((button) => button.textContent),
+    ).toEqual(unmarked);
+  });
 });

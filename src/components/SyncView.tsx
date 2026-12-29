@@ -49,6 +49,9 @@ export function SyncView({
   // 退避があればリロード後も「元に戻す」を出せる（undo が取り込み直後だけに閉じないように）。
   const [canUndo, setCanUndo] = useState(() => loadPlanBackup() !== null);
   const busy = status.kind === 'busy';
+  // data-busy は処理中の見た目（app.css）の印。押せない理由が canSave のときは付けず、ただ押せない見た目にする。
+  const busyButtonState = { disabled: busy, 'data-busy': busy };
+  const replaceButtonState = canSave ? busyButtonState : { disabled: true };
   // 通信中も献立は編集できる。取り込みの確認と退避は、押した時点ではなく通信が終わった時点の献立で行う（#62）。
   const latestPlan = useRef(plan);
   latestPlan.current = plan;
@@ -218,28 +221,28 @@ export function SyncView({
             <code className="sync-code-value">{code}</code>
           </div>
           <div className="sync-actions">
-            <button type="button" className="btn-add" onClick={upload} disabled={busy}>
+            <button type="button" className="btn-add" onClick={upload} {...busyButtonState}>
               アップロード（保存）
             </button>
-            <button type="button" className="btn-quiet" onClick={download} disabled={busy || !canSave}>
+            <button type="button" className="btn-quiet" onClick={download} {...replaceButtonState}>
               ダウンロード（取り込む）
             </button>
             {canUndo && (
-              <button type="button" className="btn-quiet" onClick={undo} disabled={busy || !canSave}>
+              <button type="button" className="btn-quiet" onClick={undo} {...replaceButtonState}>
                 取り込みを元に戻す
               </button>
             )}
-            <button type="button" className="btn-quiet" onClick={stopLocal} disabled={busy}>
+            <button type="button" className="btn-quiet" onClick={stopLocal} {...busyButtonState}>
               この端末の同期をやめる
             </button>
-            <button type="button" className="btn-danger" onClick={deleteServer} disabled={busy}>
+            <button type="button" className="btn-danger" onClick={deleteServer} {...busyButtonState}>
               サーバのデータを削除
             </button>
           </div>
         </>
       ) : (
         <>
-          <button type="button" className="btn-add" onClick={start} disabled={busy}>
+          <button type="button" className="btn-add" onClick={start} {...busyButtonState}>
             同期を始める（コードを発行）
           </button>
           <div className="sync-existing">
@@ -252,7 +255,7 @@ export function SyncView({
                 onChange={(e) => setInput(e.target.value)}
               />
             </label>
-            <button type="button" className="btn-quiet" onClick={useExisting} disabled={busy || !canSave}>
+            <button type="button" className="btn-quiet" onClick={useExisting} {...replaceButtonState}>
               このコードを使う
             </button>
           </div>
