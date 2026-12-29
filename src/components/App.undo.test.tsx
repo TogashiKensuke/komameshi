@@ -54,8 +54,9 @@ function openApp(plan: Plan) {
     fireEvent.click(app.getByLabelText(new RegExp(`^${dishName}（.*を編集$`)));
     fireEvent.click(app.getByLabelText(`${dishName} を削除`));
   };
-  const undo = () => fireEvent.click(app.getByText('元に戻す'));
-  return { ...app, section, remove, undo };
+  const press = (label: string) => fireEvent.click(app.getByText(label, { selector: 'button' }));
+  const undo = () => press('元に戻す');
+  return { ...app, section, remove, press, undo };
 }
 
 describe('App（料理の削除を元に戻す・#86）', () => {
@@ -124,6 +125,17 @@ describe('App（料理の削除を元に戻す・#86）', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toContain('りんご');
   });
 
+  it('別の画面へ移って戻ると「元に戻す」は消え、献立は消した後のまま変わらない', () => {
+    const app = openApp(planWith(rice, pork));
+    app.remove('生姜焼き');
+    expect(app.queryByText('元に戻す')).not.toBeNull();
+    app.press('買い物リスト');
+    app.press('献立');
+    expect(app.section('夕食')!.textContent).toContain('ごはん');
+    expect(app.queryByText('元に戻す')).toBeNull();
+    expect(savedPlan().days[1].entries).toEqual([rice]);
+  });
+
   describe('同期の通信中に消したとき', () => {
     /** 取り込みを始めて献立へ戻り、生姜焼きを消してから、サーバの献立（server）を届ける。 */
     async function removeWhilePulling(server: Plan) {
@@ -132,10 +144,9 @@ describe('App（料理の削除を元に戻す・#86）', () => {
       vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => (respond = resolve))));
       vi.spyOn(window, 'confirm').mockReturnValue(true);
       const app = openApp(planWith(rice, pork));
-      const press = (label: string) => fireEvent.click(app.getByText(label, { selector: 'button' }));
-      press('同期');
-      press('ダウンロード（取り込む）');
-      press('献立');
+      app.press('同期');
+      app.press('ダウンロード（取り込む）');
+      app.press('献立');
       app.remove('生姜焼き');
       respond({ ok: true, status: 200, json: async () => ({ plan: server, updatedAt: 1 }) });
       await waitFor(() => expect(savedPlan().targetTier).toBe('high'));
