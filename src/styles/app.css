@@ -370,6 +370,21 @@
   flex-direction: column;
   gap: 0.3em;
 }
+/* 料理を消した直後の「〇〇を削除しました」と「元に戻す」（MealSection）。 */
+.entry-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.6em;
+  margin-bottom: 0.3em;
+  font-size: 0.9em;
+}
+.entry-undo > span {
+  overflow-wrap: anywhere; /* 長い料理名で横にはみ出さない。 */
+}
+.entry-undo .btn-quiet {
+  min-height: 44px; /* スマホの最小タップ標的。 */
+}
 .entry {
   display: flex;
   flex-direction: column;
