@@ -44,6 +44,25 @@ function rulesOf(source: string): Rule[] {
 
 const textColorOf = ({ body }: Rule) => body.match(/(?:^|[;\s])color:\s*var\((--[\w-]+)\)/)?.[1];
 
+/** 末尾一致で探すのは、.astro では style の前にある文字列も最初のルールのセレクタに入るため。 */
+function ruleOf(path: string, selector: string): Rule {
+  const rule = rulesOf(readSource(path)).find((candidate) => candidate.selector.endsWith(selector));
+  if (!rule) throw new Error(`${path} に ${selector} が無い`);
+  return rule;
+}
+
+function textHexOf(rule: Rule): string {
+  const token = textColorOf(rule);
+  if (!token) throw new Error(`${rule.selector} の文字色が読めない`);
+  return tokenHex(token);
+}
+
+function backgroundHexOf({ selector, body }: Rule): string {
+  const token = body.match(/background:\s*var\((--[\w-]+)\)/)?.[1];
+  if (!token) throw new Error(`${selector} の地色が読めない`);
+  return tokenHex(token);
+}
+
 describe('文字のコントラスト', () => {
   it('比の計算が既知の値と合う', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
@@ -64,12 +83,27 @@ describe('文字のコントラスト', () => {
     );
   });
 
-  it('選ばれているタブ・メニューの文字は、その地色の上で 4.5 以上', () => {
-    const active = rulesOf(globalCss).find(({ selector }) => selector === '.pill-tab.is-active');
-    const color = active && textColorOf(active);
-    const background = active?.body.match(/background:\s*var\((--[\w-]+)\)/)?.[1];
-    if (!color || !background) throw new Error('.pill-tab.is-active の文字色か地色が読めない');
-    expect(contrast(tokenHex(color), tokenHex(background))).toBeGreaterThanOrEqual(AA_TEXT);
+  it.each([
+    ['選ばれているタブ・メニュー', 'styles/global.css', '.pill-tab.is-active'],
+    ['処理中のボタン', 'styles/app.css', "button[data-busy='true']:disabled"],
+    ['料理一覧の「複合」の印', 'pages/dishes.astro', '.dish-badge'],
+    ['副菜ページの段階の番号', 'pages/side-dishes.astro', '.sd-stage-num'],
+  ])('%s の文字は、その地色の上で 4.5 以上', (_name, path, selector) => {
+    const rule = ruleOf(path, selector);
+    expect(contrast(textHexOf(rule), backgroundHexOf(rule))).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  // 品数は文字色と地色が別のルールに分かれている（記録のある日のセルにだけ出る）。
+  it('カレンダーの品数の文字は、記録のある日の地色の上で 4.5 以上', () => {
+    const count = ruleOf('styles/app.css', '.calendar-count');
+    const cell = ruleOf('styles/app.css', '.calendar-cell.has-record');
+    expect(contrast(textHexOf(count), backgroundHexOf(cell))).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it('処理中のボタンは薄くしない', () => {
+    expect(ruleOf('styles/app.css', "button[data-busy='true']:disabled").body).toMatch(
+      /opacity:\s*1;/,
+    );
   });
 
   it('--color-muted を文字色に使わない（読み上げない飾り記号だけは可）', () => {

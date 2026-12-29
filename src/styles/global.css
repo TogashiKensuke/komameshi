@@ -15,7 +15,7 @@
   --color-brand: #3f7a52;
   --color-brand-ink: #ffffff;
   --color-brand-soft: #eaf2ec; /* ブランドの淡いティント */
-  --color-brand-strong: #3d7850; /* 選ばれているタブ・メニューの文字（--color-brand だと淡いティントの上で 4.47:1 になり AA に届かない） */
+  --color-brand-strong: #3d7850; /* 淡いティント（--color-brand-soft）の上に載せるブランド色の文字（--color-brand だと 4.47:1 で AA に届かない） */
 
   /* 過不足の状態色（#3 P1・殿確定: 非対称・穏やか。over でも医療的断定を避け純赤は使わない）。
      色だけに頼らず STATUS_LABELS のテキスト併記でも状態を伝える（labels.ts / アクセシビリティ）。
