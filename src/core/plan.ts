@@ -81,24 +81,56 @@ export function hasDayWithDate(days: Day[], date: string, exceptId?: string): bo
 }
 
 /**
- * plan の日を「日付順・日付一意・不正/欠落 date 除去」の不変条件へ整える。
+ * 編集中とアーカイブを通して、日の id を一意にする（#92）。重なった日は、どれも落とさずに id だけを付け直す。
+ * 元の id は先に並ぶ方（編集中が先）に残す。編集中の id は画面が覚えていることがあるため。
+ * 付け直す id は乱数でなく元の id から決め、この関数を純粋に保つ。
+ */
+function withUniqueDayIds(plan: Plan): Plan {
+  const reserved = new Set([...plan.days, ...archivedDays(plan)].map((day) => day.id));
+  const claimed = new Set<string>();
+  const claimId = (day: Day): Day => {
+    if (!claimed.has(day.id)) {
+      claimed.add(day.id);
+      return day;
+    }
+    let suffix = 2;
+    while (reserved.has(`${day.id}-${suffix}`)) suffix++;
+    const id = `${day.id}-${suffix}`;
+    reserved.add(id);
+    return { ...day, id };
+  };
+  const unique: Plan = { ...plan, days: plan.days.map(claimId) };
+  if (plan.archive) unique.archive = plan.archive.map(claimId);
+  return unique;
+}
+
+/**
+ * plan の日を不変条件へ整える。
+ * - 編集中: 日付順・日付一意にし、不正な date を持つ日を除く（日付なしの日は残す）。
+ * - 編集中とアーカイブ: id を一意にする。
  * 同期取り込み（replacePlan）のように mutation 入口（addDay/setDayDate）を通らない経路で、
  * 未ソート・重複日付・壊れた date を持つ plan を安全化するために使う。重複 date は先勝ちで2件目以降を落とす。
+ * ただし id も同じ日は、id の重なりのせいで片方の日付の変更が両方に入った別々の記録なので、日付だけを外して残す（#92）。
  */
 export function normalizePlan(plan: Plan): Plan {
-  const seen = new Set<string>();
-  const days = plan.days.filter((day) => {
-    if (day.date === undefined) return true; // 日付なしの日はそのまま残す
-    if (!isValidIsoDate(day.date)) return false; // 壊れた date を持つ日だけ落とす
-    if (seen.has(day.date)) return false; // 同一 date の2件目以降を落として一意を保つ
-    seen.add(day.date);
-    return true;
+  const idByDate = new Map<string, string>();
+  const days = plan.days.flatMap((day) => {
+    if (day.date === undefined) return [day]; // 日付なしの日はそのまま残す
+    if (!isValidIsoDate(day.date)) return []; // 壊れた date を持つ日だけ落とす
+    const firstId = idByDate.get(day.date);
+    if (firstId === undefined) {
+      idByDate.set(day.date, day.id);
+      return [day];
+    }
+    if (firstId !== day.id) return []; // 同一 date の2件目以降を落として一意を保つ
+    const { date: _date, ...undated } = day;
+    return [undated];
   });
   // days: untrusted な同期データが上限超過を送っても MAX_DAYS で頭打ちにする（不変条件を保つ）。
-  // archive: 同期経由では入らない（ローカル専用）が、壊れた保存データ対策で MAX_ARCHIVE を上限にする。
+  // archive: 渡ってくるのは常にこの端末のもの（ローカル専用）だが、壊れた保存データ対策で MAX_ARCHIVE を上限にする。
   const normalized: Plan = { ...plan, days: sortDays(days).slice(0, MAX_DAYS) };
   if (normalized.archive) normalized.archive = normalized.archive.slice(-MAX_ARCHIVE);
-  return normalized;
+  return withUniqueDayIds(normalized);
 }
 
 // 任意フィールド（meal/recipeUrl）は createDay に倣い options オブジェクトで受ける
@@ -340,7 +372,6 @@ function duplicateEntry(entry: Entry, id: string): Entry {
 /**
  * ある日の献立を丸ごと別の日へ複製して**追記**する（カレンダーの「この日をコピー」）。
  * コピー元はアクティブ・アーカイブのどちらでもよい（過去の献立を今日へ持ってくるのが主用途）。
- * from を id 単体でなく DaySource 付きで受けるのは、日の同一性が (source, id) の対だから（types.ts DaySource 参照）。
  * コピー先を既存のアクティブな日に限るのが要点で、日を増やさないため MAX_DAYS 上限にも
  * 日付一意にも触れない（＝上限到達や日付衝突で失敗する経路を作らない）。
  * ids は複製後の entry id（採番は副作用なので呼び出し側の責務）。
@@ -352,7 +383,6 @@ export function copyDayEntries(
   toDayId: string,
   ids: string[],
 ): Plan {
-  // 自分自身へのコピーだけを弾く。id が同じでも出どころが違えば別の日なので、それは通す。
   if (from.source === 'active' && from.id === toDayId) return plan;
   if (new Set(ids).size !== ids.length) return plan;
   const pool = from.source === 'active' ? plan.days : archivedDays(plan);

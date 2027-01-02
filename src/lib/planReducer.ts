@@ -47,7 +47,6 @@ export type PlanAction =
       ingredients?: Ingredient[];
     }
   // カレンダーの「この日をコピー」（#19）: 過去/他の日の献立を、既存の編集中の日へ丸ごと追記する。
-  // from は id と出どころの対で日を指す（types.ts DaySource 参照）。
   // ids は複製後の entry id（件数はコピー元の献立数と一致させる。採番は副作用なので dispatch 側で作る）。
   | { type: 'copyDayEntries'; from: { id: string; source: DaySource }; toDayId: string; ids: string[] }
   // 特売からの1週間献立（#41）: 編集中の日を入れ替える。記録済みの日はアーカイブへ移る。
@@ -62,10 +61,11 @@ export function planReducer(plan: Plan, action: PlanAction): Plan {
   switch (action.type) {
     case 'replacePlan':
       // 同期(#6)で取得した plan を採用する。mutation 入口を通らないので normalizePlan で
-      // 日付順・一意・不正 date 除去を通す（#9 の不変条件を保つ）。
+      // 日付順・日付と id の一意・不正 date 除去を通す（#9 の不変条件を保つ）。
       // アーカイブ(#13)は端末ローカル専用なので、取り込みでは**ローカルの archive を保持**する
       //（同期 plan は archive を持たない＝全置換で履歴が消えるのを防ぐ）。
-      return { ...normalizePlan(action.plan), archive: plan.archive };
+      // 正規化より先に合わせるのは、取り込んだ日とアーカイブの id の重なりも直すため（#92）。
+      return normalizePlan({ ...action.plan, archive: plan.archive });
     case 'setTier':
       return setTargetTier(plan, action.tier);
     case 'addDay':

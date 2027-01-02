@@ -175,6 +175,21 @@ describe('persistence（localStorage 保存/復元）', () => {
     expect(loaded?.archive?.map((d) => d.id)).toEqual(['ok']);
   });
 
+  it('日の id が重なった保存データを読み込んでも、記録は減らない（#92）', () => {
+    const date = '2026-07-01';
+    savePlan({
+      ...createEmptyPlan('basic'),
+      // 編集中に同じ id の日が2つ並ぶと、片方の日付の変更が両方に入り、日付まで同じになっていた。
+      days: [createDay('d1', { label: '編集中A', date }), createDay('d1', { label: '編集中B', date })],
+      archive: [createDay('d1', { label: '退避A', date }), createDay('d1', { label: '退避B', date })],
+    });
+    const loaded = loadPlan()!;
+    expect(loaded.days.map((d) => d.label)).toEqual(['編集中A', '編集中B']);
+    expect(loaded.archive?.map((d) => d.label)).toEqual(['退避A', '退避B']);
+    const ids = [...loaded.days, ...loaded.archive!].map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('日付なしの日（label のみ・date 無し）も往復復元できる', () => {
     const plan: Plan = {
       ...createEmptyPlan('basic'),
