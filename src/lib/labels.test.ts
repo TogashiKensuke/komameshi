@@ -3,11 +3,13 @@ import {
   DISH_GENRE_LABELS,
   archivedDayLabel,
   daySummary,
+  dishPageText,
   dishSvText,
   formatDayDate,
   formatSvRange,
 } from './labels';
-import { DISHES, DISH_GENRES, createEntry } from '../core';
+import { CATEGORIES, DISHES, DISH_GENRES, createEntry, dishSv, featuredDishes } from '../core';
+import type { Category } from '../core';
 
 // 曜日はネイティブ Date（UTC）と同じ基準で出す（date.ts weekdayOf と一致）。
 function expectedWeekday(iso: string): string {
@@ -82,6 +84,61 @@ describe('dishSvText', () => {
   it('区分名に中黒を含む「牛乳・乳製品」があっても区切りが曖昧にならない', () => {
     expect(dishSvText(dishNamed('マカロニグラタン'))).toBe('主食1、牛乳・乳製品2');
     expect(dishSvText(dishNamed('ドリア'))).toBe('主食1、主菜1、牛乳・乳製品2');
+  });
+});
+
+// 料理別ページの題・説明文・導入文（#94）。区分と数は、文から読み取って早見表のデータと照合する。
+describe('dishPageText', () => {
+  const pageTextOf = (name: string) => dishPageText(DISHES.find((d) => d.name === name)!);
+  // 実装の CATEGORY_LABELS を使わず、ここに書いた区分名と照合する。
+  const LABELS: Record<Category, string> = {
+    shushoku: '主食',
+    fukusai: '副菜',
+    shusai: '主菜',
+    milk: '牛乳・乳製品',
+    fruit: '果物',
+  };
+  const ANSWER = /^(.+?)は、食事バランスガイドの数え方では(.+?)(です|の両方に入ります|の(\d)区分に入ります)（(.+?)）。/;
+
+  it('個別ページのある全料理で、答えの区分と数が早見表のデータと一致する', () => {
+    const dishes = featuredDishes();
+    expect(dishes.length).toBeGreaterThanOrEqual(15);
+    for (const dish of dishes) {
+      const expected = CATEGORIES.map((category) => ({ label: LABELS[category], sv: dishSv(dish, category) })).filter(
+        ({ sv }) => sv > 0,
+      );
+      const { description, lead } = dishPageText(dish);
+      for (const text of [description, lead]) {
+        const [, name, categories, ending, count, breakdown] = ANSWER.exec(text) ?? [];
+        expect(name, text).toBe(dish.name);
+        expect(categories.split(/と|、/), text).toEqual(expected.map(({ label }) => label));
+        expect(breakdown, text).toBe(expected.map(({ label, sv }) => `${label}${sv}つ`).join('、'));
+        if (expected.length === 1) expect(ending, text).toBe('です');
+        else if (expected.length === 2) expect(ending, text).toBe('の両方に入ります');
+        else expect(Number(count), text).toBe(expected.length);
+      }
+    }
+  });
+
+  it('題の問いは、主食を含む料理は「主食？主菜？」、含まない料理は「主菜？副菜？」', () => {
+    expect(pageTextOf('オムライス').title).toBe('オムライスは主食？主菜？何つかの内訳も');
+    expect(pageTextOf('肉じゃが').title).toBe('肉じゃがは主菜？副菜？何つかの内訳も');
+    for (const dish of featuredDishes()) {
+      const question = dish.sv.shushoku ? '主食？主菜？' : '主菜？副菜？';
+      expect(dishPageText(dish).title).toBe(`${dish.name}は${question}何つかの内訳も`);
+    }
+  });
+
+  it('区分が1つ・2つ・3つの料理で、導入文が自然につながる', () => {
+    expect(pageTextOf('ラーメン').lead).toBe(
+      'ラーメンは、食事バランスガイドの数え方では主食です（主食2つ）。（本サイトは非公式の解説です）',
+    );
+    expect(pageTextOf('オムライス').lead).toBe(
+      'オムライスは、食事バランスガイドの数え方では主食と主菜の両方に入ります（主食2つ、主菜2つ）。複数の区分にまたがる複合料理なので、区分ごとに分けて数えます。（本サイトは非公式の解説です）',
+    );
+    expect(pageTextOf('カレーライス').lead).toBe(
+      'カレーライスは、食事バランスガイドの数え方では主食、副菜、主菜の3区分に入ります（主食2つ、副菜2つ、主菜2つ）。複数の区分にまたがる複合料理なので、区分ごとに分けて数えます。（本サイトは非公式の解説です）',
+    );
   });
 });
 

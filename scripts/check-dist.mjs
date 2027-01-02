@@ -1,6 +1,7 @@
 // ビルド出力（dist/）に対して、配信物の不変条件を検査する。
 // 対象はアフィリエイト表示（開示・rel・計測属性）と、アクセス解析（開示と実態の一致・同意の順序）、
-// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）、「基本形」と副菜の必要量の説明（#79・#83）。
+// 早見表の絞り込み（#39）、副菜の記事の乾物の量（#80）、「基本形」と副菜の必要量の説明（#79・#83）、
+// 料理別ページの題と導入文（#94）。
 // `pnpm build` の最後に走る（失敗するとビルドが失敗する）。
 //
 // なぜソース上のテストでなくビルド出力なのか: `src/lib/*.test.ts` は .astro を**文字列として**しか
@@ -290,6 +291,21 @@ for (const { route, html } of [...dishDetailPages, ...(sideDishesPage ? [sideDis
     fail(`${route}: 「基本形」の対象者を活動量で説明している（性別・年齢でも変わるので、本文では説明せず1週間シートへ案内する。#79）`);
   }
   if (!html.includes(WEEKLY_SHEET_LINK_MARK)) fail(`${route}: 1週間シートへのリンクが無い`);
+}
+// 料理別ページの題・見出し・説明文・導入文（#94）。言い回しと数の正しさは src/lib/labels.test.ts が確かめるので、
+// ここでは区分の問いと内訳が4か所に配信されていることだけを見る。
+const CATEGORY_QUESTION = /(主食|主菜|副菜)？/;
+const SV_BREAKDOWN = /(主食|主菜|副菜)\d+つ/;
+for (const { route, html } of dishDetailPages) {
+  for (const [place, element, expected] of [
+    ['題', /<title>([^<]*)<\/title>/, CATEGORY_QUESTION],
+    ['見出し', /<h1[^>]*>([^<]*)<\/h1>/, CATEGORY_QUESTION],
+    ['説明文', /<meta name="description" content="([^"]*)"/, SV_BREAKDOWN],
+    ['導入文', /<p class="article-lead"[^>]*>([^<]*)<\/p>/, SV_BREAKDOWN],
+  ]) {
+    const text = element.exec(html)?.[1] ?? '';
+    if (!expected.test(text)) fail(`${route}: ${place}に区分の問いか内訳が無い（${text}）`);
+  }
 }
 // 副菜がいちばん多いのは「少なめ」だけ。ほかの目安では主食の上限のほうが多い。
 const examplesPage = all.find((page) => page.route === '/examples/');
