@@ -6,12 +6,12 @@
   publish = "dist"
 
 [build.environment]
-  # ビルドに使う Node。22 系の修正版を取り込めるようメジャーだけ指定する（22 系のサポート終了は 2027-04-30）。
-  # CI（.github/workflows/gate.yml）の node-version と同じ系列にそろえる。下限は package.json の engines
-  # （下回っても pnpm install は警告だけで止まらない）。
+  # ビルドに使う Node。24 系の修正版を取り込めるようメジャーだけ指定する（24 系のサポート終了は 2028-04-30）。
+  # CI（.github/workflows/gate.yml）の node-version と同じ系列にそろえる。想定する範囲は package.json の engines
+  # （外れても pnpm install は警告だけで止まらない）。版を上げるときに直す場所は docs/development.md「前提環境」。
   # Functions の実行 Node も既定ではこの系列に従う。管理画面の AWS_LAMBDA_JS_RUNTIME があればそちらが優先され、
-  # AWS での廃止が近い系列は Netlify が別の版に切り替える。
-  NODE_VERSION = "22"
+  # AWS での廃止予定（24 系は 2028-04-30）まで2か月を切った系列は Netlify が別の版に切り替える。
+  NODE_VERSION = "24"
 
 # 本番配信の env。AdSense 配信 slot（#17/#15）と GA4 測定 ID（#24）。pub は定数直書き、slot と測定 ID は
 # 公開情報（HTML に出る）なので git 管理でよい。

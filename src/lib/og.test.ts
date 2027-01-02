@@ -30,10 +30,9 @@ describe('OGP 画像（#32）', () => {
 
   it('生成スクリプトが Node から og.ts を直接読める（nav.ts に値の import を足すと壊れる経路の検査）', () => {
     // vitest は拡張子なしの import を解決してしまうので、この経路は Node 本体で確かめるしかない。
-    // 型除去は Node 23.6 未満ではフラグが要る（`pnpm og` も同じフラグで起動する）。
     const out = execFileSync(
       process.execPath,
-      ['--experimental-strip-types', '--input-type=module', '-e', "const m = await import('./src/lib/og.ts'); console.log(m.OG_TARGETS.length)"],
+      ['--input-type=module', '-e', "const m = await import('./src/lib/og.ts'); console.log(m.OG_TARGETS.length)"],
       { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     expect(Number(out.trim())).toBe(OG_TARGETS.length);
