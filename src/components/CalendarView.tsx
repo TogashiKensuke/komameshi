@@ -168,7 +168,6 @@ export function CalendarView({
             <p className="app-note">この日の記録はありません。</p>
           ) : (
             selectedRecords.map((record) => (
-              // 日の同一性は (source, id) の対（types.ts DaySource 参照）。
               <DayCard
                 key={`${record.source}:${record.day.id}`}
                 record={record}
@@ -241,7 +240,7 @@ function DayCard({
 }) {
   const { day, source } = record;
   // コピー先はアクティブな日のみ（日を増やさないので MAX_DAYS・日付一意に触れない）。
-  // 自分自身だけを除く。id が同じでも出どころが違えば別の日なので候補に残す（core の copyDayEntries と同じ判定）。
+  // 自分自身だけを除く（core の copyDayEntries と同じ判定）。
   const targets = activeDays
     .map((activeDay, index) => ({ id: activeDay.id, label: activeDayLabel(activeDay, index) }))
     .filter((target) => !(source === 'active' && target.id === day.id));

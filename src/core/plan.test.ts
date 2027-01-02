@@ -41,7 +41,7 @@ import {
   SV_STEP,
   updateEntry,
 } from './plan';
-import type { Plan } from './types';
+import type { Day, Plan } from './types';
 
 const BASE_DATE = '2026-07-01';
 
@@ -324,7 +324,7 @@ describe('copyDayEntries（カレンダーの「この日をコピー」）', ()
   });
 
   it('id が同じでも出どころが違えば別の日としてコピーできる', () => {
-    // 同期の取り込みで days と archive に同じ id が居るとき、履歴側から編集中側へのコピーは正当な操作。
+    // normalizePlan が id を一意にするので通常は起きないが、重なっていても source で別の日と見分ける。
     const plan: Plan = {
       ...planWithDays(1), // day-0（アクティブ）
       archive: [
@@ -339,7 +339,7 @@ describe('copyDayEntries（カレンダーの「この日をコピー」）', ()
   });
 
   it('source で days と archive を撃ち分ける（id が両方に居ても取り違えない）', () => {
-    // 同期の取り込みはリモートの days とローカルの archive を併合するので、同じ id が両方に居られる。
+    // id が重なる状態をわざと作り、source だけで探す集合が決まることを確かめる。
     const plan: Plan = {
       ...planWithDays(2),
       archive: [
@@ -452,7 +452,7 @@ describe('hasDayWithDate', () => {
   });
 });
 
-describe('normalizePlan（同期取り込みの安全化）', () => {
+describe('normalizePlan（同期の取り込みと保存データの読み込みの安全化）', () => {
   it('日付順へ並べ替える', () => {
     const plan: Plan = {
       version: PLAN_VERSION,
@@ -502,6 +502,37 @@ describe('normalizePlan（同期取り込みの安全化）', () => {
       })),
     };
     expect(normalizePlan(plan).days).toHaveLength(MAX_DAYS);
+  });
+});
+
+describe('normalizePlan（日の id の重なり・#92）', () => {
+  const planOf = (days: Day[], archive: Day[] = []): Plan => ({ ...createEmptyPlan('basic'), days, archive });
+
+  it('編集中の id を残し、アーカイブ側に付け直す', () => {
+    const after = normalizePlan(planOf([createDay('d1', { label: '編集中' })], [createDay('d1', { label: '退避' })]));
+    expect(after.days.map((d) => d.id)).toEqual(['d1']);
+    expect(after.archive?.map((d) => [d.id, d.label])).toEqual([['d1-2', '退避']]);
+  });
+
+  it('付け直す id は、既にある id を避ける', () => {
+    const archive = ['d1', 'd1-2', 'd1'].map((id) => createDay(id, { label: id }));
+    expect(normalizePlan(planOf([], archive)).archive?.map((d) => d.id)).toEqual(['d1', 'd1-2', 'd1-3']);
+  });
+
+  it('編集中で id も日付も同じ日は、2件目以降の日付を外して残す', () => {
+    const date = '2026-01-07';
+    const after = normalizePlan(
+      planOf([createDay('d1', { label: '焼き魚の日', date }), createDay('d1', { label: '豆腐の日', date })]),
+    );
+    expect(after.days).toEqual([
+      createDay('d1', { label: '焼き魚の日', date }),
+      createDay('d1-2', { label: '豆腐の日' }),
+    ]);
+  });
+
+  it('もう一度通しても変わらない', () => {
+    const once = normalizePlan(planOf([createDay('d1', { label: '編集中' })], [createDay('d1', { label: '退避' })]));
+    expect(normalizePlan(once)).toEqual(once);
   });
 });
 

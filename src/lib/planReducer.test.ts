@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createDay, createEmptyPlan } from '../core';
-import type { Plan } from '../core';
+import { archivedDays, createDay, createEmptyPlan, createEntry } from '../core';
+import type { Day, Plan } from '../core';
 import { planReducer } from './planReducer';
+import type { PlanAction } from './planReducer';
 
 // reducer が action を core の純粋操作に正しく橋渡しできているかの結線テスト
 //（純ロジックの網羅は plan.test.ts 側。ここは「action → 期待する状態遷移」を1本ずつ確認）。
@@ -251,5 +252,89 @@ describe('planReducer', () => {
     expect(plan.days[0].entries[0].ingredients).toHaveLength(1);
     const after = planReducer(plan, { type: 'removeIngredient', dayId: 'd1', entryId: 'e1', index: 0 });
     expect(after.days[0].entries[0].ingredients).toHaveLength(0);
+  });
+});
+
+describe('planReducer（アーカイブ済みの日が取り込みで編集中に戻ってきたとき・#92）', () => {
+  const dayWith = (dishName: string): Day => ({
+    ...createDay('d1', { label: '1日目', date: '2026-01-05' }),
+    entries: [createEntry(`e-${dishName}`, { category: 'shusai', sv: 2, dishName })],
+  });
+  const planOf = (...days: Day[]): Plan => ({ ...createEmptyPlan('basic'), days });
+  const dishes = (days: Day[] = []) => days.map((day) => day.entries.map((entry) => entry.dishName).join('、'));
+  const expectUniqueIds = (plan: Plan) => {
+    const ids = [...plan.days, ...archivedDays(plan)].map((day) => day.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  };
+  const run = (plan: Plan, ...actions: PlanAction[]) => actions.reduce(planReducer, plan);
+  const archive: PlanAction = { type: 'archiveDay', dayId: 'd1', refillId: 'refill' };
+  const pull = (plan: Plan): PlanAction => ({ type: 'replacePlan', plan });
+
+  /** 焼き魚の日をアーカイブ → 同じ日が編集中に残る内容を取り込み → もう一度アーカイブ。 */
+  const archivedTwice = () => run(planOf(dayWith('焼き魚')), archive, pull(planOf(dayWith('豆腐'))), archive);
+
+  it('取り込んでも両方の記録が残り、id は重ならない（編集中の id は変えない）', () => {
+    const after = run(planOf(dayWith('焼き魚')), archive, pull(planOf(dayWith('豆腐'))));
+    expect(dishes(after.days)).toEqual(['豆腐']);
+    expect(dishes(after.archive)).toEqual(['焼き魚']);
+    expect(after.days[0].id).toBe('d1');
+    expectUniqueIds(after);
+  });
+
+  it.each([
+    ['古い方', 0, '豆腐'],
+    ['新しい方', 1, '焼き魚'],
+  ])('2件のうち%sを完全に削除しても、もう1件は残る', (_case, index, rest) => {
+    const plan = archivedTwice();
+    expect(dishes(plan.archive)).toEqual(['焼き魚', '豆腐']);
+    const after = run(plan, { type: 'deleteArchivedDay', dayId: plan.archive![index].id });
+    expect(dishes(after.archive)).toEqual([rest]);
+  });
+
+  it.each([
+    ['古い方', 0, '焼き魚', '豆腐'],
+    ['新しい方', 1, '豆腐', '焼き魚'],
+  ])('2件のうち%sを復元すると、選んだ方だけが戻り、もう1件はアーカイブに残る', (_case, index, chosen, rest) => {
+    const plan = archivedTwice();
+    const after = run(plan, { type: 'restoreDay', dayId: plan.archive![index].id });
+    expect(dishes(after.days)).toContain(chosen);
+    expect(dishes(after.days)).not.toContain(rest);
+    expect(dishes(after.archive)).toEqual([rest]);
+  });
+
+  it('取り込んだ日の日付を変えてから復元しても、片方の編集がもう片方に入らない', () => {
+    const pulled = run(planOf(dayWith('焼き魚')), archive, pull(planOf(dayWith('豆腐'))), {
+      type: 'setDayDate',
+      dayId: 'd1',
+      date: '2026-01-06',
+    });
+    const restored = run(pulled, { type: 'restoreDay', dayId: pulled.archive![0].id });
+    expect(dishes(restored.days)).toEqual(['焼き魚', '豆腐']);
+    expectUniqueIds(restored);
+
+    const edited = run(restored, {
+      type: 'addEntry',
+      dayId: restored.days[0].id,
+      id: 'new',
+      category: 'fruit',
+      sv: 1,
+      dishName: 'みかん',
+    });
+    expect(dishes(edited.days)).toEqual(['焼き魚、みかん', '豆腐']);
+  });
+
+  it('取り込みの「元に戻す」で、取り込み後にアーカイブした日が戻ってきても、消えるのは選んだ1件だけ', () => {
+    const beforePull = planOf(dayWith('焼き魚'));
+    const plan = run(beforePull, pull(planOf(dayWith('豆腐'))), archive, pull(beforePull), archive);
+    expect(dishes(plan.archive)).toEqual(['豆腐', '焼き魚']);
+    const after = run(plan, { type: 'deleteArchivedDay', dayId: plan.archive![0].id });
+    expect(dishes(after.archive)).toEqual(['焼き魚']);
+  });
+
+  it('アーカイブと取り込みを何度繰り返しても、記録は減らず id も重ならない', () => {
+    const plan = run(archivedTwice(), pull(planOf(dayWith('納豆'))), archive, pull(planOf(dayWith('卵'))));
+    expect(dishes(plan.archive)).toEqual(['焼き魚', '豆腐', '納豆']);
+    expect(dishes(plan.days)).toEqual(['卵']);
+    expectUniqueIds(plan);
   });
 });
