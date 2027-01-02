@@ -4,8 +4,8 @@
 
 ## 前提環境
 - OS: Windows 11（開発機）
-- Node.js: `package.json` の `engines` の範囲（開発機は v24 系）。本番ビルドの系列は `netlify.toml` の `NODE_VERSION`。
-  22 系の下限は `sitemap`（`@astrojs/sitemap` の依存）の要求に合わせ、23 系は対象外とする依存があるため除いている。部品を更新したら見直す
+- Node.js: 24 系。本番（`netlify.toml` の `NODE_VERSION`）・CI（`gate.yml`）・`package.json` の `engines` と `@types/node` を同じ系列にそろえる。
+  サポート終了日は `netlify.toml` の注記を見る
 - パッケージマネージャ: pnpm（版は `package.json` の `packageManager` だけで決める。CI と Netlify もこれを読む）。
   部品を入れるときに動く処理の可否は `pnpm-workspace.yaml` で決める
 
