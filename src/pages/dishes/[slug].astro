@@ -1,5 +1,5 @@
 ---
-// 料理別ページ（#31）。「カレーライス 何つ」「ラーメン SV」のような料理名で引く検索の入口
+// 料理別ページ（#31）。「オムライスは主食？」「カレーライス 何つ」のような料理名で引く検索の入口
 // （#28 でツール＋料理データ軸へ寄せる判断）。
 //
 // 作るのは手書きの解説がある料理だけ（方針と理由は core/dish-pages.ts の冒頭）。
@@ -23,11 +23,10 @@ import {
   dishSlug,
   featuredDishes,
   hasDishPage,
-  isCompositeDish,
   similarDishes,
 } from '../../core';
 import type { Dish } from '../../core';
-import { DISH_GENRE_LABELS, TIER_LABELS, dishSvSentence, dishSvText, formatSvRange } from '../../lib/labels';
+import { DISH_GENRE_LABELS, TIER_LABELS, dishPageText, dishSvText, formatSvRange } from '../../lib/labels';
 import { MAFF_SV_TABLE_URL } from '../../lib/links';
 import { PAGES } from '../../lib/nav';
 import { calculatorHrefForDish, dishPageHref } from '../../lib/reading';
@@ -45,14 +44,11 @@ const { dish } = Astro.props;
 // 公開日はページごと（data/dish-features.json）。READING_PAGES の記事と違い nav.ts に載らないので、
 // ArticleLayout へ props で渡す。
 const published = dishPagePublished(dish)!;
-const svSentence = dishSvSentence(dish);
-const composite = isCompositeDish(dish);
 const notes = dishNotes(dish);
 const complements = complementsFor(dish);
 const similar = similarDishes(dish);
 const tierLabel = TIER_LABELS[DEFAULT_TIER];
-const title = `${dish.name}は何つ？「つ（SV）」の内訳`;
-const description = `${dish.name}は${svSentence}。食事バランスガイドの「つ（SV）」で数えた内訳を、農林水産省の早見表をもとに解説します。1日の目安に対する量と、足りない区分を補う組み合わせの例も。`;
+const { title, description, lead } = dishPageText(dish);
 const jsonLd = articleJsonLd(title, description, published);
 // 副菜の無い料理（丼・麺類など）からは、副菜を増やす方法の記事へ送る（集客ページを収益の読み物へつなぐ）。
 const related = [
@@ -65,7 +61,7 @@ const related = [
 <ArticleLayout
   title={title}
   description={description}
-  lead={`${dish.name}は、食事バランスガイドの数え方で${svSentence}です。${composite ? '複数の区分にまたがる複合料理なので、区分ごとに分けて数えます。' : ''}（本サイトは非公式の解説です）`}
+  lead={lead}
   jsonLd={jsonLd}
   published={published}
   parent={{ name: PAGES.dishes.short, href: PAGES.dishes.href }}

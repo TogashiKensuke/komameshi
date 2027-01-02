@@ -3,6 +3,9 @@ import {
   CATEGORIES,
   categoryTotalsOf,
   defaultDayLabel,
+  dishCategories,
+  dishSv,
+  isCompositeDish,
   MAX_ARCHIVE,
   MAX_DAYS,
   parseIso,
@@ -57,7 +60,7 @@ export function mealLabel(meal: Meal | undefined): string {
  * 区切りに「・」を使わないのは、区分名そのものが「牛乳・乳製品」と中黒を含むため
  * （「主菜2・牛乳・乳製品1」が2区分か3区分か読めなくなる）。この罠は実際に踏み直されたので、
  * 連結処理を1本にまとめて区切り文字を選べる場所を1つに減らした（reviewer 指摘 2026-08-03）。
- * 消費者: categorySummary（Entry の集計）／dishSvText（早見表1品の内訳）。
+ * 消費者: categorySummary（Entry の集計）／dishSvText（早見表1品の内訳）／dishPageText（料理別ページの文）。
  * unit は数の後ろに付ける単位（文中で使うときは「つ」。表や一覧では省いて詰める）。
  */
 function formatCategorySv(totals: Partial<Record<Category, number>>, unit = ''): string {
@@ -89,9 +92,30 @@ export function dishSvText(dish: Pick<Dish, 'sv'>): string {
   return formatCategorySv(dish.sv);
 }
 
-/** 文中で使う料理の内訳（例「主食2つ、副菜2つ、主菜2つ」）。料理別ページの題・説明文・導入文が使う。 */
-export function dishSvSentence(dish: Pick<Dish, 'sv'>): string {
-  return formatCategorySv(dish.sv, 'つ');
+/** 「どの区分に入るか」の答え（例「主食です」「主食と主菜の両方に入ります」「主食、副菜、主菜の3区分に入ります」）。 */
+function dishCategoryAnswer(dish: Dish): string {
+  const labels = dishCategories(dish).map((category) => CATEGORY_LABELS[category]);
+  if (labels.length === 1) return `${labels[0]}です`;
+  if (labels.length === 2) return `${labels.join('と')}の両方に入ります`;
+  // 「3つ」と書くと SV の「つ」と紛れるので「3区分」とする。
+  return `${labels.join('、')}の${labels.length}区分に入ります`;
+}
+
+/**
+ * 料理別ページの題（見出しと共通）・説明文・導入文。検索されている「〇〇は主食？主菜？」に合わせて、
+ * 題は区分の問い、説明文と導入文はその答えから始める（#94）。料理ごとに手で書かず、早見表のデータから組み立てる。
+ */
+export function dishPageText(dish: Dish): { title: string; description: string; lead: string } {
+  const question = dishSv(dish, 'shushoku') > 0 ? '主食？主菜？' : '主菜？副菜？';
+  const answer = `${dish.name}は、食事バランスガイドの数え方では${dishCategoryAnswer(dish)}（${formatCategorySv(dish.sv, 'つ')}）。`;
+  const compositeNote = isCompositeDish(dish)
+    ? '複数の区分にまたがる複合料理なので、区分ごとに分けて数えます。'
+    : '';
+  return {
+    title: `${dish.name}は${question}何つかの内訳も`,
+    description: `${answer}「つ（SV）」で数えた内訳を、農林水産省の早見表をもとに解説します。1日の目安に対する量と、足りない区分を補う組み合わせの例も。`,
+    lead: `${answer}${compositeNote}（本サイトは非公式の解説です）`,
+  };
 }
 
 /** 料理の品数表示（例「3品」）。単位「品」の唯一の出所（defaultDayLabel の「日目」と同じ方針）。 */
